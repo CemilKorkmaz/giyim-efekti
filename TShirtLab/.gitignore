@@ -1,0 +1,21 @@
+# Gradle / Android Studio
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.cxx/
+.externalNativeBuild/
+
+# Do not ignore the models folder itself (it holds README.txt), only the weights
+app/src/main/assets/models/*.onnx
+*.pt
+weights/
+MobileSAM/
+.venv/
+
+# Python tooling
+__pycache__/
+*.pyc
+out/

@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- Photos picked by the user are copied into app-cache only; nothing worth backing up. -->
+</full-backup-content>
