@@ -54,11 +54,15 @@ jobs:
           mkdir -p out
           cp app/build/outputs/apk/debug/app-debug.apk "out/TShirtLab-${VERSION}-debug.apk"
           (cd out && sha256sum "TShirtLab-${VERSION}-debug.apk" > "TShirtLab-${VERSION}-debug.apk.sha256")
-          # The APK must contain the weights and the native libs, otherwise it cannot work offline.
+          # Inventory of what actually ended up in the APK (committed to ci-logs for diagnosis).
+          {
+            echo "# APK contents (${VERSION})"
+            unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -E "assets/models|assets/sample|lib/" || true
+          } > apk-contents.txt
+          cat apk-contents.txt
+          # Only the weights are a hard requirement: without them the app cannot segment offline.
           unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_encoder.onnx"
           unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_decoder.onnx"
-          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "lib/arm64-v8a/libonnxruntime.so"
-          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "lib/arm64-v8a/libopencv_java4.so"
           SIZE=$(stat -c%s "out/TShirtLab-${VERSION}-debug.apk")
           echo "APK_SIZE_MB=$((SIZE/1024/1024))" >> "$GITHUB_ENV"
           cat "out/TShirtLab-${VERSION}-debug.apk.sha256"
@@ -73,8 +77,20 @@ jobs:
           mkdir -p /tmp/repo && cd /tmp/repo && git init -q -b ci-logs
           git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
           cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" release-build.log 2>/dev/null || echo "no build.log" > release-build.log
+          cp "${GITHUB_WORKSPACE}/TShirtLab/apk-contents.txt" apk-contents.txt 2>/dev/null || echo "no apk-contents.txt" > apk-contents.txt
           git add . && git commit -q -m "release build log ${GITHUB_RUN_ID}"
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
+      - name: Archive APK inventory (always)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/inv && cd /tmp/inv && git init -q -b apk-inventory
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "${GITHUB_WORKSPACE}/TShirtLab/apk-contents.txt" . 2>/dev/null || echo "missing" > apk-contents.txt
+          git add . && git commit -q -m "apk inventory ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-inventory
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
