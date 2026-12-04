@@ -32,6 +32,27 @@ object CutoutComposer {
         return out
     }
 
+    /** Alpha channel of a cut-out as an 8-bit mask Mat (for landmark detection). */
+    fun alphaOf(source: Bitmap): Mat {
+        val rgba = Mat(source.height, source.width, CvType.CV_8UC4)
+        Utils.bitmapToMat(source, rgba)
+        val planes = ArrayList<Mat>(4)
+        Core.split(rgba, planes)
+        val alpha = planes[3].clone()
+        planes.forEach { it.release() }
+        rgba.release()
+        return alpha
+    }
+
+    /** Black silhouette of the cut-out on a transparent background (handles/landmark previews). */
+    fun silhouetteMask(source: Bitmap): Bitmap {
+        val alpha = alphaOf(source)
+        val out = Bitmap.createBitmap(source.width, source.height, Bitmap.Config.ARGB_8888)
+        Utils.matToBitmap(alpha, out)
+        alpha.release()
+        return out
+    }
+
     /** Multiplies an existing alpha with the mask (used after erasing). */
     fun multiplyAlpha(source: Bitmap, alpha: Mat): Bitmap {
         val rgba = Mat(source.height, source.width, CvType.CV_8UC4)

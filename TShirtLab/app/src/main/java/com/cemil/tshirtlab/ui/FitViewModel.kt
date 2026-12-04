@@ -8,6 +8,7 @@ import com.cemil.tshirtlab.image.GallerySaver
 import com.cemil.tshirtlab.image.ImageComposer
 import com.cemil.tshirtlab.image.MeshWarper
 import com.cemil.tshirtlab.mannequin.FloatPoint
+import com.cemil.tshirtlab.mannequin.GarmentShape
 import com.cemil.tshirtlab.mannequin.LandmarkEstimator
 import com.cemil.tshirtlab.mannequin.Mannequin
 import com.cemil.tshirtlab.mannequin.MannequinRenderer
@@ -33,7 +34,7 @@ enum class FitEditMode {
 
 data class FitUiState(
     val cutout: Bitmap? = null,
-    val sourceShape: TeeShape? = null,
+    val sourceShape: GarmentShape? = null,
     val mannequin: Mannequin = Mannequins.ALL[0],
     val targetShape: TeeShape = Mannequins.ALL[0].anchors,
     val body: Bitmap? = null,
@@ -50,7 +51,7 @@ data class FitUiState(
     val warpMillis: Long = 0,
     val error: String? = null,
 ) {
-    val warnings: List<String> get() = sourceShape?.warnings().orEmpty()
+    val warnings: List<String> get() = sourceShape?.toTeeShape()?.warnings().orEmpty()
 }
 
 /**
@@ -67,13 +68,19 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
 
     private var job: Job? = null
 
-    fun initialise(cutout: Bitmap) {
+    /**
+     * @param seed landmarks already computed by the segmentation screen, so the fit screen opens
+     *   with correct handles instead of re-running the estimator on a different bitmap.
+     */
+    fun initialise(cutout: Bitmap, seed: GarmentShape? = null) {
         if (_state.value.cutout != null) return
         val mannequin = _state.value.mannequin
         _state.update { it.copy(busy = true, status = "Başlangıç noktaları hesaplanıyor…") }
         viewModelScope.launch {
             try {
-                val shape = withContext(Dispatchers.Default) { LandmarkEstimator.estimate(cutout) }
+                val shape = withContext(Dispatchers.Default) {
+                    seed ?: LandmarkEstimator.estimate(cutout)
+                }
                 val body = withContext(Dispatchers.Default) { MannequinRenderer.renderBody(mannequin) }
                 val fg = withContext(Dispatchers.Default) { MannequinRenderer.renderForeground(mannequin) }
                 _state.update {
@@ -126,7 +133,8 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { state ->
             when (state.mode) {
                 FitEditMode.DRAG_SOURCE -> state.copy(
-                    sourceShape = state.sourceShape?.with(index, point),
+                    // keep the four derived points in sync with the nine visible handles
+                    sourceShape = state.sourceShape?.let { GarmentShape.derive(it.toTeeShape().with(index, point)) },
                     selectedHandle = index,
                 )
                 FitEditMode.DRAG_TARGET -> state.copy(
@@ -164,7 +172,7 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
                     val warp = MeshWarper.warp(
                         source = cutout,
                         sourceShape = sourceShape,
-                        destShape = _state.value.targetShape,
+                        destShape = GarmentShape.derive(_state.value.targetShape),
                         destWidth = state.mannequin.canvasWidth,
                         destHeight = state.mannequin.canvasHeight,
                     )

@@ -37,10 +37,21 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Fallback picker for devices without the Photo Picker. */
+    private val pickDocument = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            viewModel.pickImage(uri)
+            screen = Screen.Editor
+        }
+    }
+
     private var screen by mutableStateOf(Screen.Home)
 
     /** Hand-over bitmap between the cut-out editor and the mannequin fitter (not parcelled). */
     private var pendingCutout by mutableStateOf<Bitmap?>(null)
+
+    /** Automatic landmarks computed by the segmentation screen for that same cut-out. */
+    private var pendingShape by mutableStateOf<com.cemil.tshirtlab.mannequin.GarmentShape?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -52,11 +63,20 @@ class MainActivity : ComponentActivity() {
                     pendingCutout = pendingCutout,
                     viewModel = viewModel,
                     onPickPhoto = {
-                        pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        // Some minimal ROMs/emulators ship without a photo picker: fall back to a
+                        // plain "open document" intent instead of crashing with ActivityNotFound.
+                        runCatching {
+                            pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                        }.onFailure {
+                            runCatching { pickDocument.launch(arrayOf("image/*")) }
+                                .onFailure { viewModel.showMessage("Bu cihazda fotoğraf seçici bulunamadı.") }
+                        }
                     },
                     onNavigate = { screen = it },
-                    onCutoutReady = { cutout ->
+                    pendingShape = pendingShape,
+                    onCutoutReady = { cutout, shape ->
                         pendingCutout = cutout
+                        pendingShape = shape
                         screen = Screen.Fit
                     },
                 )
@@ -68,6 +88,7 @@ class MainActivity : ComponentActivity() {
         super.onRestoreInstanceState(savedInstanceState)
         // The cut-out bitmap is not parcelled: after a process death start from home again.
         pendingCutout = null
+        pendingShape = null
         screen = Screen.Home
     }
 }
@@ -80,13 +101,15 @@ private fun AppRoot(
     pendingCutout: Bitmap?,
     viewModel: EditorViewModel,
     onPickPhoto: () -> Unit,
+    pendingShape: com.cemil.tshirtlab.mannequin.GarmentShape?,
     onNavigate: (Screen) -> Unit,
-    onCutoutReady: (Bitmap) -> Unit,
+    onCutoutReady: (Bitmap, com.cemil.tshirtlab.mannequin.GarmentShape?) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val fitViewModel: FitViewModel = viewModel()
     LaunchedEffect(pendingCutout) {
-        pendingCutout?.let { fitViewModel.initialise(it) }
+        // the seed comes from the editor, so the handles are already where the fabric is
+        pendingCutout?.let { fitViewModel.initialise(it, pendingShape) }
     }
     when (screen) {
         Screen.Home -> HomeScreen(
@@ -100,7 +123,7 @@ private fun AppRoot(
         Screen.Editor -> EditorScreen(
             viewModel = viewModel,
             onBack = { onNavigate(Screen.Home) },
-            onOpenFit = onCutoutReady,
+            onOpenFit = { cutout, shape -> onCutoutReady(cutout, shape) },
         )
         Screen.Fit -> FitScreen(
             viewModel = fitViewModel,

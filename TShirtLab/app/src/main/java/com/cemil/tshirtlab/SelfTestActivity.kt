@@ -116,7 +116,18 @@ class SelfTestActivity : ComponentActivity() {
         val cleanedCoverage = org.opencv.core.Core.countNonZero(cleaned) / (photo.width * photo.height).toFloat()
         append("maske: kapsama %.3f → temizlik sonrası %.3f (%d ms)\n".format(coverage, cleanedCoverage, System.currentTimeMillis() - t))
 
-        val feathered = MaskProcessor.featherEdges(cleaned, 2)
+        val photoMat = Mat()
+        org.opencv.android.Utils.bitmapToMat(photo, photoMat)
+        val refined = com.cemil.tshirtlab.image.GarmentRefiner.refine(photoMat, cleaned)
+        photoMat.release()
+        append("tişört arıtma: kapsama %.3f, ten=%s, pantolon=%s, %s, %d ms\n".format(
+            refined.coverage, if (refined.skinRemoved) "çıkarıldı" else "yok",
+            if (refined.hipCut) "kesildi" else "yok",
+            if (refined.plausible) "makul" else "GÜVENSİZ",
+            System.currentTimeMillis() - t,
+        ))
+
+        val feathered = MaskProcessor.featherEdges(refined.mask, 2)
         val cutout = CutoutComposer.applyAlpha(photo, feathered)
         var transparent = 0L
         var total = 0L
@@ -130,13 +141,20 @@ class SelfTestActivity : ComponentActivity() {
 
         // stage 5: landmarks + warp + composition
         t = System.currentTimeMillis()
-        val shape = LandmarkEstimator.estimate(cutout)
+        val silhouette = CutoutComposer.silhouetteMask(cutout)
+        val shape = LandmarkEstimator.estimate(silhouette)
+        append("landmark: yaka=${shape.collar.x.toInt()},${shape.collar.y.toInt()} " +
+            "omuz=%.0f..%.0f kol=%.0f,%.0f etek=%.0f,%.0f\n".format(
+                shape.leftShoulder.x, shape.rightShoulder.x,
+                shape.leftSleeveEnd.x, shape.leftSleeveEnd.y,
+                shape.leftHem.x, shape.leftHem.y))
+        silhouette.recycle()
         val mannequin = Mannequins.ALL[1]
-        val warp = MeshWarper.warp(cutout, shape, mannequin.anchors, mannequin.canvasWidth, mannequin.canvasHeight)
+        val warp = MeshWarper.warp(cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(mannequin.anchors), mannequin.canvasWidth, mannequin.canvasHeight)
         val body = MannequinRenderer.renderBody(mannequin)
         val fg = MannequinRenderer.renderForeground(mannequin)
         val composed = ImageComposer.compose(mannequin.canvasWidth, mannequin.canvasHeight, body, warp.bitmap, fg)
-        append("warp + kompozisyon: ${warp.millis} ms, toplam ${System.currentTimeMillis() - t} ms\n")
+        append("warp + kompozisyon: ${warp.millis} ms (${warp.validTriangles} üçgen, ${warp.foldedTriangles.size} katlanmış), toplam ${System.currentTimeMillis() - t} ms\n")
 
         // alpha of the warped garment must not be empty
         val warpedPixels = IntArray(warp.bitmap.width * warp.bitmap.height)

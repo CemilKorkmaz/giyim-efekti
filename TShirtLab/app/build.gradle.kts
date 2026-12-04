@@ -12,8 +12,8 @@ android {
         applicationId = "com.cemil.tshirtlab"
         minSdk = 26
         targetSdk = 34
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // The app ships arm64 only (Galaxy S25 / Snapdragon 8 Elite). CI device tests run on an

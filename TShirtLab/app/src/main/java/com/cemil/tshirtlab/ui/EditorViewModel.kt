@@ -17,9 +17,11 @@ import com.cemil.tshirtlab.core.WorkProgress
 import com.cemil.tshirtlab.image.CutoutComposer
 import com.cemil.tshirtlab.image.DecodeRequest
 import com.cemil.tshirtlab.image.GallerySaver
+import com.cemil.tshirtlab.image.GarmentRefiner
 import com.cemil.tshirtlab.image.ImageLoader
 import com.cemil.tshirtlab.image.LoadedImage
 import com.cemil.tshirtlab.image.MaskProcessor
+import com.cemil.tshirtlab.mannequin.LandmarkEstimator
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -78,6 +80,15 @@ data class EditorUiState(
     val statusMessage: String = "",
     /** Set when the user taps "Mankene yerleştir"; the screen host then opens the fit editor. */
     val goToFit: Boolean = false,
+    /** Automatic landmark seed derived from the refined mask (never null after a successful run). */
+    val garmentShape: com.cemil.tshirtlab.mannequin.GarmentShape? = null,
+    /** Diagnostics of the t-shirt refiner (skin removed, hip cut, plausibility). */
+    val refineNotes: List<String> = emptyList(),
+    val coverage: Double = 0.0,
+    /** True when the refined mask looks like a wearable top (else the UI must warn). */
+    val maskPlausible: Boolean = false,
+    /** Set when the user asks for the mannequin while the mask is implausible. */
+    val showMaskWarning: Boolean = false,
 )
 
 /**
@@ -309,13 +320,29 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val bitmap = _state.value.bitmap ?: return
         val current = maskMat ?: return
         viewModelScope.launch {
-            val cutout = withContext(Dispatchers.Default) {
+            val outcome = withContext(Dispatchers.Default) {
                 maskMutex.withLock {
                     MaskProcessor.stampBrush(current, x, y, _state.value.brushRadius, erase)
-                    rebuildCutout(bitmap, current)
+                    val cutout = rebuildCutout(bitmap, current)
+                    val maskBitmap = MaskProcessor.toBitmap(current)
+                    val shape = LandmarkEstimator.estimate(maskBitmap)
+                    maskBitmap.recycle()
+                    fillCount(current).let { count ->
+                        val coverage = count.toDouble() / (current.cols() * current.rows()).coerceAtLeast(1)
+                        Triple(cutout, shape, coverage)
+                    }
                 }
             }
-            _state.update { it.copy(cutout = cutout, hasMask = true, maskVersion = it.maskVersion + 1) }
+            _state.update {
+                it.copy(
+                    cutout = outcome.first,
+                    hasMask = true,
+                    maskVersion = it.maskVersion + 1,
+                    garmentShape = outcome.second,
+                    coverage = outcome.third,
+                    maskPlausible = outcome.third in 0.01..0.75,
+                )
+            }
         }
     }
 
@@ -357,14 +384,40 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     fun dismissError() = _state.update { it.copy(error = null) }
 
-    /** Stage 5 hand-over: the caller only proceeds once the cut-out bitmap exists. */
+    /** Surfaces a plain message in the editor's status line (used for hardware fallbacks). */
+    fun showMessage(message: String) = _state.update { it.copy(statusMessage = message) }
+
+    /**
+     * Stage 5 hand-over.
+     *
+     * The brief is explicit: a mask that is empty, implausible or too small must never be presented
+     * as a success and must not reach the warp. The user gets the reason and stays on the
+     * verification screen, where the brush tools are one tap away.
+     */
     fun requestFit() {
-        if (_state.value.cutout == null) {
+        val state = _state.value
+        if (state.cutout == null) {
             _state.update { it.copy(statusMessage = "Önce tişörtü ayırın.") }
             return
         }
-        _state.update { it.copy(goToFit = true) }
+        if (!state.maskPlausible) {
+            val pct = (state.coverage * 100).toInt()
+            _state.update {
+                it.copy(
+                    showMaskWarning = true,
+                    statusMessage = "Maske güvenilir değil (kapsama %$pct). " +
+                        "Tişörtün üzerine dokunup eksik parçaları ekleyin, sonra tekrar deneyin.",
+                )
+            }
+            return
+        }
+        _state.update { it.copy(goToFit = true, showMaskWarning = false) }
     }
+
+    /** Explicit acknowledgement so the user can still inspect the fit preview of a poor mask. */
+    fun forceFit() = _state.update { it.copy(goToFit = true, showMaskWarning = false) }
+
+    fun dismissMaskWarning() = _state.update { it.copy(showMaskWarning = false) }
 
     fun consumeFitRequest() = _state.update { it.copy(goToFit = false) }
 
@@ -389,11 +442,18 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         return created
     }
 
-    /** Applies candidate [index] of [result] to the photo and stores the editable binary mask. */
+    /**
+     * Applies candidate [index] of [result] to the photo and stores the editable binary mask.
+     *
+     * v0.4.0 change: the candidate mask (which describes the *person* on a worn-garment photo) is
+     * first turned into a **t-shirt** mask by [GarmentRefiner], then feathered, then handed to the
+     * composer. Landmarks are estimated from that refined silhouette, so the fit screen opens with
+     * handles on the fabric instead of on the body.
+     */
     private suspend fun applyCandidate(result: SegmentationResult, index: Int): Bitmap {
         val bitmap = requireNotNull(_state.value.bitmap) { "Görsel yok" }
         val started = System.currentTimeMillis()
-        val (alpha, cutout) = withContext(Dispatchers.Default) {
+        val outcome: MaskOutcome = withContext(Dispatchers.Default) {
             maskMutex.withLock {
                 val samMask = result.renderCandidate(index)
                 val alpha = MaskProcessor.toAlpha(
@@ -408,29 +468,64 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 val binary = Mat()
                 Imgproc.threshold(alpha, binary, 127.0, 255.0, Imgproc.THRESH_BINARY)
                 alpha.release()
-                val cleaned = MaskProcessor.clean(binary)
+
+                val photo = Mat()
+                org.opencv.android.Utils.bitmapToMat(bitmap, photo)
+                val refined = GarmentRefiner.refine(photo, binary)
+                photo.release()
                 binary.release()
                 maskMat?.release()
-                maskMat = cleaned
-                val feathered = MaskProcessor.featherEdges(cleaned, blurPx = 2)
-                val composed = CutoutComposer.applyAlpha(bitmap, feathered)
-                feathered.release()
-                alpha to composed
+                maskMat = refined.mask
+                finishMask(bitmap, refined, System.currentTimeMillis() - started)
             }
         }
-        alpha.release()
-        _state.update {
-            it.copy(benchmark = it.benchmark.copy(maskMillis = System.currentTimeMillis() - started))
-        }
-        return cutout
+        publishMask(outcome)
+        return outcome.cutout
     }
 
+    /**
+     * Feather + compose + landmark detection for a mask the user edited by hand.
+     * Manual edits are authoritative: the refiner is *not* re-run here, so a brush stroke stays put.
+     */
+    private fun finishMask(bitmap: Bitmap, refined: GarmentRefiner.Result, millis: Long): MaskOutcome {
+        val feathered = MaskProcessor.featherEdges(refined.mask, blurPx = 2)
+        val composed = CutoutComposer.applyAlpha(bitmap, feathered)
+        feathered.release()
+
+        val maskBitmap = MaskProcessor.toBitmap(refined.mask)
+        val shape = LandmarkEstimator.estimate(maskBitmap)
+        maskBitmap.recycle()
+        return MaskOutcome(composed, refined, shape, millis)
+    }
+
+    private fun publishMask(outcome: MaskOutcome) {
+        _state.update {
+            it.copy(
+                benchmark = it.benchmark.copy(maskMillis = outcome.millis),
+                garmentShape = outcome.shape,
+                refineNotes = outcome.result.notes,
+                coverage = outcome.result.coverage,
+                maskPlausible = outcome.result.plausible,
+            )
+        }
+    }
+
+    private data class MaskOutcome(
+        val cutout: Bitmap,
+        val result: GarmentRefiner.Result,
+        val shape: com.cemil.tshirtlab.mannequin.GarmentShape,
+        val millis: Long,
+    )
+
+    /** Re-composites an existing (hand-edited) mask without touching the refiner's decisions. */
     private fun rebuildCutout(bitmap: Bitmap, binary: Mat): Bitmap {
         val feathered = MaskProcessor.featherEdges(binary, blurPx = 2)
         val cutout = CutoutComposer.applyAlpha(bitmap, feathered)
         feathered.release()
         return cutout
     }
+
+    private fun fillCount(mask: Mat): Int = org.opencv.core.Core.countNonZero(mask)
 
     /** Cheap identity for the currently loaded bitmap (a fresh import always gets a new one). */
     private fun bitmapIdentity(): Int = _state.value.bitmap?.let { System.identityHashCode(it) } ?: 0

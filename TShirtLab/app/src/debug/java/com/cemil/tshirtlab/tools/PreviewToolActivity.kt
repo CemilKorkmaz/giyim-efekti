@@ -80,7 +80,10 @@ class PreviewToolActivity : ComponentActivity() {
         run {
             val mannequin = Mannequins.byId("m_regular")
             val shape = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
-            val warp = MeshWarper.warp(cutout, shape, mannequin.anchors, mannequin.canvasWidth, mannequin.canvasHeight)
+            val warp = MeshWarper.warp(
+                cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(mannequin.anchors),
+                mannequin.canvasWidth, mannequin.canvasHeight,
+            )
             save(warp.bitmap, File(outDir, "debug_warp_only.png"))
             save(
                 com.cemil.tshirtlab.image.ImageComposer.shadowFor(warp.bitmap),
@@ -109,13 +112,13 @@ class PreviewToolActivity : ComponentActivity() {
      * armpits, hem are detected from the alpha channel) with the *mannequin's* horizontal
      * proportions applied. Useful to show the warp with a neutral, non-hand-tuned shape.
      */
-    private fun templateShapeFor(cutout: Bitmap, mannequin: Mannequin): com.cemil.tshirtlab.mannequin.TeeShape {
+    private fun templateShapeFor(cutout: Bitmap, mannequin: Mannequin): com.cemil.tshirtlab.mannequin.GarmentShape {
         val estimated = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
         val target = mannequin.anchors
         val w = cutout.width.toFloat()
         fun tx(fractionOfMannequin: Float) = w * fractionOfMannequin
         val f = { v: Float, total: Float -> v / total }
-        return estimated.copy(
+        return com.cemil.tshirtlab.mannequin.GarmentShape.derive(estimated.copy(
             collar = FloatPoint(tx(f(target.collar.x, mannequin.canvasWidth.toFloat())), estimated.collar.y),
             leftShoulder = FloatPoint(tx(f(target.leftShoulder.x, mannequin.canvasWidth.toFloat())), estimated.leftShoulder.y),
             rightShoulder = FloatPoint(tx(f(target.rightShoulder.x, mannequin.canvasWidth.toFloat())), estimated.rightShoulder.y),
@@ -125,7 +128,7 @@ class PreviewToolActivity : ComponentActivity() {
             rightHem = FloatPoint(tx(f(target.rightHem.x, mannequin.canvasWidth.toFloat())), estimated.rightHem.y),
             leftSleeveEnd = FloatPoint(estimated.leftSleeveEnd.x, estimated.leftSleeveEnd.y),
             rightSleeveEnd = FloatPoint(estimated.rightSleeveEnd.x, estimated.rightSleeveEnd.y),
-        )
+        ))
     }
 
     private fun save(bitmap: Bitmap, file: File) {

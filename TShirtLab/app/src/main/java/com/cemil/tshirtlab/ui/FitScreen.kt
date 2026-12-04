@@ -94,7 +94,7 @@ fun FitScreen(
                         val warped = state.warped ?: cutout
                         HandleCanvas(
                             bitmap = warped,
-                            handles = if (state.mode == FitEditMode.DRAG_SOURCE) state.sourceShape!! else state.targetShape,
+                            handles = if (state.mode == FitEditMode.DRAG_SOURCE) state.sourceShape!!.toTeeShape() else state.targetShape,
                             handlesVisible = true,
                             onDrag = viewModel::moveHandle,
                         )
@@ -166,7 +166,7 @@ fun FitScreen(
             val selected = state.selectedHandle
             Text(
                 if (selected != null) {
-                    val point = (if (state.mode == FitEditMode.DRAG_SOURCE) state.sourceShape else state.targetShape)
+                    val point = (if (state.mode == FitEditMode.DRAG_SOURCE) state.sourceShape?.toTeeShape() else state.targetShape)
                         ?.get(selected)
                     "${selected + 1}. ${TeeShape.LABELS[selected]} · " +
                         "x=${point?.x?.toInt()} y=${point?.y?.toInt()}"

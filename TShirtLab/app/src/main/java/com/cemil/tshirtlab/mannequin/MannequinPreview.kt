@@ -21,9 +21,11 @@ object MannequinPreview {
      * @param cutout transparent t-shirt already produced by the editor (source of truth for the
      *               garment); if null, [sampleCutout] is expected to be provided by the caller.
      */
-    fun compose(mannequin: Mannequin, cutout: Bitmap, sourceShape: TeeShape? = null): Rendered {
+    fun compose(mannequin: Mannequin, cutout: Bitmap, sourceShape: GarmentShape? = null): Rendered {
         val shape = sourceShape ?: LandmarkEstimator.estimate(cutout)
-        val warp = MeshWarper.warp(cutout, shape, mannequin.anchors, mannequin.canvasWidth, mannequin.canvasHeight)
+        val warp = MeshWarper.warp(
+            cutout, shape, GarmentShape.derive(mannequin.anchors), mannequin.canvasWidth, mannequin.canvasHeight,
+        )
         val body = MannequinRenderer.renderBody(mannequin)
         val fg = MannequinRenderer.renderForeground(mannequin)
         val teeScaled = Bitmap.createScaledBitmap(warp.bitmap, mannequin.canvasWidth, mannequin.canvasHeight, true)
