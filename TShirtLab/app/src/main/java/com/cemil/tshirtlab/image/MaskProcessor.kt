@@ -5,6 +5,7 @@ import org.opencv.android.Utils
 import org.opencv.core.Core
 import org.opencv.core.CvType
 import org.opencv.core.Mat
+import org.opencv.core.MatOfPoint
 import org.opencv.core.Point
 import org.opencv.core.Rect
 import org.opencv.core.Scalar
@@ -89,7 +90,7 @@ object MaskProcessor {
     /** Keeps only the connected components that matter (the tee + its sleeves). */
     fun removeSmallComponents(mask: Mat, minRatio: Double) {
         if (mask.empty()) return
-        val contours = ArrayList<Mat>()
+        val contours = ArrayList<MatOfPoint>()
         val hierarchy = Mat()
         Imgproc.findContours(mask, contours, hierarchy, Imgproc.RETR_EXTERNAL, Imgproc.CHAIN_APPROX_SIMPLE)
         if (contours.isEmpty()) return
@@ -111,7 +112,7 @@ object MaskProcessor {
         if (mask.empty()) return
         val inverse = Mat()
         Core.bitwise_not(mask, inverse)
-        val contours = ArrayList<Mat>()
+        val contours = ArrayList<MatOfPoint>()
         val hierarchy = Mat()
         Imgproc.findContours(inverse, contours, hierarchy, Imgproc.RETR_CCOMP, Imgproc.CHAIN_APPROX_SIMPLE)
         val maskArea = Imgproc.countNonZero(mask).toDouble().coerceAtLeast(1.0)
