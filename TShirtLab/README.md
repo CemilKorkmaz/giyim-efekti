@@ -62,6 +62,21 @@ segmentasyon modeliyle** (MobileSAM) ayırır, OpenCV ile maskeyi temizler ve **
    kalması gereken kısımlar gövde katmanında.
 7. **PNG (şeffaf) / JPEG** olarak galeriye kaydedilir.
 
+#### Gerçek çıktılar (emülatörde üretildi, uydurma değil)
+
+Aşağıdaki PNG'ler CI emülatöründe **uygulamanın kendisi tarafından** üretildi
+(`.tools.PreviewToolActivity`, gerçek MobileSAM kesimi + gerçek warp) ve
+[`docs/device-preview/`](docs/device-preview) altına alındı:
+
+| | |
+|---|---|
+| ![kesim](docs/device-preview/cutout_sample.png) | Gerçek segmentasyon çıktısı (şeffaf PNG) |
+| ![şablon](docs/device-preview/fit_m_regular_template.png) | Tişört şablon noktalarıyla warped |
+| ![tahmin](docs/device-preview/fit_m_regular_estimated.png) | Alfadan **otomatik tahmin edilen** noktalarla warped |
+
+Görüldüğü gibi otomatik tahmin koltuk altında dikiş artığı bırakıyor — bu yüzden 9 nokta
+sürüklenebilir; şablon sonucu düzgün. 6 mankenin tamamı: `docs/device-preview/mannequin_*.png`.
+
 Ayrıntılı plan ve gerekçeler: [`docs/architecture.md`](docs/architecture.md).
 
 ---
