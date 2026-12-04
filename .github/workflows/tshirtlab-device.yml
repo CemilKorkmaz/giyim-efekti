@@ -103,7 +103,21 @@ jobs:
           done
           adb logcat -d -s TShirtLabSelfTest:* AndroidRuntime:E > device-test.log
           cat device-test.log
-          mkdir -p preview && adb pull /sdcard/Android/data/com.cemil.tshirtlab/files/preview preview > /dev/null 2>&1
+          # Visual evidence: the debug-only preview tool renders the 6 mannequins, the cut-out and
+          # a real warped fit to the external files dir.
+          adb shell am start -n com.cemil.tshirtlab/.tools.PreviewToolActivity >> install.log 2>&1
+          for i in $(seq 1 60); do
+            if adb logcat -d -s TShirtLabPreview:* | grep -q "Bitti"; then break; fi
+            sleep 5
+          done
+          adb logcat -d -s TShirtLabPreview:* > preview.log
+          cat preview.log
+          PREV=/sdcard/Android/data/com.cemil.tshirtlab/files/preview
+          mkdir -p preview
+          adb pull "$PREV" preview > /dev/null 2>&1
+          # flatten (adb pull of a dir creates preview/preview/)
+          if [ -d preview/preview ]; then mv preview/preview/* preview/ 2>/dev/null; rmdir preview/preview 2>/dev/null; fi
+          ls -la preview
           {
             echo "# TShirtLab device test report"
             echo
@@ -124,6 +138,10 @@ jobs:
             echo "## self test (logcat)"
             echo '```'
             tail -c 15000 device-test.log || true
+            echo '```'
+            echo "## preview log"
+            echo '```'
+            tail -c 4000 preview.log 2>/dev/null || true
             echo '```'
             echo "## preview files"
             echo '```'

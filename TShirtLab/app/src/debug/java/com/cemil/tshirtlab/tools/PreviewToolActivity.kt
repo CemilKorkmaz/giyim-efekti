@@ -35,7 +35,7 @@ class PreviewToolActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         scope.launch {
             runCatching { renderAll() }
-                .onFailure { Log.e(TAG, "preview failed", it) }
+                .onFailure { Log.e(TAG, "preview failed: ${it.javaClass.simpleName}: ${it.message}", it) }
                 .also { finish() }
         }
     }
@@ -84,7 +84,7 @@ class PreviewToolActivity : ComponentActivity() {
         }
         cutout.recycle()
         photo.recycle()
-        Log.i(TAG, "done")
+        Log.i(TAG, "done — Bitti")
     }
 
     /**
