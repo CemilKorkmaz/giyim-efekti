@@ -71,13 +71,17 @@ object MannequinRenderer {
 
         // Behind-the-head hair first, then the face on top, then only the cap of hair on the crown.
         if (mannequin.gender == Gender.FEMALE) {
-            canvas.drawRoundRect(
-                RectF(
-                    cx - headR * 1.10f, headCy - headR * 0.85f,
-                    cx + headR * 1.10f, headCy + headR * 1.75f,
-                ),
-                headR * 0.75f, headR * 0.75f, fill("#3E3B4C"),
-            )
+            // Two side strands falling over the shoulders — long hair without hiding the face.
+            val hair = fill("#3E3B4C")
+            for (sign in listOf(-1f, 1f)) {
+                canvas.drawRoundRect(
+                    RectF(
+                        cx + sign * headR * 0.72f, headCy - headR * 0.55f,
+                        cx + sign * headR * 1.18f, headCy + headR * 1.9f,
+                    ),
+                    headR * 0.3f, headR * 0.3f, hair,
+                )
+            }
         }
 
         canvas.drawCircle(cx, headCy, headR, skin)
