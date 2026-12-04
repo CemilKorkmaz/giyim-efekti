@@ -28,6 +28,7 @@ segmentasyon modeliyle** (MobileSAM) ayırır, OpenCV ile maskeyi temizler ve **
 | 1 | Photo Picker, EXIF yönü, büyük fotoğraf güvenliği, küçük önizleme | ✅ |
 | 2 | Gerçek MobileSAM çıkarımı, dokunuşla maske, çoklu aday seçimi, şeffaf PNG | ✅ |
 | 3 | OpenCV maske temizleme + kenar yumuşatma + fırça (ekle/sil) düzeltme | ✅ |
+| — | Negatif nokta (arka plan) ile düzeltme, iteratif `mask_input` iyileştirme | ✅ |
 | 4 | 2D manken çizimleri ve referans noktaları | 🟡 iskelet (`mannequin/`) |
 | 5 | Parça-bazlı afin warp (gövde/kollar ayrı) | ⬜ planlı |
 | 6 | Manken + tişört birleştirme, galeriye PNG/JPEG (kesim için hazır) | 🟡 kesim PNG/JPEG dışa aktarımı ✅ |
@@ -37,25 +38,24 @@ Ayrıntılı plan ve gerekçeler: [`docs/architecture.md`](docs/architecture.md)
 
 ---
 
-## Model dosyaları (Git’e eklenmez)
+## Model dosyaları
 
-Ağırlıklar telif/lisans ve boyut nedeniyle depoda tutulmaz (`.gitignore`). İki yol var:
+Doğrulanmış ONNX ağırlıkları **`app/src/main/assets/models/`** altında hazır geliyor
+(encoder 28.0 MB + decoder 16.5 MB, Apache-2.0, `NOTICE.txt` + `SHA256SUMS.txt` yanlarında).
+Bu yüzden `./gradlew :app:installDebug` sonrası uygulama ilk açılışta modeli kullanmaya hazırdır:
 
-1. **Derleme zamanında gömme (önerilen, Play sürümü için):**
-   dosyaları `app/src/main/assets/models/` içine koyun → ilk açılışta `filesDir/models` altına
-   kopyalanır (ONNX Runtime dosyayı memory-map eder).
-2. **Cihaza yandan yükleme (hızlı prototip):** `adb push` ile `filesDir/models/` altına atın,
-   yeniden derlemek gerekmez. Komutlar uygulamanın *Model dosyaları* ekranında ve aşağıda.
+* APK’ya gömülür (assets, sıkıştırılmaz) → `noCompress += "onnx"`,
+* ilk açılışta `filesDir/models` altına kopyalanır (ONNX Runtime dosyayı memory-map eder),
+* sonraki açılışlarda kopya yeniden kullanılır (44 MB’lık kopya tek seferlik).
 
-### 1) Modeli üret (Mac mini M2)
+Modeli **yeniden üretmek** isterseniz (ör. başka bir checkpoint veya int8 kuantizasyon):
 
 ```bash
 cd TShirtLab
 python3 -m venv .venv && source .venv/bin/activate
-pip install -r exporter/requirements.txt          # torch 2.5.1 (CPU), onnx, onnxruntime
+pip install -r exporter/requirements.txt          # torch 2.5.1, onnx, onnxruntime, timm
 
-git clone https://github.com/ChaoningZhang/MobileSAM.git
-# ağırlık: MobileSAM/weights/mobile_sam.pt  (repo ile birlikte gelir, 40.7 MB)
+git clone https://github.com/ChaoningZhang/MobileSAM.git   # weights/mobile_sam.pt dahil
 
 python exporter/export_mobilesam.py \
     --checkpoint MobileSAM/weights/mobile_sam.pt \
@@ -63,21 +63,21 @@ python exporter/export_mobilesam.py \
     --out app/src/main/assets/models
 ```
 
-Script **doğrulamayı da yapar** (PyTorch ↔ ONNX karşılaştırması) ve fark büyükse çıktıyı
-reddeder. Bu ortamda üretilen dosyalar:
+Script **kendi kendini doğrular** (PyTorch ↔ ONNX); fark eşiği aşarsa çıktıyı reddeder.
+Bu ortamda üretilen dosyalar:
 
 | dosya | boyut | sha256 |
 |---|---|---|
 | `mobilesam_encoder.onnx` | 28 016 965 B | `4732abd14952cacd47063de4244b5ef8a81c03f71cda0fec2376f9258918292b` |
 | `mobilesam_decoder.onnx` | 16 541 200 B | `178734d6d31f6f8298860b43f39b60c3c82127d34062d5793b555305445d4f10` |
 
-Doğrulama sonuçları ve tensör şemaları: [`docs/model-verification.md`](docs/model-verification.md).
+Doğrulama çıktısı ve tensör şemaları: [`docs/model-verification.md`](docs/model-verification.md).
 
-### 2) Cihaza kopyala (derlemeden)
+Modeli APK’ya koymak istemezseniz (ör. ayrı dağıtım): dosyaları `assets/models`’tan çıkarıp
+cihaza elle kopyalayın; uygulama aynı yolu (`filesDir/models`) okuyor.
 
 ```bash
-adb push app/src/main/assets/models/mobilesam_encoder.onnx /data/local/tmp/
-adb push app/src/main/assets/models/mobilesam_decoder.onnx /data/local/tmp/
+adb push mobilesam_encoder.onnx mobilesam_decoder.onnx /data/local/tmp/
 adb shell run-as com.cemil.tshirtlab mkdir -p files/models
 adb shell "cat /data/local/tmp/mobilesam_encoder.onnx | run-as com.cemil.tshirtlab sh -c 'cat > files/models/mobilesam_encoder.onnx'"
 adb shell "cat /data/local/tmp/mobilesam_decoder.onnx | run-as com.cemil.tshirtlab sh -c 'cat > files/models/mobilesam_decoder.onnx'"
@@ -125,6 +125,7 @@ düz zemin, şeffaf arka plan.
 4. **Düzeltme:** `Ekle` / `Sil` fırçası ile eksik kalan kolu boyayabilir, yanlış seçilen zemini
    silebilirsiniz. Fırça yarıçapı ayarlanabilir. Birden çok dokunuş = pozitif prompt birikimi;
    model önceki maskeyi `mask_input` ile besleyerek iteratif iyileştirme yapar.
+   **Arka plan** modu negatif prompt gönderir (askı, gölge, ten, zemin için).
 5. **Aday maskeler:** modelin ürettiği 3 aday IoU skorlarıyla listelenir, tek dokunuşla değişir.
 6. **PNG kaydet** (şeffaflık korunur) veya **JPEG kaydet** (beyaz zemin üzerine düzleştirilir)
    → `Pictures/TShirtLab/`.
