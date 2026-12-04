@@ -16,9 +16,12 @@ android {
         versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-        // ONNX Runtime Mobile: only the operators used by MobileSAM are needed.
+        // The app ships arm64 only (Galaxy S25 / Snapdragon 8 Elite). CI device tests run on an
+        // x86_64 emulator, so that ABI is added *only* when TSHIRTLAB_EMULATOR=1 is set locally or
+        // in the workflow — the shipped release APK stays arm64-v8a.
         ndk {
-            abiFilters += listOf("arm64-v8a") // Galaxy S25 (Snapdragon 8 Elite) is arm64 only
+            abiFilters += listOf("arm64-v8a")
+            if (System.getenv("TSHIRTLAB_EMULATOR") == "1") abiFilters += "x86_64"
         }
         vectorDrawables { useSupportLibrary = true }
     }

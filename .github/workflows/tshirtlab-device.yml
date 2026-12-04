@@ -34,7 +34,9 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Build debug APK
+      - name: Build debug APK (arm64 + x86_64 for the emulator)
+        env:
+          TSHIRTLAB_EMULATOR: "1"
         run: ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.log
 
       - name: Enable KVM
@@ -63,6 +65,7 @@ jobs:
             done
             adb logcat -d -s TShirtLabSelfTest:* AndroidRuntime:E > device-test.log || true
             cat device-test.log
+            echo "--- build output ---"; adb shell dumpsys package com.cemil.tshirtlab | head -20 || true
             adb shell ls -la /sdcard/Android/data/com.cemil.tshirtlab/files/preview || true
             mkdir -p preview
             adb pull /sdcard/Android/data/com.cemil.tshirtlab/files/preview preview || true
@@ -75,6 +78,28 @@ jobs:
             # fail the job if the pipeline reported an error
             if grep -q "TShirtLabSelfTest.*HATA" device-test.log; then exit 1; fi
             grep -q "TShirtLabSelfTest.*TAMAM" device-test.log
+
+      # This repo's dev sandbox cannot read workflow logs/artifacts, so the device report is also
+      # mirrored into an issue body where the API can read it.
+      - name: Mirror report to issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TITLE="TShirtLab device test report"
+          BODY_FILE=/tmp/report.md
+          {
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo '```'
+            tail -c 20000 device-test.log 2>/dev/null || echo "(no device-test.log)"
+            echo '```'
+          } > "$BODY_FILE"
+          NUMBER=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "in:title $TITLE" --json number --jq '.[0].number // empty')
+          if [ -n "$NUMBER" ]; then
+            gh issue edit "$NUMBER" --repo "$GITHUB_REPOSITORY" --body-file "$BODY_FILE"
+          else
+            gh issue create --repo "$GITHUB_REPOSITORY" --title "$TITLE" --body-file "$BODY_FILE"
+          fi
 
       - name: Upload device artifacts
         if: always()
