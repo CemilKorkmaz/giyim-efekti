@@ -113,7 +113,7 @@ class PreviewToolActivity : ComponentActivity() {
      * proportions applied. Useful to show the warp with a neutral, non-hand-tuned shape.
      */
     private fun templateShapeFor(cutout: Bitmap, mannequin: Mannequin): com.cemil.tshirtlab.mannequin.GarmentShape {
-        val estimated = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
+        val estimated = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout).toTeeShape()
         val target = mannequin.anchors
         val w = cutout.width.toFloat()
         fun tx(fractionOfMannequin: Float) = w * fractionOfMannequin

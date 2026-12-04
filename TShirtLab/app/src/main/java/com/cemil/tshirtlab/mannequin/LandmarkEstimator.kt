@@ -85,7 +85,6 @@ object LandmarkEstimator {
 
     private fun estimate(o: Outline): GarmentShape {
         val h = o.left.size
-        val imageWidth = o.imageWidth
         var y0 = -1
         var y1 = -1
         for (y in 0 until h) if (!o.empty(y)) { y0 = y; break }
@@ -121,8 +120,8 @@ object LandmarkEstimator {
         // 3) sleeve ends: lowest point of the outer band (handles long sleeves too)
         val halfWidth = max(1, o.span(shoulderRow) / 2)
         val band = max(4, (0.12f * halfWidth).toInt())
-        val leftSleeve = lowestInBand(o, o.left[shoulderRow], -1, band, shoulderRow, imageWidth)
-        val rightSleeve = lowestInBand(o, o.right[shoulderRow], +1, band, shoulderRow, imageWidth)
+        val leftSleeve = lowestInBand(o, o.left[shoulderRow], -1, band, shoulderRow)
+        val rightSleeve = lowestInBand(o, o.right[shoulderRow], +1, band, shoulderRow)
 
         // 4) collar: top of the mask inside the middle band
         val innerLeft = (leftShoulderX + 0.30f * (rightShoulderX - leftShoulderX)).toInt()
@@ -155,12 +154,12 @@ object LandmarkEstimator {
         return GarmentShape.derive(sanitise(tee, o))
     }
 
-    private fun lowestInBand(o: Outline, edgeX: Int, direction: Int, band: Int, shoulderRow: Int, width: Int): FloatPoint {
+    private fun lowestInBand(o: Outline, edgeX: Int, direction: Int, band: Int, shoulderRow: Int): FloatPoint {
         var bestX = edgeX.toFloat()
         var bestY = shoulderRow.toFloat()
         var x = edgeX
         var steps = 0
-        while (steps < band && x >= 0 && x < imageWidth) {
+        while (steps < band && x >= 0 && x < o.imageWidth) {
             // walk the silhouette down this column: find the lowest mask row at this x
             var y = o.left.size - 1
             while (y >= 0 && (o.empty(y) || x < o.left[y] || x > o.right[y])) y--
