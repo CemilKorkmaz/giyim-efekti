@@ -1,0 +1,69 @@
+# Builds the standalone TShirtLab Android project on GitHub's runners, so "it compiles" is
+# verified on a real Android SDK (this repo's dev sandbox has no Android SDK).
+name: TShirtLab Android build
+
+on:
+  push:
+    branches: [ "main", "arena/**" ]
+    paths:
+      - "TShirtLab/**"
+      - ".github/workflows/tshirtlab-android.yml"
+  pull_request:
+    paths:
+      - "TShirtLab/**"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # ubuntu-latest images already ship the Android SDK; just accept the licenses and point
+      # Gradle at it (no third-party setup action needed).
+      - name: Android SDK environment
+        run: |
+          echo "ANDROID_HOME=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" >> "$GITHUB_ENV"
+          echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
+          yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests (pure JVM geometry)
+        run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest 2>&1 | tee build.log
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon --stacktrace :app:assembleDebug 2>&1 | tee -a build.log
+
+      # Logs of this repo are not always reachable from the dev sandbox, so the tail of the
+      # Gradle output is copied into the job summary where the API can read it.
+      - name: Publish build output in job summary
+        if: always()
+        run: |
+          {
+            echo '### Gradle output (tail)'
+            echo '```'
+            tail -c 12000 build.log 2>/dev/null || echo 'no build.log'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK + test report
+        uses: actions/upload-artifact@v4
+        with:
+          name: tshirtlab-debug
+          path: |
+            TShirtLab/app/build/outputs/apk/debug/*.apk
+            TShirtLab/app/build/outputs/logs/**
+            TShirtLab/app/build/reports/tests/**
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylised t-shirt mark, drawn from scratch (no third-party artwork). -->
+    <path
+        android:fillColor="#F5F5F7"
+        android:pathData="M40,30 Q44,26 48,30 L60,30 Q64,26 68,30 L86,42 L78,54 L72,50 L72,80 Q72,82 70,82 L38,82 Q36,82 36,80 L36,50 L30,54 L22,42 Z" />
+    <path
+        android:fillColor="#7C5CFF"
+        android:pathData="M46,56 L62,56 L62,70 L46,70 Z" />
+</vector>
