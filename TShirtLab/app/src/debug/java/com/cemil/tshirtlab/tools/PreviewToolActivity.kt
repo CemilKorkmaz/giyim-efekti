@@ -68,7 +68,9 @@ class PreviewToolActivity : ComponentActivity() {
         // demonstrates the warp with a perfectly reasonable seed shape.
         for (id in listOf("m_regular", "f_regular")) {
             val mannequin = Mannequins.byId(id)
-            val template = templateShapeFor(cutout, mannequin)
+            val template = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(
+                com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout), mannequin,
+            ).target
             val rendered = MannequinPreview.compose(mannequin, cutout, template)
             save(rendered.bitmap, File(outDir, "fit_${id}_template.png"))
             rendered.bitmap.recycle()
@@ -80,8 +82,9 @@ class PreviewToolActivity : ComponentActivity() {
         run {
             val mannequin = Mannequins.byId("m_regular")
             val shape = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
+            val placement = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape, mannequin)
             val warp = MeshWarper.warp(
-                cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(mannequin.anchors),
+                cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target),
                 mannequin.canvasWidth, mannequin.canvasHeight,
             )
             save(warp.bitmap, File(outDir, "debug_warp_only.png"))
@@ -112,6 +115,7 @@ class PreviewToolActivity : ComponentActivity() {
      * armpits, hem are detected from the alpha channel) with the *mannequin's* horizontal
      * proportions applied. Useful to show the warp with a neutral, non-hand-tuned shape.
      */
+    @Suppress("unused")
     private fun templateShapeFor(cutout: Bitmap, mannequin: Mannequin): com.cemil.tshirtlab.mannequin.GarmentShape {
         val estimated = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout).toTeeShape()
         val target = mannequin.anchors

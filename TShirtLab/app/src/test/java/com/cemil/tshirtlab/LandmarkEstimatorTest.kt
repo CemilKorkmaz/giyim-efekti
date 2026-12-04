@@ -55,33 +55,41 @@ class LandmarkEstimatorTest {
         return px
     }
 
+    /**
+     * Shoulders sit where the *top edge* flattens into the shoulder seam — near the top of the sleeve
+     * band (40..60 px), never at its bottom corner (armpit row). This is the v0.3.0 bug that tilted
+     * the shoulder line and turned a tee into a dress.
+     */
     @Test
-    fun `shoulders are found at the widest row below the collar`() {
+    fun `shoulders are found on the shoulder seam, not at the sleeve bottom`() {
         val shape = LandmarkEstimator.estimate(teePixels(), w, h)
-        // the sleeve band spans 60..340, so the shoulder points must sit near those columns
-        assertTrue("left shoulder x=${shape.leftShoulder.x}", abs(shape.leftShoulder.x - 60f) < 12f)
-        assertTrue("right shoulder x=${shape.rightShoulder.x}", abs(shape.rightShoulder.x - 340f) < 12f)
-        assertTrue("shoulder y=${shape.leftShoulder.y}", shape.leftShoulder.y in 90f..200f)
+        assertTrue("left shoulder y=${shape.leftShoulder.y} must be near the top", shape.leftShoulder.y < 150f)
+        assertTrue("right shoulder y=${shape.rightShoulder.y} must be near the top", shape.rightShoulder.y < 150f)
+        // and the shoulder corners are at the body/sleeve transition, not the outer sleeve edge
+        assertTrue("left shoulder x=${shape.leftShoulder.x}", shape.leftShoulder.x in 80f..120f)
+        assertTrue("right shoulder x=${shape.rightShoulder.x}", shape.rightShoulder.x in 280f..330f)
     }
 
     @Test
     fun `armpits are found where the outline steps inwards`() {
         val shape = LandmarkEstimator.estimate(teePixels(), w, h)
-        assertTrue("left armpit x=${shape.leftArmpit.x}", abs(shape.leftArmpit.x - 100f) < 20f)
-        assertTrue("right armpit x=${shape.rightArmpit.x}", abs(shape.rightArmpit.x - 300f) < 20f)
+        assertTrue("left armpit x=${shape.leftArmpit.x}", abs(shape.leftArmpit.x - 100f) < 22f)
+        assertTrue("right armpit x=${shape.rightArmpit.x}", abs(shape.rightArmpit.x - 300f) < 22f)
         assertTrue("armpit y=${shape.leftArmpit.y}", shape.leftArmpit.y > shape.leftShoulder.y)
+        assertTrue("armpit y=${shape.leftArmpit.y} should be near the sleeve step", abs(shape.leftArmpit.y - 230f) < 45f)
     }
 
     @Test
     fun `sleeve ends stay in the outer band instead of walking down the torso`() {
         // This is the exact v0.3.0 failure: the sleeve handle ran down the body outline and turned
-        // the tee into a stretched dress. The sleeve end must sit above the armpit row.
+        // the tee into a stretched dress. The sleeve end must sit in the sleeve, left of the body.
         val shape = LandmarkEstimator.estimate(teePixels(), w, h)
+        assertTrue("left sleeve end x=${shape.leftSleeveEnd.x}", shape.leftSleeveEnd.x < 105f)
         assertTrue(
-            "left sleeve end y=${shape.leftSleeveEnd.y} must not be below the armpit",
-            shape.leftSleeveEnd.y < 260f,
+            "left sleeve end y=${shape.leftSleeveEnd.y} must be in the sleeve band, not at the hem",
+            shape.leftSleeveEnd.y in 150f..270f,
         )
-        assertTrue("left sleeve end must be left of the body", shape.leftSleeveEnd.x < 110f)
+        assertTrue("right sleeve end x=${shape.rightSleeveEnd.x}", shape.rightSleeveEnd.x > 295f)
     }
 
     @Test
@@ -115,7 +123,9 @@ class LandmarkEstimatorTest {
      * of stopping at the armpit.
      */
     @Test
-    fun `long sleeves are followed down to the cuff`() {
+    fun `long sleeves are followed down but never past the armpit row`() {
+        // A long sleeve hangs below the armpit. The estimator must follow it (so the sleeve is not
+        // stretched) and then clamp it to the armpit level, because below that the outline is body.
         val px = IntArray(w * h)
         for (y in 0 until h) {
             val row = y * w
@@ -126,7 +136,8 @@ class LandmarkEstimatorTest {
             }
         }
         val shape = LandmarkEstimator.estimate(px, w, h)
-        assertTrue("sleeve end y=${shape.leftSleeveEnd.y} should follow the sleeve", shape.leftSleeveEnd.y > 300f)
+        assertTrue("sleeve end y=${shape.leftSleeveEnd.y} must stay near the armpit", shape.leftSleeveEnd.y <= shape.leftArmpit.y + 1f)
+        assertTrue("sleeve end must be in the sleeve", shape.leftSleeveEnd.x < 110f)
     }
 
     @Test

@@ -8,6 +8,7 @@ import com.cemil.tshirtlab.image.GallerySaver
 import com.cemil.tshirtlab.image.ImageComposer
 import com.cemil.tshirtlab.image.MeshWarper
 import com.cemil.tshirtlab.mannequin.FloatPoint
+import com.cemil.tshirtlab.mannequin.GarmentPlacer
 import com.cemil.tshirtlab.mannequin.GarmentShape
 import com.cemil.tshirtlab.mannequin.LandmarkEstimator
 import com.cemil.tshirtlab.mannequin.Mannequin
@@ -49,6 +50,8 @@ data class FitUiState(
     val busy: Boolean = false,
     val status: String = "Noktaları sürükleyerek tişörtü mankene oturtun.",
     val warpMillis: Long = 0,
+    /** Result of the automatic (non-distorting) placement on the current mannequin. */
+    val placement: GarmentPlacer.Placement? = null,
     val error: String? = null,
 ) {
     val warnings: List<String> get() = sourceShape?.toTeeShape()?.warnings().orEmpty()
@@ -81,16 +84,28 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
                 val shape = withContext(Dispatchers.Default) {
                     seed ?: LandmarkEstimator.estimate(cutout)
                 }
+                // The mannequin target is derived from the garment itself (uniform similarity fit), so
+                // the first preview already preserves the fabric instead of squeezing it into a
+                // nine-point template.
+                val placed = withContext(Dispatchers.Default) {
+                    com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape, mannequin)
+                }
                 val body = withContext(Dispatchers.Default) { MannequinRenderer.renderBody(mannequin) }
                 val fg = withContext(Dispatchers.Default) { MannequinRenderer.renderForeground(mannequin) }
                 _state.update {
                     it.copy(
                         cutout = cutout,
                         sourceShape = shape,
+                        targetShape = placed.target,
+                        placement = placed,
                         body = body,
                         foreground = fg,
                         busy = false,
-                        status = "Noktaları sürükleyerek tişörtü mankene oturtun.",
+                        status = if (placed.acceptable) {
+                            "Tişört mankene oturtuldu. Gerekirse noktaları sürükleyin."
+                        } else {
+                            "Kıyafetin oranları mankene tam uymuyor (sapma %${(placed.distortion * 100).toInt()}). Noktaları sürükleyerek düzeltebilirsiniz."
+                        },
                     )
                 }
                 rebuild()
@@ -103,7 +118,16 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun selectMannequin(mannequin: Mannequin) {
-        _state.update { it.copy(busy = true, mannequin = mannequin, targetShape = mannequin.anchors) }
+        val source = _state.value.sourceShape
+        val placed = source?.let { GarmentPlacer.place(it, mannequin) }
+        _state.update { state ->
+            state.copy(
+                busy = true,
+                mannequin = mannequin,
+                targetShape = placed?.target ?: state.targetShape,
+                placement = placed,
+            )
+        }
         viewModelScope.launch {
             val body = withContext(Dispatchers.Default) { MannequinRenderer.renderBody(mannequin) }
             val fg = withContext(Dispatchers.Default) { MannequinRenderer.renderForeground(mannequin) }
@@ -156,7 +180,9 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun resetTargetShape() {
-        _state.update { it.copy(targetShape = it.mannequin.anchors) }
+        val source = _state.value.sourceShape ?: return
+        val placed = GarmentPlacer.place(source, _state.value.mannequin)
+        _state.update { it.copy(targetShape = placed.target, placement = placed) }
         rebuild()
     }
 

@@ -98,26 +98,38 @@ class SelfTestActivity : ComponentActivity() {
         val encMillis = engine.prepare(photo)
         append("encoder: $encMillis ms\n")
 
+        // Crop the photograph to its content before prompting: on a white-background product shot the
+        // person is centred, and a full-frame tap at 50 %/50 % can sit on the trousers instead of the
+        // shirt. Cropping to the non-white bounding box matches how a user frames the garment.
+        val cropRect = contentBounds(photo)
+        val cropped = if (cropRect != null && (cropRect.width() < photo.width || cropRect.height() < photo.height)) {
+            Bitmap.createBitmap(photo, cropRect.left, cropRect.top, cropRect.width(), cropRect.height())
+        } else {
+            photo
+        }
+        append("içerik kırpma: ${cropped.width}×${cropped.height} (tam kare ${photo.width}×${photo.height})\n")
+
         t = System.currentTimeMillis()
-        val result = engine.segment(listOf(PromptPoint(photo.width * 0.5f, photo.height * 0.5f, true)), null, true)
+        val result = engine.segment(listOf(PromptPoint(cropped.width * 0.5f, cropped.height * 0.5f, true)), null, true)
         append("decoder: ${result.decoderMillis} ms, adaylar=${result.scores.joinToString { "%.2f".format(it) }} seçilen=${result.selected}\n")
+        t = System.currentTimeMillis()
 
         t = System.currentTimeMillis()
         val samMask = result.renderCandidate(result.selected)
         val alpha = MaskProcessor.toAlpha(
             samMask, MobileSamEngine.SAM_SIZE, MobileSamEngine.SAM_SIZE,
-            photo.width, photo.height, photo.width, photo.height,
+            cropped.width, cropped.height, cropped.width, cropped.height,
         )
         val binary = Mat()
         Imgproc.threshold(alpha, binary, 127.0, 255.0, Imgproc.THRESH_BINARY)
         alpha.release()
-        val coverage = org.opencv.core.Core.countNonZero(binary) / (photo.width * photo.height).toFloat()
+        val coverage = org.opencv.core.Core.countNonZero(binary) / (cropped.width * cropped.height).toFloat()
         val cleaned = MaskProcessor.clean(binary)
-        val cleanedCoverage = org.opencv.core.Core.countNonZero(cleaned) / (photo.width * photo.height).toFloat()
+        val cleanedCoverage = org.opencv.core.Core.countNonZero(cleaned) / (cropped.width * cropped.height).toFloat()
         append("maske: kapsama %.3f → temizlik sonrası %.3f (%d ms)\n".format(coverage, cleanedCoverage, System.currentTimeMillis() - t))
 
         val photoMat = Mat()
-        org.opencv.android.Utils.bitmapToMat(photo, photoMat)
+        org.opencv.android.Utils.bitmapToMat(cropped, photoMat)
         val refined = com.cemil.tshirtlab.image.GarmentRefiner.refine(photoMat, cleaned)
         photoMat.release()
         append("tişört arıtma: kapsama %.3f, ten=%s, pantolon=%s, %s, %d ms\n".format(
@@ -128,11 +140,11 @@ class SelfTestActivity : ComponentActivity() {
         ))
 
         val feathered = MaskProcessor.featherEdges(refined.mask, 2)
-        val cutout = CutoutComposer.applyAlpha(photo, feathered)
+        val cutout = CutoutComposer.applyAlpha(cropped, feathered)
         var transparent = 0L
         var total = 0L
-        val pixels = IntArray(photo.width * photo.height)
-        cutout.getPixels(pixels, 0, photo.width, 0, 0, photo.width, photo.height)
+        val pixels = IntArray(cropped.width * cropped.height)
+        cutout.getPixels(pixels, 0, cropped.width, 0, 0, cropped.width, cropped.height)
         for (p in pixels) { total++; if ((p ushr 24) == 0) transparent++ }
         append("şeffaf PNG: %d/%d piksel saydam (%.1f%%) — alpha kanalı %s\n".format(
             transparent, total, 100.0 * transparent / total,
@@ -150,7 +162,15 @@ class SelfTestActivity : ComponentActivity() {
                 shape.leftHem.x, shape.leftHem.y))
         silhouette.recycle()
         val mannequin = Mannequins.ALL[1]
-        val warp = MeshWarper.warp(cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(mannequin.anchors), mannequin.canvasWidth, mannequin.canvasHeight)
+        val placement = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape, mannequin)
+        append("otomatik yerleşim: ölçek ×%.2f, genişlik ×%.2f, sapma %%d (%s)\n".format(
+            placement.scale, placement.widthCorrection, (placement.distortion * 100).toInt(),
+            if (placement.acceptable) "makul" else "yüksek",
+        ))
+        val warp = MeshWarper.warp(
+            cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target),
+            mannequin.canvasWidth, mannequin.canvasHeight,
+        )
         val body = MannequinRenderer.renderBody(mannequin)
         val fg = MannequinRenderer.renderForeground(mannequin)
         val composed = ImageComposer.compose(mannequin.canvasWidth, mannequin.canvasHeight, body, warp.bitmap, fg)
@@ -178,6 +198,42 @@ class SelfTestActivity : ComponentActivity() {
 
         engine.close()
         append("TAMAM: uçtan uca akış cihazda tamamlandı.\n")
+    }
+
+    /**
+     * Bounding box of the non-near-white pixels: the person on a studio/white-background shot.
+     * Returns null for a photo without a white background (nothing to crop).
+     */
+    private fun contentBounds(bitmap: Bitmap): android.graphics.Rect? {
+        val scale = 320f / maxOf(bitmap.width, bitmap.height)
+        val w = (bitmap.width * scale).toInt().coerceAtLeast(1)
+        val h = (bitmap.height * scale).toInt().coerceAtLeast(1)
+        val small = Bitmap.createScaledBitmap(bitmap, w, h, true)
+        val px = IntArray(w * h)
+        small.getPixels(px, 0, w, 0, 0, w, h)
+        small.recycle()
+        var left = w; var top = h; var right = -1; var bottom = -1
+        for (y in 0 until h) for (x in 0 until w) {
+            val p = px[y * w + x]
+            val lum = (((p shr 16) and 0xFF) * 30 + ((p shr 8) and 0xFF) * 59 + (p and 0xFF) * 11) / 100
+            if (lum < 235) {
+                if (x < left) left = x
+                if (x > right) right = x
+                if (y < top) top = y
+                if (y > bottom) bottom = y
+            }
+        }
+        if (right <= left || bottom <= top) return null
+        // a tiny margin so the silhouette is not clipped
+        val m = 0.01f
+        val sx = bitmap.width.toFloat() / w
+        val sy = bitmap.height.toFloat() / h
+        return android.graphics.Rect(
+            ((left - w * m).coerceAtLeast(0f) * sx).toInt(),
+            ((top - h * m).coerceAtLeast(0f) * sy).toInt(),
+            ((right + w * m).coerceAtMost(w.toFloat()) * sx).toInt(),
+            ((bottom + h * m).coerceAtMost(h.toFloat()) * sy).toInt(),
+        )
     }
 
     private fun loadPhoto(path: String?): Bitmap {

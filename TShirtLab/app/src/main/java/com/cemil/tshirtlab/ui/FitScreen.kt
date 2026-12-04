@@ -177,6 +177,15 @@ fun FitScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Start,
             )
+            state.placement?.let { p ->
+                Text(
+                    "Otomatik yerleşim: ölçek ×%.2f, genişlik düzeltmesi ×%.2f, sapma %%d".format(
+                        p.scale, p.widthCorrection, (p.distortion * 100).toInt(),
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             state.warnings.firstOrNull()?.let {
                 Text("⚠ $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
             }

@@ -90,12 +90,14 @@ data class GarmentShape(
             fun lerp(a: FloatPoint, b: FloatPoint, t: Float) =
                 FloatPoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
 
-            fun waistOn(side: FloatPoint, hem: FloatPoint, shoulder: FloatPoint): FloatPoint {
-                val sideX = side.x + (hem.x - side.x) * 0.72f
-                val shoulderX = shoulder.x
-                // keep the waist between the shoulder and the hem so the outline never folds
-                val mix = 0.5f
-                return FloatPoint(sideX * (1 - mix) + shoulderX * mix, waistY)
+            /**
+             * The waist point must lie **on the garment's own side outline**, not halfway towards
+             * the shoulder centre: pulling it inwards is what pinched the torso into an hourglass
+             * while the hem stayed wide, i.e. the "dress" silhouette in v0.3.0.
+             */
+            fun waistOn(side: FloatPoint, hem: FloatPoint): FloatPoint {
+                val sideX = side.x + (hem.x - side.x) * 0.85f
+                return FloatPoint(sideX, waistY)
             }
 
             val leftCuff = lerp(tee.leftSleeveEnd, tee.leftArmpit, 0.34f)
@@ -110,10 +112,10 @@ data class GarmentShape(
                 rightArmpit = tee.rightArmpit,
                 leftHem = tee.leftHem,
                 rightHem = tee.rightHem,
-                leftCuff = FloatPoint(leftCuff.x, leftCuff.y + (tee.leftArmpit.y - tee.leftSleeveEnd.y) * 0.25f),
-                rightCuff = FloatPoint(rightCuff.x, rightCuff.y + (tee.rightArmpit.y - tee.rightSleeveEnd.y) * 0.25f),
-                leftWaist = waistOn(tee.leftArmpit, tee.leftHem, tee.leftShoulder),
-                rightWaist = waistOn(tee.rightArmpit, tee.rightHem, tee.rightShoulder),
+                leftCuff = FloatPoint(leftCuff.x, leftCuff.y + (tee.leftArmpit.y - tee.leftSleeveEnd.y) * 0.45f),
+                rightCuff = FloatPoint(rightCuff.x, rightCuff.y + (tee.rightArmpit.y - tee.rightSleeveEnd.y) * 0.45f),
+                leftWaist = waistOn(tee.leftArmpit, tee.leftHem),
+                rightWaist = waistOn(tee.rightArmpit, tee.rightHem),
             )
         }
     }

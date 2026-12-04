@@ -104,7 +104,10 @@ object MannequinRenderer {
         val hemY = anchors.leftHem.y
         val waistY = armpitY + (hemY - armpitY) * 0.62f
         val hipY = hemY + h * 0.02f
-        val waistHalf = w * if (mannequin.gender == Gender.FEMALE) 0.098f else 0.115f
+        // The hips must be *wider* than the shoulders for a realistic male torso; the v0.3.0 numbers
+        // made a V silhouette that was narrower than every real tee, which is why the warped garment
+        // always looked pinched at the waist and flared at the hem.
+        val waistHalf = w * if (mannequin.gender == Gender.FEMALE) 0.108f else 0.126f
         val hipHalf = w * (if (mannequin.gender == Gender.FEMALE) 0.135f else 0.125f) *
             when (mannequin.build) {
                 Build.SLIM -> 0.94f
