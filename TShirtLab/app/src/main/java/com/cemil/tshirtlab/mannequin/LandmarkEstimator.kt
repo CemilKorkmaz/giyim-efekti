@@ -101,41 +101,39 @@ object LandmarkEstimator {
         val saneCollarY = if (collarY < shoulderY) shoulderY - height * 0.015f else collarY
         val collar = FloatPoint(collarX, min(saneCollarY, shoulderY.toFloat() - 2f))
 
-        // --- sleeve ends: extreme columns of the garment
-        var sleeveLeftX = minX
-        var sleeveLeftY = shoulderY
-        var sleeveRightX = maxX
-        var sleeveRightY = shoulderY
-        var bestLeftDepth = -1
-        for (x in minX..maxX) {
-            for (y in 0 until h) if (opaque(x, y)) {
-                if (y - shoulderY > bestLeftDepth) { bestLeftDepth = y - shoulderY; sleeveLeftX = x; sleeveLeftY = y }
-                break
+        // --- sleeve ends: lower-outer corner of each sleeve.
+        // Restrict the scan to the outer band of columns, otherwise the widest bottom row of the
+        // garment would win and the sleeve handles would land on the hem (that produced visible
+        // torn seams in the first warp).
+        val bandWidth = max(2, (span * 0.10f).toInt())
+        fun sleeveCorner(fromLeft: Boolean): FloatPoint {
+            val range = if (fromLeft) (minX..minX + bandWidth) else (maxX - bandWidth..maxX)
+            var bestY = shoulderY
+            var bestX = if (fromLeft) minX else maxX
+            for (x in range) {
+                if (x < 0 || x >= w) continue
+                var y = bottom[x]
+                if (y < 0) continue
+                if (y < shoulderY) y = shoulderY
+                if (y > bestY) { bestY = y; bestX = x }
             }
+            return FloatPoint(bestX.toFloat(), bestY.toFloat())
         }
-        bestLeftDepth = -1
-        for (x in maxX downTo minX) {
-            for (y in 0 until h) if (opaque(x, y)) {
-                if (y - shoulderY > bestLeftDepth) { bestLeftDepth = y - shoulderY; sleeveRightX = x; sleeveRightY = y }
-                break
-            }
-        }
+        val leftSleeveEnd = sleeveCorner(true)
+        val rightSleeveEnd = sleeveCorner(false)
 
-        // --- armpits: narrowest row between shoulderY and 60 % of the height below it
-        val armpitSearchEnd = min(maxY, shoulderY + (height * 0.10f).toInt())
-        var armpitY = shoulderY + (height * 0.10f).toInt()
-        // Walk inwards from the shoulders until the silhouette starts to narrow (sleeve seam).
-        fun seamX(fromLeft: Boolean): Float {
-            var lastX = if (fromLeft) leftOuter else rightOuter
-            for (step in 1..(span * 0.18f).toInt()) {
-                val x = if (fromLeft) leftOuter + step else rightOuter - step
-                if (x < 0 || x >= w) break
-                if (opaque(x, armpitY)) lastX = x
-            }
-            return lastX.toFloat()
+        // --- armpits: the row where the silhouette steps sharply inwards (sleeve -> torso seam).
+        val armpitFrom = shoulderY + (height * 0.04f).toInt()
+        val armpitTo = min(maxY, shoulderY + (height * 0.45f).toInt())
+        var armpitY = armpitFrom
+        var bestStep = -1
+        for (y in armpitFrom until max(armpitFrom + 1, armpitTo)) {
+            val prev = firstOpaque(max(0, y - 2))
+            val step = firstOpaque(y) - prev
+            if (step > bestStep) { bestStep = step; armpitY = y }
         }
-        val leftArmpit = FloatPoint(seamX(true), armpitY.toFloat())
-        val rightArmpit = FloatPoint(seamX(false), armpitY.toFloat())
+        val leftArmpit = FloatPoint(firstOpaque(armpitY).toFloat(), armpitY.toFloat())
+        val rightArmpit = FloatPoint(lastOpaque(armpitY).toFloat(), armpitY.toFloat())
 
         // --- hem corners: bottom-most row, inset a little (hem is narrower than the shoulders)
         val hemY = maxY.toFloat()
@@ -149,8 +147,8 @@ object LandmarkEstimator {
             collar = collar,
             leftShoulder = leftShoulder,
             rightShoulder = rightShoulder,
-            leftSleeveEnd = FloatPoint(sleeveLeftX.toFloat(), sleeveLeftY.toFloat()),
-            rightSleeveEnd = FloatPoint(sleeveRightX.toFloat(), sleeveRightY.toFloat()),
+            leftSleeveEnd = leftSleeveEnd,
+            rightSleeveEnd = rightSleeveEnd,
             leftArmpit = leftArmpit,
             rightArmpit = rightArmpit,
             leftHem = leftHem,
@@ -158,8 +156,41 @@ object LandmarkEstimator {
         ).let(::sanitise)
     }
 
-    /** Keeps the seed inside the image and in a sane order, so the first warp never tears. */
-    private fun sanitise(shape: TeeShape): TeeShape = shape
+    /**
+     * Keeps the seed in a sane order, so the first warp never folds over itself: the sleeve end must
+     * stay outside its armpit and above the shoulder line's mirror, the hem below the armpits and the
+     * collar above the shoulders.
+     */
+    private fun sanitise(shape: TeeShape): TeeShape {
+        val sh = shape.leftShoulder.y.coerceAtMost(shape.rightShoulder.y)
+        fun FloatPoint.fix() = FloatPoint(x, y.coerceAtLeast(0f))
+
+        val leftArmpit = FloatPoint(
+            shape.leftArmpit.x.coerceAtLeast(shape.leftShoulder.x + 1f),
+            shape.leftArmpit.y.coerceAtLeast(sh + 1f),
+        )
+        val rightArmpit = FloatPoint(
+            shape.rightArmpit.x.coerceAtMost(shape.rightShoulder.x - 1f),
+            shape.rightArmpit.y.coerceAtLeast(sh + 1f),
+        )
+        val hemY = max(shape.leftHem.y, leftArmpit.y + 1f)
+        return shape.copy(
+            leftShoulder = shape.leftShoulder.fix(),
+            rightShoulder = shape.rightShoulder.fix(),
+            leftSleeveEnd = FloatPoint(
+                shape.leftSleeveEnd.x.coerceAtMost(shape.leftShoulder.x - 1f),
+                shape.leftSleeveEnd.y.coerceAtLeast(sh),
+            ),
+            rightSleeveEnd = FloatPoint(
+                shape.rightSleeveEnd.x.coerceAtLeast(shape.rightShoulder.x + 1f),
+                shape.rightSleeveEnd.y.coerceAtLeast(sh),
+            ),
+            leftArmpit = leftArmpit,
+            rightArmpit = rightArmpit,
+            leftHem = FloatPoint(shape.leftHem.x, hemY),
+            rightHem = FloatPoint(shape.rightHem.x, hemY),
+        )
+    }
 
     /** Debug helper: draws the handles so a saved JPEG can show what the estimator found. */
     fun overlay(bitmap: Bitmap, shape: TeeShape): Bitmap {
