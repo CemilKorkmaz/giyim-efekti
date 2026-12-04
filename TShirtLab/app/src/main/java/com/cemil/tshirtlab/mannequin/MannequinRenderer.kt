@@ -104,17 +104,12 @@ object MannequinRenderer {
         val hemY = anchors.leftHem.y
         val waistY = armpitY + (hemY - armpitY) * 0.62f
         val hipY = hemY + h * 0.02f
-        // The hips must be *wider* than the shoulders for a realistic male torso; the v0.3.0 numbers
-        // made a V silhouette that was narrower than every real tee, which is why the warped garment
-        // always looked pinched at the waist and flared at the hem.
-        val waistHalf = w * if (mannequin.gender == Gender.FEMALE) 0.108f else 0.126f
-        val hipHalf = w * (if (mannequin.gender == Gender.FEMALE) 0.135f else 0.125f) *
-            when (mannequin.build) {
-                Build.SLIM -> 0.94f
-                Build.REGULAR -> 1f
-                Build.BUILT -> 1.05f
-                Build.CURVY -> 1.12f
-            }
+        // The body must be **narrower than the garment** everywhere the tee covers it, otherwise the
+        // torso pokes out at the waist and the hem as a lavender flare (seen in the emulator output).
+        // Deriving the widths from the mannequin's own garment anchors keeps that true for every build
+        // instead of hard-coding numbers that only fit one profile.
+        val waistHalf = (cx - anchors.leftArmpit.x) * 0.80f
+        val hipHalf = (cx - anchors.leftHem.x) * 0.86f
 
         val torso = Path().apply {
             moveTo(shoulderLeft.x, shoulderLeft.y)
@@ -182,9 +177,11 @@ object MannequinRenderer {
         val shoulder = if (left) a.leftShoulder else a.rightShoulder
         val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
         val sign = if (left) -1f else 1f
+        // Pushed further out and down so the arm leaves the shoulder *outside* the sleeve instead of
+        // fanning out from inside it (the "wing" artefact in the emulator render).
         val elbow = FloatPoint(
-            sleeve.x + sign * w * 0.045f,
-            sleeve.y + mannequin.canvasHeight * 0.085f,
+            sleeve.x + sign * w * 0.055f,
+            sleeve.y + mannequin.canvasHeight * 0.105f,
         )
         val arm = Path().apply {
             moveTo(shoulder.x, shoulder.y - w * 0.005f)
@@ -232,11 +229,11 @@ object MannequinRenderer {
         val a = mannequin.anchors
         val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
         val sign = if (left) -1f else 1f
-        val elbow = FloatPoint(sleeve.x + sign * w * 0.045f, sleeve.y + h * 0.085f)
+        val elbow = FloatPoint(sleeve.x + sign * w * 0.055f, sleeve.y + h * 0.105f)
         val wrist = FloatPoint(elbow.x + sign * w * 0.055f, elbow.y + h * 0.155f)
 
         val forearm = Path().apply {
-            moveTo(elbow.x - sign * w * 0.005f, elbow.y)
+            moveTo(elbow.x - sign * w * 0.018f, elbow.y)
             lineTo(wrist.x - sign * w * 0.028f, wrist.y)
             lineTo(wrist.x + sign * w * 0.030f, wrist.y)
             lineTo(elbow.x + sign * w * 0.055f, elbow.y - h * 0.010f)
