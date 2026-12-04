@@ -39,6 +39,10 @@ jobs:
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
+      # Fail fast on manifest / resource problems (AAPT runs here, not just on the emulator).
+      - name: Process resources
+        run: ./gradlew --no-daemon :app:processDebugResources 2>&1 | tee build.log
+
       - name: Unit tests (pure JVM geometry)
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest 2>&1 | tee build.log
 
