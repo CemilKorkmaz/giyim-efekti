@@ -47,7 +47,16 @@ object MeshWarper {
         val src = TeeMesh.vertices(sourceShape)
         val dst = TeeMesh.vertices(destShape)
         val out = Bitmap.createBitmap(destWidth, destHeight, Bitmap.Config.ARGB_8888)
-        val canvas = android.graphics.Canvas(out)
+        // Coverage-composite: every destination pixel is written by exactly ONE triangle (the last
+        // one that claimed it). Plain SRC_OVER stacking made the pixels on shared triangle edges
+        // accumulate alpha twice, which showed up as a grid of seam lines across the garment.
+        val canvas = android.graphics.Canvas(out).apply {
+            val m = android.graphics.Paint().apply {
+                xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.SRC)
+            }
+            saveLayer(null, m)
+        }
+        val layerCanvas = canvas
         val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or
             android.graphics.Paint.FILTER_BITMAP_FLAG)
 
@@ -126,13 +135,13 @@ object MeshWarper {
             )
             mask.recycle()
 
-            canvas.drawBitmap(warped, dl.toFloat(), dt.toFloat(), paint)
+            layerCanvas.drawBitmap(warped, dl.toFloat(), dt.toFloat(), paint)
 
             warped.recycle()
             piece.recycle()
         }
 
-        // Premultiplied alpha is what Android expects for stacked transparent layers.
+        canvas.restore() // flush the SRC-composite layer
         return Result(out, (System.nanoTime() - started) / 1_000_000)
     }
 
