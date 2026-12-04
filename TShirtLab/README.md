@@ -1,5 +1,7 @@
 # TShirtLab
 
+![Android build](https://github.com/CemilKorkmaz/giyim-efekti/actions/workflows/tshirtlab-android.yml/badge.svg?branch=arena/9ae0140b-giyim-efekti)
+
 Telefonda, tamamen çevrimdışı çalışan **tişört kesme** prototipi.
 Galeriden seçilen fotoğraftaki tişörtü, kullanıcının dokunduğu noktaya göre **gerçek bir
 segmentasyon modeliyle** (MobileSAM) ayırır, OpenCV ile maskeyi temizler ve **şeffaf PNG** üretir.
@@ -108,6 +110,18 @@ python scripts/run_onnx_pipeline.py --image tee.jpg --point 512 600 \
 Bu ortamda üretilmiş örnek çıktı: [`docs/images/cutout_white_tee.png`](docs/images/cutout_white_tee.png)
 (girdi: [`docs/images/input_white_tee.jpg`](docs/images/input_white_tee.jpg)) — tek pozitif nokta,
 düz zemin, şeffaf arka plan.
+
+---
+
+## Doğrulama durumu
+
+| Ne | Nasıl doğrulandı | Sonuç |
+|---|---|---|
+| Kotlin/Compose kodu derleniyor | GitHub Actions (JDK 17 + Android SDK, `:app:testDebugUnitTest` + `:app:assembleDebug`) | ✅ yeşil |
+| ONNX grafikleri PyTorch ile aynı | `exporter/export_mobilesam.py` içindeki otomatik doğrulama | embedding 9.5e-07, iou 3.0e-07, logits 1.9e-05 |
+| Segmentasyon gerçekten çalışıyor | aynı ONNX dosyaları + aynı ön/son işleme, masaüstü ikizi | beyaz tişört → temiz maske, `docs/images/cutout_white_tee.png` |
+| Geometri (letterbox, bilinear, eşik) | JVM birim testleri (`GeometryTest`) | ✅ |
+| Gerçek cihaz (S25) | **bu sandbox’ta emülatör/cihaz yok** | sizde bir kez çalıştırılmalı |
 
 ---
 
