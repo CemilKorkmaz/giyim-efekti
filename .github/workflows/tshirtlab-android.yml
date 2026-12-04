@@ -63,5 +63,7 @@ jobs:
           name: tshirtlab-debug
           path: |
             TShirtLab/app/build/outputs/apk/debug/*.apk
+            TShirtLab/app/build/outputs/logs/**
             TShirtLab/app/build/reports/tests/**
           if-no-files-found: warn
+          retention-days: 7
