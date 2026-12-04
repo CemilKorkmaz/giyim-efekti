@@ -1,7 +1,6 @@
 package com.cemil.tshirtlab.image
 
 import android.graphics.Bitmap
-import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -56,27 +55,41 @@ object ImageComposer {
 
     /**
      * Soft shadow made from the garment's own alpha channel. Colouring the cut-out black and
-     * blurring it with a hardware `BlurMaskFilter` is what makes the t-shirt read as "worn"
+     * blurring it makes the t-shirt read as "worn"
      * instead of "pasted on top of the drawing".
      */
     fun shadowFor(tee: Bitmap, blurRadius: Float = 26f, alpha: Int = 64): Bitmap {
-        val black = Bitmap.createBitmap(tee.width, tee.height, Bitmap.Config.ARGB_8888)
-        val blackCanvas = Canvas(black)
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.BLACK
-            // SRC_IN keeps the garment's alpha, the colour filter makes it pure black
-            colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
-        }
-        blackCanvas.drawBitmap(tee, 0f, 0f, paint)
+        // Box-blur by repeated downscale/upscale instead of BlurMaskFilter: on large bitmaps the
+        // hardware mask filter clips its blur into visible rectangles.
+        val scale = (1f / max(2f, blurRadius / 6f)).coerceIn(1f / 16f, 0.5f)
+        val smallW = max(1, (tee.width * scale).toInt())
+        val smallH = max(1, (tee.height * scale).toInt())
 
-        val out = Bitmap.createBitmap(tee.width, tee.height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        val blur = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            maskFilter = BlurMaskFilter(blurRadius, BlurMaskFilter.Blur.NORMAL)
-            color = Color.argb(alpha, 0, 0, 0)
-        }
-        canvas.drawBitmap(black, 0f, 0f, blur)
+        // garment alpha, black
+        val black = Bitmap.createBitmap(tee.width, tee.height, Bitmap.Config.ARGB_8888)
+        Canvas(black).drawBitmap(
+            tee, 0f, 0f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
+            },
+        )
+        var current = Bitmap.createScaledBitmap(black, smallW, smallH, true)
         black.recycle()
+        repeat(2) {
+            val up = Bitmap.createScaledBitmap(current, tee.width, tee.height, true)
+            current.recycle()
+            current = Bitmap.createScaledBitmap(up, smallW, smallH, true)
+            up.recycle()
+        }
+        val out = Bitmap.createBitmap(tee.width, tee.height, Bitmap.Config.ARGB_8888)
+        Canvas(out).drawBitmap(
+            current, null, Rect(0, 0, tee.width, tee.height),
+            Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply {
+                this.alpha = alpha
+                colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
+            },
+        )
+        current.recycle()
         return out
     }
 
