@@ -77,7 +77,16 @@ object MeshWarper {
             val piece = Bitmap.createBitmap(source, left, top, right - left, bottom - top)
             // piece pixel -> source pixel (+crop origin) -> destination pixel (affine) -> piece bbox
             // Composition order in Android: pre* applies first, post* last.
-            val local = android.graphics.Matrix(matrix)
+            // matrix = [a, c, tx, b, d, ty] -> android Matrix values are row-major 3x3
+            val local = android.graphics.Matrix().apply {
+                setValues(
+                    floatArrayOf(
+                        matrix[0], matrix[1], matrix[2],
+                        matrix[3], matrix[4], matrix[5],
+                        0f, 0f, 1f,
+                    )
+                )
+            }
             local.preTranslate(left.toFloat(), top.toFloat())
 
             // Destination bounding box only — a full-screen intermediate for 9 pieces would cost
