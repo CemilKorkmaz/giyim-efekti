@@ -12,21 +12,19 @@ import kotlin.math.min
  * 1. The garment is split into nine triangles ([TeeMesh.TRIANGLES]) — body and each sleeve are
  *    separate regions, so a sleeve can move/rotate without dragging the printed chest along.
  * 2. For every triangle pair a 2×3 affine matrix is solved from the three vertex correspondences.
- * 3. Each destination triangle is rasterised once into a *soft* mask, the source is warped with
- *    `warpAffine`, and everything is accumulated with premultiplied alpha.
+ * 3. Each destination triangle is rasterised into an opaque mask (grown by 1 px) and the warped
+ *    source is clipped with `DST_IN`; pieces are then painted back to front.
  *
- * Two details keep the seams invisible:
- *  - the triangle masks overlap by [SEAM_MARGIN] px and are feathered by [SEAM_FEATHER] px, so
- *    neighbouring pieces blend instead of leaving a hard 1-px seam,
- *  - `warpAffine` is called with a transparent border value and the accumulation uses
- *    `SRC_OVER`, so out-of-garment areas stay fully transparent.
+ * Why an *opaque* mask: shared triangle edges map identically from both sides, so a 1 px overlap is
+ * invisible, whereas a feathered mask summed to less than full alpha where pieces overlapped and
+ * produced translucent horizontal bands across the torso. Every destination pixel is therefore
+ * opaque-or-transparent, and the garment's own alpha inside a triangle is preserved byte for byte.
  *
  * The source bitmap is never modified: the caller passes the cut-out and gets a new bitmap back.
  */
 object MeshWarper {
 
-    private const val SEAM_MARGIN = 3 // px, triangle mask dilation
-    private const val SEAM_FEATHER = 2 // px, box blur applied to each triangle mask
+    private const val SEAM_MARGIN = 3 // px, source/destination crop padding
 
     data class Result(
         val bitmap: Bitmap,
@@ -105,63 +103,28 @@ object MeshWarper {
             val pieceCanvas = android.graphics.Canvas(warped)
             pieceCanvas.drawBitmap(piece, local, paint)
 
-            // Only pixels that landed on the WHOLE destination triangle are kept. Without this the
-            // margin kept for anti-aliasing would make neighbouring pieces overlap and the
-            // semi-transparent overlaps would show up as visible horizontal bands on the torso.
-            val solid = android.graphics.Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ALPHA_8)
-            val solidCanvas = android.graphics.Canvas(solid)
-            val solidPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            // Opaque triangle mask, grown by 1 px so neighbouring pieces butt against each other with
+            // no gap. Because the affine map is continuous across shared triangle edges, the overlap
+            // is invisible. (A *feathered* mask instead summed to <1 alpha where pieces overlapped,
+            // which showed up as translucent horizontal bands across the torso.)
+            val mask = android.graphics.Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ALPHA_8)
+            val maskCanvas = android.graphics.Canvas(mask)
+            val maskPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
-                style = android.graphics.Paint.Style.FILL
+                style = android.graphics.Paint.Style.FILL_AND_STROKE
+                strokeWidth = 2f
+                strokeJoin = android.graphics.Paint.Join.ROUND
             }
-            val fullTriangle = android.graphics.Path()
-            dstTriangle.transform(localMatrix, fullTriangle)
-            solidCanvas.drawPath(fullTriangle, solidPaint)
-
-            // Alpha = warpedAlpha * solidTriangleAlpha
+            val localTriangle = android.graphics.Path()
+            dstTriangle.transform(localMatrix, localTriangle)
+            maskCanvas.drawPath(localTriangle, maskPaint)
             pieceCanvas.drawBitmap(
-                solid, 0f, 0f,
+                mask, 0f, 0f,
                 android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                     xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
                 },
             )
-
-            // Feathered copy of the same triangle, drawn *inside* the solid region, hides the seams
-            // between neighbouring pieces without adding transparency on top of them.
-            val mask = android.graphics.Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ALPHA_8)
-            val maskCanvas = android.graphics.Canvas(mask)
-            val insetPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.WHITE
-                style = android.graphics.Paint.Style.FILL_AND_STROKE
-                strokeWidth = SEAM_MARGIN.toFloat()
-                strokeJoin = android.graphics.Paint.Join.ROUND
-            }
-            maskCanvas.drawPath(fullTriangle, insetPaint)
-            val smaller = android.graphics.Bitmap.createScaledBitmap(
-                mask,
-                max(1, pieceW / 2),
-                max(1, pieceH / 2),
-                true,
-            )
-            val soft = android.graphics.Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ALPHA_8)
-            android.graphics.Canvas(soft).apply {
-                drawBitmap(
-                    smaller,
-                    android.graphics.Rect(0, 0, smaller.width, smaller.height),
-                    android.graphics.Rect(0, 0, pieceW, pieceH),
-                    paint,
-                )
-            }
-            smaller.recycle()
             mask.recycle()
-            pieceCanvas.drawBitmap(
-                soft, 0f, 0f,
-                android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                    xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.MULTIPLY)
-                },
-            )
-            soft.recycle()
-            solid.recycle()
 
             canvas.drawBitmap(warped, dl.toFloat(), dt.toFloat(), paint)
 
