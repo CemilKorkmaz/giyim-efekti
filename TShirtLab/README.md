@@ -7,7 +7,12 @@
 
 **[TShirtLab-v0.3.0-debug.apk](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.3.0/TShirtLab-v0.3.0-debug.apk)** — 102 MB, `arm64-v8a`, Android 8.0+,
 debug imzalı, MobileSAM ağırlıkları **APK'nın içinde** (ilk açılışta indirme yok, tamamen çevrimdışı).
-SHA256: aynı sayfadaki [`.sha256`](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.3.0/TShirtLab-v0.3.0-debug.apk.sha256) dosyasında.
+SHA256 (GitHub'ın kendi hesapladığı özet ile birebir):
+`dd83f113ef80407b6868a0a26ec3dcf4643ccfbd9415e491dba2ea802c32561c`
+
+APK içeriği (yayınlanan dosyadan `unzip -l` ile doğrulandı):
+`assets/models/mobilesam_encoder.onnx` (28.0 MB), `assets/models/mobilesam_decoder.onnx` (16.5 MB),
+`lib/arm64-v8a/libonnxruntime.so`, `libopencv_java4.so` — yani model gerçekten paketin içinde.
 
 > ⚠️ Bu APK bir **emülatörde/CI'da** derlenip test edildi. **Gerçek Galaxy S25'te henüz denenmedi** —
 > bu ortamda fiziksel cihaz yok. Kurulum ve akış testini kendinizin yapması gerekiyor.
@@ -166,6 +171,11 @@ düz zemin, şeffaf arka plan.
 | Geometri (letterbox, bilinear, eşik) | JVM birim testleri (`GeometryTest`) | ✅ |
 | Warp mesh matematiği | `MeshTest` (11 JVM testi: mesh alanları, tepe kullanımı, afin çözüm, dejenere üçgen) | ✅ |
 | Gerçek cihaz (S25) | **bu ortamda fiziksel cihaz yok** (emülatör ≠ S25) | sizde bir kez çalıştırılmalı |
+| Emülatör (x86_64, API 33) | `adb install` + `SelfTestActivity` | ✅ `TAMAM`: model 44 MB yüklendi, maske %49.4 saydam, warp+kompozisyon 30–92 ms |
+| Aynı APK'nın Release'e yüklenmesi | `gh release view` + SHA256 | ✅ 102 MB APK + `.sha256` yayında |
+
+Emülatörde ölçülen süreler **bilgi amaçlıdır**: yazılım GPU'lu emülatörde encoder ~12.5 s
+sürüyor; S25'te NPU/CPU ile çok daha hızlı olması beklenir ama bu **ölçülmedi**.
 
 ---
 
