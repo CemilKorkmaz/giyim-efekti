@@ -160,7 +160,7 @@ jobs:
             exit 1
           fi
 
-      - name: Commit report
+      - name: Commit report (and build log)
         if: always()
         run: |
           set -e
@@ -168,6 +168,8 @@ jobs:
           git init -q -b ci-logs
           git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
           cp "${GITHUB_WORKSPACE}/TShirtLab/device-report.md" .
+          cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" build.log 2>/dev/null || echo "(no build.log)" > build.log
+          cp "${GITHUB_WORKSPACE}/TShirtLab/install.log" install.log 2>/dev/null || echo "(no install.log)" > install.log
           mkdir -p preview
           cp "${GITHUB_WORKSPACE}/TShirtLab/preview/"* preview/ 2>/dev/null || true
           git add .
