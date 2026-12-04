@@ -31,6 +31,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Device self test: adb am start -n com.cemil.tshirtlab/.SelfTestActivity -->
+        <activity
+            android:name=".SelfTestActivity"
+            android:exported="true"
+            android:label="TShirtLab self test"
+            android:theme="@style/Theme.TShirtLab" />
+
         <!-- Android Photo Picker needs no permission; the media permission is only used for
              saving the exported PNG/JPEG through MediaStore on API 26-28. -->
         <uses-permission

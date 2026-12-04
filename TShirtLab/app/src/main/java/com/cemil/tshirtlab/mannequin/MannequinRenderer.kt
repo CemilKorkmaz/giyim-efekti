@@ -1,5 +1,6 @@
 package com.cemil.tshirtlab.mannequin
 
+import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -7,94 +8,249 @@ import android.graphics.Path
 import android.graphics.RectF
 
 /**
- * Draws the built-in mannequins as stylised 2D vector art. Original paths, no stock images,
- * so the mannequins can ship with the app without any licensing question.
+ * Draws the built-in mannequins as stylised 2D vector art (original paths, no stock imagery, so
+ * the drawings can ship inside the app without a licensing question).
  *
- * The silhouette is intentionally simple: it exists to give the t-shirt a believable body and
- * shoulders, not to look like a photo.
+ * Two bitmaps per mannequin:
+ *  - **body**: head, torso, upper arms, legs — everything *behind* the t-shirt,
+ *  - **foreground**: forearms and hands — these must stay *in front* of the sleeve, which is why
+ *    the composite draws them after the warped garment.
+ *
+ * Both share one coordinate system ([Mannequin.canvasWidth] × [Mannequin.canvasHeight]); the
+ * landmarks of the mannequin are expressed in that system, so warp destination == canvas.
  */
 object MannequinRenderer {
 
-    fun draw(canvas: Canvas, mannequin: Mannequin) {
-        val w = mannequin.canvasWidth.toFloat()
-        val h = mannequin.canvasHeight.toFloat()
-        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#D8DCE6") }
-        val shadePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#B9C0CF") }
-        val linePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = w * 0.006f
-            color = Color.parseColor("#8C93A3")
-            strokeCap = Paint.Cap.ROUND
-        }
+    private const val SKIN = "#E8D3C0"
+    private const val SKIN_SHADE = "#D6BCA6"
+    private const val CLAY = "#CFCEDA"
+    private const val CLAY_SHADE = "#B3B2C4"
+    private const val LINE = "#7C7B8F"
 
-        // head + neck
-        val headR = w * 0.085f
-        canvas.drawCircle(w * 0.5f, h * 0.10f, headR, bodyPaint)
-        canvas.drawRect(
-            RectF(w * 0.465f, h * 0.15f, w * 0.535f, h * 0.215f),
-            bodyPaint,
-        )
-
-        // torso
-        val torso = Path().apply {
-            moveTo(w * 0.34f, h * 0.215f)                     // left shoulder
-            cubicTo(w * 0.20f, h * 0.24f, w * 0.24f, h * 0.40f, w * 0.30f, h * 0.52f)
-            cubicTo(w * 0.33f, h * 0.62f, w * 0.32f, h * 0.70f, w * 0.36f, h * 0.80f)
-            lineTo(w * 0.64f, h * 0.80f)
-            cubicTo(w * 0.68f, h * 0.70f, w * 0.67f, h * 0.62f, w * 0.70f, h * 0.52f)
-            cubicTo(w * 0.76f, h * 0.40f, w * 0.80f, h * 0.24f, w * 0.66f, h * 0.215f)
-            close()
-        }
-        canvas.drawPath(torso, bodyPaint)
-
-        // simple shading on one side so the drawing does not look flat
-        val shade = Path().apply {
-            moveTo(w * 0.34f, h * 0.215f)
-            cubicTo(w * 0.20f, h * 0.24f, w * 0.24f, h * 0.40f, w * 0.30f, h * 0.52f)
-            cubicTo(w * 0.33f, h * 0.62f, w * 0.32f, h * 0.70f, w * 0.36f, h * 0.80f)
-            lineTo(w * 0.42f, h * 0.80f)
-            lineTo(w * 0.42f, h * 0.215f)
-            close()
-        }
-        canvas.drawPath(shade, shadePaint)
-
-        // arms
-        drawArm(canvas, bodyPaint, linePaint, w, h, left = true)
-        drawArm(canvas, bodyPaint, linePaint, w, h, left = false)
-
-        // legs (croquis style, loosely drawn)
-        val legs = Path().apply {
-            moveTo(w * 0.38f, h * 0.79f); lineTo(w * 0.34f, h * 0.985f)
-            moveTo(w * 0.62f, h * 0.79f); lineTo(w * 0.66f, h * 0.985f)
-        }
-        canvas.drawPath(legs, linePaint)
-        canvas.drawLine(w * 0.36f, h * 0.64f, w * 0.64f, h * 0.64f, linePaint)
+    fun renderBody(mannequin: Mannequin): Bitmap {
+        val bitmap = Bitmap.createBitmap(mannequin.canvasWidth, mannequin.canvasHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawBody(canvas, mannequin)
+        return bitmap
     }
 
-    private fun drawArm(
-        canvas: Canvas,
-        fill: Paint,
-        line: Paint,
-        w: Float,
-        h: Float,
-        left: Boolean,
-    ) {
-        fun x(v: Float) = if (left) w * v else w * (1f - v)
-        val arm = Path().apply {
-            moveTo(x(0.325f), h * 0.245f)
-            cubicTo(x(0.20f), h * 0.28f, x(0.16f), h * 0.40f, x(0.19f), h * 0.55f)
-            lineTo(x(0.24f), h * 0.545f)
-            cubicTo(x(0.22f), h * 0.42f, x(0.26f), h * 0.31f, x(0.355f), h * 0.285f)
+    fun renderForeground(mannequin: Mannequin): Bitmap {
+        val bitmap = Bitmap.createBitmap(mannequin.canvasWidth, mannequin.canvasHeight, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawForeground(canvas, mannequin)
+        return bitmap
+    }
+
+    /** Convenience for the mannequin picker thumbnails (body + foreground in one image). */
+    fun renderPreview(mannequin: Mannequin): Bitmap {
+        val bitmap = renderBody(mannequin)
+        drawForeground(Canvas(bitmap), mannequin)
+        return bitmap
+    }
+
+    // ------------------------------------------------------------------ body layer
+
+    fun drawBody(canvas: Canvas, mannequin: Mannequin) {
+        val w = mannequin.canvasWidth.toFloat()
+        val h = mannequin.canvasHeight.toFloat()
+        val skin = fill(SKIN)
+        val shade = fill(SKIN_SHADE)
+        val clay = fill(CLAY)
+        val clayShade = fill(CLAY_SHADE)
+        val line = stroke(LINE, w * 0.0045f)
+
+        val anchors = mannequin.anchors
+        val cx = w / 2f
+        val headR = w * if (mannequin.gender == Gender.FEMALE) 0.080f else 0.085f
+        val headCy = anchors.collar.y - headR * 2.35f
+
+        // neck
+        canvas.drawRoundRect(
+            RectF(cx - w * 0.032f, headCy + headR * 0.55f, cx + w * 0.032f, anchors.collar.y + h * 0.012f),
+            w * 0.012f, w * 0.012f, skin,
+        )
+
+        // head + hair hint
+        canvas.drawCircle(cx, headCy, headR, skin)
+        canvas.drawCircle(cx, headCy, headR, line)
+        val hair = Path().apply {
+            addArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.55f), 180f, 180f)
+            if (mannequin.gender == Gender.FEMALE) {
+                addRect(RectF(cx - headR * 1.02f, headCy - headR * 0.4f, cx + headR * 1.02f, headCy + headR * 0.9f))
+            }
             close()
         }
-        canvas.drawPath(arm, fill)
-        canvas.drawPath(arm, line)
-        // forearm hint
+        canvas.drawPath(hair, fill("#3E3B4C"))
+
+        // torso: shoulders -> waist -> hips
+        val shoulderLeft = anchors.leftShoulder
+        val shoulderRight = anchors.rightShoulder
+        val armpitY = anchors.leftArmpit.y
+        val hemY = anchors.leftHem.y
+        val waistY = armpitY + (hemY - armpitY) * 0.62f
+        val hipY = hemY + h * 0.02f
+        val waistHalf = w * if (mannequin.gender == Gender.FEMALE) 0.098f else 0.115f
+        val hipHalf = w * (if (mannequin.gender == Gender.FEMALE) 0.135f else 0.125f) *
+            when (mannequin.build) {
+                Build.SLIM -> 0.94f
+                Build.REGULAR -> 1f
+                Build.BUILT -> 1.05f
+                Build.CURVY -> 1.12f
+            }
+
+        val torso = Path().apply {
+            moveTo(shoulderLeft.x, shoulderLeft.y)
+            cubicTo(
+                shoulderLeft.x - w * 0.045f, shoulderLeft.y + h * 0.055f,
+                cx - waistHalf * 0.98f, waistY - h * 0.02f,
+                cx - waistHalf, waistY,
+            )
+            cubicTo(cx - waistHalf, hipY - h * 0.03f, cx - hipHalf, hipY, cx - hipHalf, hipY)
+            lineTo(cx + hipHalf, hipY)
+            cubicTo(cx + hipHalf, hipY, cx + waistHalf, hipY - h * 0.03f, cx + waistHalf, waistY)
+            cubicTo(
+                cx + waistHalf * 0.98f, waistY - h * 0.02f,
+                shoulderRight.x + w * 0.045f, shoulderRight.y + h * 0.055f,
+                shoulderRight.x, shoulderRight.y,
+            )
+            close()
+        }
+        canvas.drawPath(torso, clay)
+        canvas.drawPath(torso, line)
+
+        // side shading so the clay body is not flat
+        val torsoShade = Path().apply {
+            moveTo(shoulderLeft.x, shoulderLeft.y)
+            cubicTo(
+                shoulderLeft.x - w * 0.045f, shoulderLeft.y + h * 0.055f,
+                cx - waistHalf * 0.98f, waistY - h * 0.02f,
+                cx - waistHalf, waistY,
+            )
+            cubicTo(cx - waistHalf, hipY - h * 0.03f, cx - hipHalf, hipY, cx - hipHalf, hipY)
+            lineTo(cx - hipHalf * 0.45f, hipY)
+            lineTo(shoulderLeft.x + w * 0.02f, shoulderLeft.y)
+            close()
+        }
+        canvas.drawPath(torsoShade, clayShade)
+
+        // upper arms (behind the sleeve), from the shoulder seam to the elbow
+        drawUpperArm(canvas, mannequin, skin, line, left = true)
+        drawUpperArm(canvas, mannequin, skin, line, left = false)
+
+        // legs (croquis style)
+        val legTop = hipY
         canvas.drawPath(
             Path().apply {
-                moveTo(x(0.215f), h * 0.55f); lineTo(x(0.245f), h * 0.72f)
+                moveTo(cx - hipHalf * 0.55f, legTop)
+                cubicTo(cx - hipHalf * 0.8f, legTop + h * 0.10f, cx - hipHalf * 0.55f, h * 0.90f, cx - hipHalf * 0.45f, h * 0.985f)
+                moveTo(cx + hipHalf * 0.55f, legTop)
+                cubicTo(cx + hipHalf * 0.8f, legTop + h * 0.10f, cx + hipHalf * 0.55f, h * 0.90f, cx + hipHalf * 0.45f, h * 0.985f)
             },
-            line,
+            stroke(LINE, w * 0.010f),
         )
+        canvas.drawLine(cx - hipHalf * 0.9f, hipY, cx + hipHalf * 0.9f, hipY, line)
+    }
+
+    private fun drawUpperArm(canvas: Canvas, mannequin: Mannequin, fill: Paint, line: Paint, left: Boolean) {
+        val w = mannequin.canvasWidth.toFloat()
+        val a = mannequin.anchors
+        val shoulder = if (left) a.leftShoulder else a.rightShoulder
+        val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
+        val sign = if (left) -1f else 1f
+        val elbow = FloatPoint(
+            sleeve.x + sign * w * 0.045f,
+            sleeve.y + mannequin.canvasHeight * 0.085f,
+        )
+        val arm = Path().apply {
+            moveTo(shoulder.x, shoulder.y - w * 0.005f)
+            cubicTo(
+                sleeve.x - sign * w * 0.02f, shoulder.y + mannequin.canvasHeight * 0.035f,
+                sleeve.x - sign * w * 0.005f, sleeve.y - mannequin.canvasHeight * 0.01f,
+                sleeve.x - sign * w * 0.005f, sleeve.y,
+            )
+            lineTo(elbow.x, elbow.y)
+            lineTo(elbow.x + sign * w * 0.055f, elbow.y - mannequin.canvasHeight * 0.01f)
+            cubicTo(
+                sleeve.x + sign * w * 0.06f, sleeve.y - mannequin.canvasHeight * 0.01f,
+                shoulder.x + sign * w * 0.075f, shoulder.y + mannequin.canvasHeight * 0.03f,
+                shoulder.x + sign * w * 0.065f, shoulder.y,
+            )
+            close()
+        }
+        canvas.drawPath(arm, fill(SKIN))
+        canvas.drawPath(arm, line)
+    }
+
+    // ------------------------------------------------------------- foreground layer
+
+    fun drawForeground(canvas: Canvas, mannequin: Mannequin) {
+        val w = mannequin.canvasWidth.toFloat()
+        val h = mannequin.canvasHeight.toFloat()
+        val skin = fill(SKIN)
+        val shade = fill(SKIN_SHADE)
+        val line = stroke(LINE, w * 0.0045f)
+
+        drawForearm(canvas, mannequin, skin, line, shade, left = true)
+        drawForearm(canvas, mannequin, skin, line, shade, left = false)
+    }
+
+    private fun drawForearm(
+        canvas: Canvas,
+        mannequin: Mannequin,
+        skin: Paint,
+        line: Paint,
+        shade: Paint,
+        left: Boolean,
+    ) {
+        val w = mannequin.canvasWidth.toFloat()
+        val h = mannequin.canvasHeight.toFloat()
+        val a = mannequin.anchors
+        val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
+        val sign = if (left) -1f else 1f
+        val elbow = FloatPoint(sleeve.x + sign * w * 0.045f, sleeve.y + h * 0.085f)
+        val wrist = FloatPoint(elbow.x + sign * w * 0.055f, elbow.y + h * 0.155f)
+
+        val forearm = Path().apply {
+            moveTo(elbow.x - sign * w * 0.005f, elbow.y)
+            lineTo(wrist.x - sign * w * 0.028f, wrist.y)
+            lineTo(wrist.x + sign * w * 0.030f, wrist.y)
+            lineTo(elbow.x + sign * w * 0.055f, elbow.y - h * 0.010f)
+            close()
+        }
+        canvas.drawPath(forearm, skin)
+        canvas.drawPath(forearm, line)
+        // inner shading
+        canvas.drawPath(
+            Path().apply {
+                moveTo(elbow.x - sign * w * 0.004f, elbow.y)
+                lineTo(wrist.x - sign * w * 0.026f, wrist.y)
+                lineTo(wrist.x - sign * w * 0.004f, wrist.y)
+                lineTo(elbow.x + sign * w * 0.020f, elbow.y)
+                close()
+            },
+            shade,
+        )
+        // hand
+        val hand = Path().apply {
+            moveTo(wrist.x - sign * w * 0.030f, wrist.y)
+            cubicTo(
+                wrist.x - sign * w * 0.045f, wrist.y + h * 0.030f,
+                wrist.x + sign * w * 0.030f, wrist.y + h * 0.045f,
+                wrist.x + sign * w * 0.032f, wrist.y,
+            )
+            close()
+        }
+        canvas.drawPath(hand, skin)
+        canvas.drawPath(hand, line)
+    }
+
+    private fun fill(color: String) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.parseColor(color) }
+
+    private fun stroke(color: String, width: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.color = Color.parseColor(color)
+        style = Paint.Style.STROKE
+        strokeWidth = width
+        strokeCap = Paint.Cap.ROUND
+        strokeJoin = Paint.Join.ROUND
     }
 }

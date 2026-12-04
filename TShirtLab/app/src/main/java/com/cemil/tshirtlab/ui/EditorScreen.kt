@@ -30,6 +30,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +49,17 @@ import com.cemil.tshirtlab.ui.components.ProgressCard
 fun EditorScreen(
     viewModel: EditorViewModel,
     onBack: () -> Unit,
+    onOpenFit: (android.graphics.Bitmap) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.goToFit) {
+        val cutout = state.cutout
+        if (state.goToFit && cutout != null) {
+            viewModel.consumeFitRequest()
+            onOpenFit(cutout)
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -236,6 +246,13 @@ fun EditorScreen(
                 if (state.hasMask) {
                     TextButton(onClick = viewModel::clearMask) { Text("Maskeyi sıfırla") }
                 }
+            }
+            androidx.compose.material3.Button(
+                onClick = viewModel::requestFit,
+                enabled = state.hasMask,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Mankene yerleştir →")
             }
 
             if (state.error != null) {

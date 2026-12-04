@@ -1,0 +1,89 @@
+# Runs TShirtLab on an Android emulator on GitHub's runners: installs the APK, launches the
+# head-less self test (real MobileSAM + OpenCV + warp on device) and collects logcat.
+# NOTE: this is an ARM/x86 emulator, NOT a Galaxy S25 — it proves the APK installs and the
+# on-device pipeline runs, but real-device performance must still be measured on hardware.
+name: TShirtLab device test (emulator)
+
+on:
+  push:
+    branches: [ "main", "arena/**" ]
+    paths:
+      - "TShirtLab/**"
+      - ".github/workflows/tshirtlab-device.yml"
+  workflow_dispatch:
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK environment
+        run: |
+          echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
+          yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.log
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run on emulator (arm64-free x86_64 image, API 34)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: |
+            adb install -r app/build/outputs/apk/debug/app-debug.apk
+            adb logcat -c
+            adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity
+            # the pipeline takes a while on an emulator: poll the log until it finishes
+            for i in $(seq 1 90); do
+              if adb logcat -d | grep -q "TShirtLabSelfTest.*Bitti"; then break; fi
+              sleep 5
+            done
+            adb logcat -d -s TShirtLabSelfTest:* AndroidRuntime:E > device-test.log || true
+            cat device-test.log
+            adb shell ls -la /sdcard/Android/data/com.cemil.tshirtlab/files/preview || true
+            mkdir -p preview
+            adb pull /sdcard/Android/data/com.cemil.tshirtlab/files/preview preview || true
+            {
+              echo '### On-device self test (emulator)'
+              echo '```'
+              cat device-test.log || true
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            # fail the job if the pipeline reported an error
+            if grep -q "TShirtLabSelfTest.*HATA" device-test.log; then exit 1; fi
+            grep -q "TShirtLabSelfTest.*TAMAM" device-test.log
+
+      - name: Upload device artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tshirtlab-device-test
+          path: |
+            TShirtLab/device-test.log
+            TShirtLab/preview/**
+            TShirtLab/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14

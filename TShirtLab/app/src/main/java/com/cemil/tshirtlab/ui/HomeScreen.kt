@@ -37,6 +37,7 @@ fun HomeScreen(
     onDownloads: () -> Unit,
     onBenchmark: () -> Unit,
     onRefreshModels: () -> Unit,
+    onShowMannequins: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -116,6 +117,9 @@ fun HomeScreen(
             }
             OutlinedButton(onClick = onRefreshModels, modifier = Modifier.fillMaxWidth()) {
                 Text("Modeli yeniden kontrol et")
+            }
+            OutlinedButton(onClick = onShowMannequins, modifier = Modifier.fillMaxWidth()) {
+                Text("2D mankenler (6 gövde tipi)")
             }
             OutlinedButton(onClick = onBenchmark, modifier = Modifier.fillMaxWidth()) {
                 Text("Performans / benchmark ekranı")

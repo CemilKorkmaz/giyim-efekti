@@ -76,6 +76,8 @@ data class EditorUiState(
     val modelAvailable: Boolean = false,
     val benchmark: BenchmarkInfo = BenchmarkInfo(),
     val statusMessage: String = "",
+    /** Set when the user taps "Mankene yerleştir"; the screen host then opens the fit editor. */
+    val goToFit: Boolean = false,
 )
 
 /**
@@ -354,6 +356,17 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun dismissError() = _state.update { it.copy(error = null) }
+
+    /** Stage 5 hand-over: the caller only proceeds once the cut-out bitmap exists. */
+    fun requestFit() {
+        if (_state.value.cutout == null) {
+            _state.update { it.copy(statusMessage = "Önce tişörtü ayırın.") }
+            return
+        }
+        _state.update { it.copy(goToFit = true) }
+    }
+
+    fun consumeFitRequest() = _state.update { it.copy(goToFit = false) }
 
     /** Re-checks `filesDir/models` (handy after an `adb push` while the app is running). */
     fun refreshModelAvailability() {

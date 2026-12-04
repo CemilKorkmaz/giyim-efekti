@@ -1,0 +1,99 @@
+# Builds the installable (debug-signed) APK on a tag push and attaches it to a GitHub Release,
+# together with its SHA256. Weights are bundled inside the APK (see TShirtLab/README.md).
+name: TShirtLab release APK
+
+on:
+  push:
+    tags: [ "tshirtlab-v*" ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create (e.g. tshirtlab-v0.3.0)"
+        required: true
+        default: "tshirtlab-v0.3.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK environment
+        run: |
+          echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
+          yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest
+
+      - name: Assemble APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          VERSION="${GITHUB_REF_NAME#tshirtlab-}"
+          if [ -z "${VERSION}" ] || [ "${VERSION}" = "${GITHUB_REF_NAME}" ]; then VERSION="${{ github.event.inputs.tag }}"; VERSION="${VERSION#tshirtlab-}"; fi
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/TShirtLab-${VERSION}-debug.apk"
+          (cd out && sha256sum "TShirtLab-${VERSION}-debug.apk" > "TShirtLab-${VERSION}-debug.apk.sha256")
+          # sanity: the APK must contain the weights, otherwise the app cannot segment offline
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_encoder.onnx"
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_decoder.onnx"
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "lib/arm64-v8a/libonnxruntime.so"
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "lib/arm64-v8a/libopencv_java4.so"
+          SIZE=$(stat -c%s "out/TShirtLab-${VERSION}-debug.apk")
+          echo "APK size: $((SIZE/1024/1024)) MB"
+          echo "APK_SIZE_MB=$((SIZE/1024/1024))" >> "$GITHUB_ENV"
+          cat "out/TShirtLab-${VERSION}-debug.apk.sha256"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || github.event.inputs.tag }}
+          name: "TShirtLab ${{ github.ref_type == 'tag' && github.ref_name || github.event.inputs.tag }}"
+          body: |
+            ## TShirtLab — kurulabilir test APK'sı
+
+            Debug imzalı, Galaxy S25'e doğrudan kurulabilir. Model ağırlıkları (MobileSAM ONNX,
+            Apache-2.0) APK'nın içinde; ilk açılışta indirme yok, uygulama tamamen çevrimdışı.
+
+            | | |
+            |---|---|
+            | Paket | `com.cemil.tshirtlab` |
+            | Android | 8.0+ (API 26+), `targetSdk 34` |
+            | Mimari | `arm64-v8a` (Galaxy S25 / Snapdragon 8 Elite) |
+            | İmza | debug anahtarı (Play'e yüklenmez, yalnızca test) |
+            | APK boyutu | ${{ env.APK_SIZE_MB }} MB |
+
+            ### Kurulum
+            1. Telefonda bu sayfadaki `.apk` dosyasını indirin.
+            2. "Bilinmeyen kaynaklara izin ver" uyarısını onaylayın (debug imzalı olduğu için normaldir).
+            3. Kurduktan sonra: galeriden tişört fotoğrafı seç → tişörtün üzerine dokun →
+               maske çıkınca "Mankene yerleştir" → 9 noktayı sürükleyerek oturt → PNG/JPEG kaydet.
+
+            ### SHA256
+            `.apk.sha256` dosyasında; doğrulama: `shasum -a 256 -c TShirtLab-*-debug.apk.sha256`
+
+            ### Notlar
+            - Bu APK debug imzalıdır; Play Store'a yüklenemez. Play için release keystore ile
+              `./gradlew :app:bundleRelease` gerekir.
+            - Gerçek cihaz performansı (encoder/decoder süreleri) uygulamanın **Performans**
+              ekranında görünür.
+          files: |
+            out/TShirtLab-*-debug.apk
+            out/TShirtLab-*-debug.apk.sha256
+          fail_on_unmatched_files: true

@@ -1,0 +1,122 @@
+package com.cemil.tshirtlab.tools
+
+import android.graphics.Bitmap
+import android.os.Bundle
+import android.util.Log
+import androidx.activity.ComponentActivity
+import com.cemil.tshirtlab.TShirtLabApp
+import com.cemil.tshirtlab.mannequin.FloatPoint
+import com.cemil.tshirtlab.mannequin.Mannequin
+import com.cemil.tshirtlab.mannequin.MannequinPreview
+import com.cemil.tshirtlab.mannequin.MannequinRenderer
+import com.cemil.tshirtlab.mannequin.Mannequins
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * DEBUG-ONLY tool. Renders real PNGs in `/sdcard/Android/data/com.cemil.tshirtlab/files/preview/`
+ * and prints the paths, so the screenshots can be pulled with `adb pull` and attached to the
+ * README / release notes. It is compiled into the debug variant only.
+ *
+ * ```
+ * adb shell am start -n com.cemil.tshirtlab/.tools.PreviewToolActivity
+ * adb pull /sdcard/Android/data/com.cemil.tshirtlab/files/preview .
+ * ```
+ */
+class PreviewToolActivity : ComponentActivity() {
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        scope.launch {
+            runCatching { renderAll() }
+                .onFailure { Log.e(TAG, "preview failed", it) }
+                .also { finish() }
+        }
+    }
+
+    private fun renderAll() {
+        val app = application as TShirtLabApp
+        val outDir = File(getExternalFilesDir(null), "preview").apply { mkdirs() }
+        Log.i(TAG, "output: $outDir")
+
+        // 1) mannequin bodies (all six) — proves the catalogue renders without any model
+        for (mannequin in Mannequins.ALL) {
+            val preview = MannequinRenderer.renderPreview(mannequin)
+            save(preview, File(outDir, "mannequin_${mannequin.id}.png"))
+            preview.recycle()
+        }
+
+        // 2) real cut-out of the bundled sample photo (MobileSAM, one tap)
+        val photo = assets.open("sample/tee_sample.jpg").use { android.graphics.BitmapFactory.decodeStream(it) }
+        val cutout = MannequinPreview.cutout(
+            encoder = app.models.encoderFile,
+            decoder = app.models.decoderFile,
+            photo = photo,
+            tapX = photo.width * 0.5f,
+            tapY = photo.height * 0.5f,
+        )
+        save(cutout, File(outDir, "cutout_sample.png"))
+
+        // 3) template placement: the garment's own landmarks replaced by the mannequin's, which
+        // demonstrates the warp with a perfectly reasonable seed shape.
+        for (id in listOf("m_regular", "f_regular")) {
+            val mannequin = Mannequins.byId(id)
+            val template = templateShapeFor(cutout, mannequin)
+            val rendered = MannequinPreview.compose(mannequin, cutout, template)
+            save(rendered.bitmap, File(outDir, "fit_${id}_template.png"))
+            rendered.bitmap.recycle()
+            Log.i(TAG, "fit_$id template warp ${rendered.warpMillis} ms")
+        }
+
+        // 4) estimated landmarks on the real cut-out (the app's default seed) for comparison
+        for (id in listOf("m_regular", "f_regular")) {
+            val mannequin = Mannequins.byId(id)
+            val rendered = MannequinPreview.compose(mannequin, cutout)
+            save(rendered.bitmap, File(outDir, "fit_${id}_estimated.png"))
+            rendered.bitmap.recycle()
+            Log.i(TAG, "fit_$id estimated warp ${rendered.warpMillis} ms")
+        }
+        cutout.recycle()
+        photo.recycle()
+        Log.i(TAG, "done")
+    }
+
+    /**
+     * Simple, explainable seed: the cut-out's own vertical landmark bands (collar, shoulders,
+     * armpits, hem are detected from the alpha channel) with the *mannequin's* horizontal
+     * proportions applied. Useful to show the warp with a neutral, non-hand-tuned shape.
+     */
+    private fun templateShapeFor(cutout: Bitmap, mannequin: Mannequin): com.cemil.tshirtlab.mannequin.TeeShape {
+        val estimated = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
+        val target = mannequin.anchors
+        val w = cutout.width.toFloat()
+        fun tx(fractionOfMannequin: Float) = w * fractionOfMannequin
+        val f = { v: Float, total: Float -> v / total }
+        return estimated.copy(
+            collar = FloatPoint(tx(f(target.collar.x, mannequin.canvasWidth.toFloat())), estimated.collar.y),
+            leftShoulder = FloatPoint(tx(f(target.leftShoulder.x, mannequin.canvasWidth.toFloat())), estimated.leftShoulder.y),
+            rightShoulder = FloatPoint(tx(f(target.rightShoulder.x, mannequin.canvasWidth.toFloat())), estimated.rightShoulder.y),
+            leftArmpit = FloatPoint(tx(f(target.leftArmpit.x, mannequin.canvasWidth.toFloat())), estimated.leftArmpit.y),
+            rightArmpit = FloatPoint(tx(f(target.rightArmpit.x, mannequin.canvasWidth.toFloat())), estimated.rightArmpit.y),
+            leftHem = FloatPoint(tx(f(target.leftHem.x, mannequin.canvasWidth.toFloat())), estimated.leftHem.y),
+            rightHem = FloatPoint(tx(f(target.rightHem.x, mannequin.canvasWidth.toFloat())), estimated.rightHem.y),
+            leftSleeveEnd = FloatPoint(estimated.leftSleeveEnd.x, estimated.leftSleeveEnd.y),
+            rightSleeveEnd = FloatPoint(estimated.rightSleeveEnd.x, estimated.rightSleeveEnd.y),
+        )
+    }
+
+    private fun save(bitmap: Bitmap, file: File) {
+        FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        Log.i(TAG, "saved ${file.absolutePath} ${file.length()} bytes")
+    }
+
+    companion object {
+        private const val TAG = "TShirtLabPreview"
+    }
+}
