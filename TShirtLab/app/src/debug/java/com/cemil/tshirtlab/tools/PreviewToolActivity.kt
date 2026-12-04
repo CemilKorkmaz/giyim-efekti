@@ -9,6 +9,7 @@ import com.cemil.tshirtlab.mannequin.FloatPoint
 import com.cemil.tshirtlab.mannequin.Mannequin
 import com.cemil.tshirtlab.mannequin.MannequinPreview
 import com.cemil.tshirtlab.mannequin.MannequinRenderer
+import com.cemil.tshirtlab.image.MeshWarper
 import com.cemil.tshirtlab.mannequin.Mannequins
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -72,6 +73,22 @@ class PreviewToolActivity : ComponentActivity() {
             save(rendered.bitmap, File(outDir, "fit_${id}_template.png"))
             rendered.bitmap.recycle()
             Log.i(TAG, "fit_$id template warp ${rendered.warpMillis} ms")
+        }
+
+        // 3b) intermediate layers of the *estimated* fit, so a visual defect can be attributed to
+        // the warp, the shadow or the body/foreground layering instead of guessing.
+        run {
+            val mannequin = Mannequins.byId("m_regular")
+            val shape = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
+            val warp = MeshWarper.warp(cutout, shape, mannequin.anchors, mannequin.canvasWidth, mannequin.canvasHeight)
+            save(warp.bitmap, File(outDir, "debug_warp_only.png"))
+            save(
+                com.cemil.tshirtlab.image.ImageComposer.shadowFor(warp.bitmap),
+                File(outDir, "debug_shadow_only.png"),
+            )
+            val body = MannequinRenderer.renderBody(mannequin)
+            save(body, File(outDir, "debug_body_only.png"))
+            warp.bitmap.recycle(); body.recycle()
         }
 
         // 4) estimated landmarks on the real cut-out (the app's default seed) for comparison
