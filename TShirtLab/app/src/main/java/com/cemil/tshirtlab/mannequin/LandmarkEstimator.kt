@@ -120,8 +120,12 @@ object LandmarkEstimator {
         // 3) sleeve ends: lowest point of the outer band (handles long sleeves too)
         val halfWidth = max(1, o.span(shoulderRow) / 2)
         val band = max(4, (0.12f * halfWidth).toInt())
-        val leftSleeve = lowestInBand(o, o.left[shoulderRow], -1, band, shoulderRow)
-        val rightSleeve = lowestInBand(o, o.right[shoulderRow], +1, band, shoulderRow)
+        // The search stops just below the armpit row: a long sleeve is followed down to the wrist,
+        // but the outline below the armpit is the torso and must never be mistaken for a sleeve
+        // (this is exactly what produced the stretched "dress" warp in v0.3.0).
+        val sleeveLimit = min(y1, ay + max(4, (0.12f * bodyH).toInt()))
+        val leftSleeve = lowestInBand(o, o.left[shoulderRow], -1, band, shoulderRow, sleeveLimit)
+        val rightSleeve = lowestInBand(o, o.right[shoulderRow], +1, band, shoulderRow, sleeveLimit)
 
         // 4) collar: top of the mask inside the middle band
         val innerLeft = (leftShoulderX + 0.30f * (rightShoulderX - leftShoulderX)).toInt()
@@ -154,14 +158,21 @@ object LandmarkEstimator {
         return GarmentShape.derive(sanitise(tee, o))
     }
 
-    private fun lowestInBand(o: Outline, edgeX: Int, direction: Int, band: Int, shoulderRow: Int): FloatPoint {
+    private fun lowestInBand(
+        o: Outline,
+        edgeX: Int,
+        direction: Int,
+        band: Int,
+        shoulderRow: Int,
+        limit: Int,
+    ): FloatPoint {
         var bestX = edgeX.toFloat()
         var bestY = shoulderRow.toFloat()
         var x = edgeX
         var steps = 0
         while (steps < band && x >= 0 && x < o.imageWidth) {
             // walk the silhouette down this column: find the lowest mask row at this x
-            var y = o.left.size - 1
+            var y = min(limit, o.left.size - 1)
             while (y >= 0 && (o.empty(y) || x < o.left[y] || x > o.right[y])) y--
             if (y > bestY) { bestY = y.toFloat(); bestX = x.toFloat() }
             x += direction
