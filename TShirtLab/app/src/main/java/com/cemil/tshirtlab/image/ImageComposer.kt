@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.graphics.PorterDuffColorFilter
 import android.graphics.Rect
 import android.graphics.PorterDuff
+import kotlin.math.max
 
 /**
  * Layer stack for the mannequin preview (stage 5-6), drawn back to front:
