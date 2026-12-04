@@ -56,7 +56,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK (arm64 + x86_64)
-        run: ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.log
+        run: |
+          ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.log
+          echo "--- produced APKs:"; find . -name "*.apk" -newermt "-30 minutes" | head
 
       # Fast static check: a manifest/resource error would otherwise only surface on the emulator.
       - name: Lint critical checks + debug resources
@@ -87,7 +89,11 @@ jobs:
             sleep 5
           done
           adb shell getprop ro.build.version.release >> emulator.log
-          adb install -r app/build/outputs/apk/debug/app-debug.apk > install.log 2>&1
+          APK="$GITHUB_WORKSPACE/TShirtLab/app/build/outputs/apk/debug/app-debug.apk"
+          echo "cwd=$(pwd) apk=$APK"
+          ls -la "$(dirname "$APK")" > install.log 2>&1 || true
+          ls -laR app/build/outputs 2>&1 | head -40 >> install.log || true
+          adb install -r "$APK" >> install.log 2>&1
           cat install.log
           adb logcat -c
           adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity >> install.log 2>&1
@@ -124,7 +130,11 @@ jobs:
             ls -la preview 2>/dev/null | head -30 || true
             echo '```'
           } > device-report.md
-          if ! grep -q "^TAMAM" device-report.md; then echo "self test did not finish" ; fi
+          # Real pass/fail: the pipeline must have printed TAMAM, otherwise the step fails.
+          if ! grep -q "TAMAM" device-test.log; then
+            echo "::error::self test did not report TAMAM (see device-report.md)"
+            exit 1
+          fi
 
       - name: Commit report
         if: always()
