@@ -37,12 +37,21 @@ jobs:
 
       - name: Android SDK packages
         run: |
-          echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=${SDK}" > local.properties
+          # platform-tools / emulator are not on PATH by default on the runner
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+          echo "SDK=${SDK}" >> "$GITHUB_ENV"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "system-images;android-33;google_apis;x86_64" "platforms;android-33" "emulator" 2>&1 | tail -3
-          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n test -k "system-images;android-33;google_apis;x86_64" -d pixel_6 --force || true
-          "$SDK/cmdline-tools/latest/bin/avdmanager" list avd
+          echo y | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install \
+              "system-images;android-33;google_apis;x86_64" "platforms;android-33" "emulator" "platform-tools" 2>&1 | tail -3
+          echo "--- system images on disk:"; ls "$SDK/system-images/android-33" || true
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n ci33 \
+              -k "system-images;android-33;google_apis;x86_64" --force 2>&1 | tail -5
+          echo "--- avd list:"; "$SDK/cmdline-tools/latest/bin/avdmanager" list avd 2>&1 | head -20
+          ls -la "$ANDROID_AVD_HOME" || true
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -66,7 +75,8 @@ jobs:
         run: |
           set +e
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
-          "$SDK/emulator/emulator" -avd test -no-window -no-audio -no-boot-anim -no-snapshot \
+          echo "adb: $(command -v adb || echo MISSING)"; echo "avds:"; "$SDK/emulator/emulator" -list-avds
+          "$SDK/emulator/emulator" -avd ci33 -no-window -no-audio -no-boot-anim -no-snapshot \
               -gpu swiftshader_indirect -camera-back none -camera-front none \
               > emulator.log 2>&1 &
           adb wait-for-device
