@@ -93,39 +93,25 @@ jobs:
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-inventory
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ env.TAG }}
-          name: "TShirtLab ${{ env.TAG }}"
-          body: |
-            ## TShirtLab — kurulabilir test APK'sı
+        id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          {
+            echo "token scopes: $(gh auth status 2>&1 | head -5)"
+            # Create the release once, then (re-)upload the assets so re-runs are idempotent.
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+              || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "TShirtLab $TAG" --generate-notes
+            gh release upload "$TAG" out/*.apk out/*.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets
+          } 2>&1 | tee release.log
 
-            Debug imzalı, Galaxy S25'e doğrudan kurulabilir. MobileSAM ONNX ağırlıkları APK'nın
-            içinde; ilk açılışta indirme yok, uygulama tamamen çevrimdışı çalışır.
-
-            | | |
-            |---|---|
-            | Paket | `com.cemil.tshirtlab` |
-            | Sürüm | `0.3.0` (versionCode 3) |
-            | Android | 8.0+ (API 26+), `targetSdk 34` |
-            | Mimari | `arm64-v8a` (Galaxy S25 / Snapdragon 8 Elite) |
-            | İmza | debug anahtarı — Play'e yüklenmez, yalnızca test içindir |
-            | APK boyutu | ${{ env.APK_SIZE_MB }} MB |
-
-            ### Kurulum
-            1. Telefonda `TShirtLab-*-debug.apk` dosyasını indirin.
-            2. "Bilinmeyen kaynaklara izin ver" uyarısını onaylayın (debug imza nedeniyle normaldir).
-            3. Akış: galeriden fotoğraf → tişörtün üzerine dokun → maske → **Mankene yerleştir** →
-               9 noktayı sürükleyerek oturt → PNG/JPEG kaydet.
-
-            ### SHA256
-            `.sha256` dosyasında; doğrulama: `shasum -a 256 -c TShirtLab-*-debug.apk.sha256`
-
-            ### Notlar
-            - Debug imzalıdır; Play Store'a yüklenemez (release keystore + `bundleRelease` gerekir).
-            - Cihaz içi test: `adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity`
-              (gerçek model + warp + bellek ölçümü; sonuç ekranda ve logcat'te).
-          files: |
-            out/TShirtLab-*-debug.apk
-            out/TShirtLab-*-debug.apk.sha256
-          fail_on_unmatched_files: true
+      - name: Archive release log on failure
+        if: failure()
+        run: |
+          mkdir -p /tmp/rel && cd /tmp/rel && git init -q -b ci-logs
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "${GITHUB_WORKSPACE}/TShirtLab/release.log" release.log 2>/dev/null || echo "no release.log" > release.log
+          git add . && git commit -q -m "release log ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
