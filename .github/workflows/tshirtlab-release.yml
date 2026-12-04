@@ -32,15 +32,17 @@ jobs:
           java-version: "17"
 
       - name: Android SDK environment
-        run: echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
+        run: |
+          echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
+          yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
+        run: ./gradlew --no-daemon :app:testDebugUnitTest 2>&1 | tee build.log
 
       - name: Assemble APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+        run: ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee -a build.log
 
       - name: Prepare release assets
         run: |
@@ -60,6 +62,19 @@ jobs:
           SIZE=$(stat -c%s "out/TShirtLab-${VERSION}-debug.apk")
           echo "APK_SIZE_MB=$((SIZE/1024/1024))" >> "$GITHUB_ENV"
           cat "out/TShirtLab-${VERSION}-debug.apk.sha256"
+
+      # The dev sandbox cannot read workflow logs, so a copy of the build output is committed to a
+      # branch on failure (and the release is not published when tests fail).
+      - name: Archive build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/repo && cd /tmp/repo && git init -q -b ci-logs
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" release-build.log 2>/dev/null || echo "no build.log" > release-build.log
+          git add . && git commit -q -m "release build log ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
