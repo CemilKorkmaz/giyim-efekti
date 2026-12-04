@@ -56,7 +56,6 @@ object MannequinRenderer {
         val skin = fill(SKIN)
         val shade = fill(SKIN_SHADE)
         val clay = fill(CLAY)
-        val clayShade = fill(CLAY_SHADE)
         val line = stroke(LINE, w * 0.0045f)
 
         val anchors = mannequin.anchors
@@ -70,17 +69,26 @@ object MannequinRenderer {
             w * 0.012f, w * 0.012f, skin,
         )
 
-        // head + hair hint
+        // Behind-the-head hair first, then the face on top, then only the cap of hair on the crown.
+        if (mannequin.gender == Gender.FEMALE) {
+            canvas.drawRoundRect(
+                RectF(
+                    cx - headR * 1.10f, headCy - headR * 0.85f,
+                    cx + headR * 1.10f, headCy + headR * 1.75f,
+                ),
+                headR * 0.75f, headR * 0.75f, fill("#3E3B4C"),
+            )
+        }
+
         canvas.drawCircle(cx, headCy, headR, skin)
         canvas.drawCircle(cx, headCy, headR, line)
+
+        // crown cap: upper half of the head only, so the face always stays visible
         val hair = Path().apply {
-            addArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.55f), 180f, 180f)
-            if (mannequin.gender == Gender.FEMALE) {
-                addRect(
-                    RectF(cx - headR * 1.02f, headCy - headR * 0.4f, cx + headR * 1.02f, headCy + headR * 0.9f),
-                    Path.Direction.CW,
-                )
-            }
+            addArc(
+                RectF(cx - headR, headCy - headR, cx + headR, headCy + headR),
+                180f, 180f,
+            )
             close()
         }
         canvas.drawPath(hair, fill("#3E3B4C"))
@@ -121,20 +129,27 @@ object MannequinRenderer {
         canvas.drawPath(torso, clay)
         canvas.drawPath(torso, line)
 
-        // side shading so the clay body is not flat
-        val torsoShade = Path().apply {
-            moveTo(shoulderLeft.x, shoulderLeft.y)
-            cubicTo(
-                shoulderLeft.x - w * 0.045f, shoulderLeft.y + h * 0.055f,
-                cx - waistHalf * 0.98f, waistY - h * 0.02f,
-                cx - waistHalf, waistY,
-            )
-            cubicTo(cx - waistHalf, hipY - h * 0.03f, cx - hipHalf, hipY, cx - hipHalf, hipY)
-            lineTo(cx - hipHalf * 0.45f, hipY)
-            lineTo(shoulderLeft.x + w * 0.02f, shoulderLeft.y)
-            close()
+        // Gentle side shading: a narrow crescent hugging the body outline instead of a wide band.
+        val shadePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.parseColor(CLAY_SHADE)
+            style = android.graphics.Paint.Style.STROKE
+            strokeWidth = w * 0.022f
+            strokeCap = android.graphics.Paint.Cap.ROUND
         }
-        canvas.drawPath(torsoShade, clayShade)
+        val torsoShade = Path().apply {
+            moveTo(shoulderLeft.x + w * 0.005f, shoulderLeft.y + h * 0.030f)
+            cubicTo(
+                shoulderLeft.x - w * 0.035f, shoulderLeft.y + h * 0.085f,
+                cx - waistHalf * 1.01f, waistY - h * 0.03f,
+                cx - waistHalf * 1.01f, waistY + h * 0.010f,
+            )
+            cubicTo(
+                cx - waistHalf * 1.01f, hipY - h * 0.045f,
+                cx - hipHalf * 1.01f, hipY - h * 0.020f,
+                cx - hipHalf * 1.01f, hipY - h * 0.006f,
+            )
+        }
+        canvas.drawPath(torsoShade, shadePaint)
 
         // upper arms (behind the sleeve), from the shoulder seam to the elbow
         drawUpperArm(canvas, mannequin, skin, line, left = true)
