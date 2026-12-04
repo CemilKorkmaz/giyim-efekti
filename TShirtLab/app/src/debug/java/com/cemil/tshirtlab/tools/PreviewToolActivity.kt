@@ -71,7 +71,7 @@ class PreviewToolActivity : ComponentActivity() {
             val template = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(
                 com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout), mannequin,
             ).target
-            val rendered = MannequinPreview.compose(mannequin, cutout, template)
+            val rendered = MannequinPreview.compose(mannequin, cutout, com.cemil.tshirtlab.mannequin.GarmentShape.derive(template))
             save(rendered.bitmap, File(outDir, "fit_${id}_template.png"))
             rendered.bitmap.recycle()
             Log.i(TAG, "fit_$id template warp ${rendered.warpMillis} ms")
