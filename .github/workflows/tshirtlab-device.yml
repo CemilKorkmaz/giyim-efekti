@@ -57,8 +57,10 @@ jobs:
 
       - name: Build debug APK (arm64 + x86_64)
         run: |
-          ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee build.log
-          echo "--- produced APKs:"; find . -name "*.apk" -newermt "-30 minutes" | head
+          # --no-build-cache: a cache hit produced a "successful" build without the APK artifact.
+          ./gradlew --no-daemon --no-build-cache :app:assembleDebug 2>&1 | tee build.log
+          ls -la app/build/outputs/apk/debug/
+          test -f app/build/outputs/apk/debug/app-debug.apk || { echo "::error::APK was not produced"; exit 1; }
 
       # Fast static check: a manifest/resource error would otherwise only surface on the emulator.
       - name: Lint critical checks + debug resources
@@ -95,6 +97,10 @@ jobs:
           ls -laR app/build/outputs 2>&1 | head -40 >> install.log || true
           adb install -r "$APK" >> install.log 2>&1
           cat install.log
+          if grep -qiE "failed to stat|Failure \[|Error type" install.log; then
+            echo "::error::APK could not be installed"
+            exit 1
+          fi
           adb logcat -c
           adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity >> install.log 2>&1
           for i in $(seq 1 120); do
