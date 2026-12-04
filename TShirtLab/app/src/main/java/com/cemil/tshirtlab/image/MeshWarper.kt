@@ -105,45 +105,67 @@ object MeshWarper {
             val pieceCanvas = android.graphics.Canvas(warped)
             pieceCanvas.drawBitmap(piece, local, paint)
 
-            // Soft triangle mask, feathered to hide the seams between neighbouring pieces.
+            // Only pixels that landed on the WHOLE destination triangle are kept. Without this the
+            // margin kept for anti-aliasing would make neighbouring pieces overlap and the
+            // semi-transparent overlaps would show up as visible horizontal bands on the torso.
+            val solid = android.graphics.Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ALPHA_8)
+            val solidCanvas = android.graphics.Canvas(solid)
+            val solidPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                style = android.graphics.Paint.Style.FILL
+            }
+            val fullTriangle = android.graphics.Path()
+            dstTriangle.transform(localMatrix, fullTriangle)
+            solidCanvas.drawPath(fullTriangle, solidPaint)
+
+            // Alpha = warpedAlpha * solidTriangleAlpha
+            pieceCanvas.drawBitmap(
+                solid, 0f, 0f,
+                android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
+                },
+            )
+
+            // Feathered copy of the same triangle, drawn *inside* the solid region, hides the seams
+            // between neighbouring pieces without adding transparency on top of them.
             val mask = android.graphics.Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ALPHA_8)
             val maskCanvas = android.graphics.Canvas(mask)
-            val maskPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            val insetPaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
                 color = android.graphics.Color.WHITE
                 style = android.graphics.Paint.Style.FILL_AND_STROKE
-                strokeWidth = (SEAM_MARGIN * 2).toFloat()
+                strokeWidth = SEAM_MARGIN.toFloat()
                 strokeJoin = android.graphics.Paint.Join.ROUND
             }
-            // the triangle mask lives in the piece-local bitmap, so shift the destination triangle
-            val localTriangle = android.graphics.Path()
-            dstTriangle.transform(localMatrix, localTriangle)
-            maskCanvas.drawPath(localTriangle, maskPaint)
-            if (SEAM_FEATHER > 0) {
-                // Feather with a tiny downscale/upscale round trip (fast box blur equivalent).
-                val small = android.graphics.Bitmap.createScaledBitmap(
-                    mask,
-                    max(1, pieceW / 2),
-                    max(1, pieceH / 2),
-                    true,
-                )
-                maskCanvas.drawColor(0, android.graphics.PorterDuff.Mode.CLEAR)
-                maskCanvas.drawBitmap(
-                    small,
-                    android.graphics.Rect(0, 0, small.width, small.height),
+            maskCanvas.drawPath(fullTriangle, insetPaint)
+            val smaller = android.graphics.Bitmap.createScaledBitmap(
+                mask,
+                max(1, pieceW / 2),
+                max(1, pieceH / 2),
+                true,
+            )
+            val soft = android.graphics.Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ALPHA_8)
+            android.graphics.Canvas(soft).apply {
+                drawBitmap(
+                    smaller,
+                    android.graphics.Rect(0, 0, smaller.width, smaller.height),
                     android.graphics.Rect(0, 0, pieceW, pieceH),
                     paint,
                 )
-                small.recycle()
             }
-            val apply = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-            }
-            pieceCanvas.drawBitmap(mask, 0f, 0f, apply)
+            smaller.recycle()
+            mask.recycle()
+            pieceCanvas.drawBitmap(
+                soft, 0f, 0f,
+                android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                    xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.MULTIPLY)
+                },
+            )
+            soft.recycle()
+            solid.recycle()
 
             canvas.drawBitmap(warped, dl.toFloat(), dt.toFloat(), paint)
 
             warped.recycle()
-            mask.recycle()
             piece.recycle()
         }
 

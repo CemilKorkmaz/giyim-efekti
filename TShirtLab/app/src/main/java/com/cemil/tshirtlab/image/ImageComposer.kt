@@ -43,8 +43,8 @@ object ImageComposer {
         if (tee != null) {
             if (shadow) {
                 val s = shadowFor(tee)
-                val dx = (tee.width * 0.012f)
-                val dy = (tee.height * 0.02f)
+                val dx = (tee.width * 0.006f)
+                val dy = (tee.height * 0.010f)
                 canvas.drawBitmap(s, null, Rect(dx.toInt(), dy.toInt(), width + dx.toInt(), height + dy.toInt()), null)
                 s.recycle()
             }
@@ -59,7 +59,7 @@ object ImageComposer {
      * blurring it with a hardware `BlurMaskFilter` is what makes the t-shirt read as "worn"
      * instead of "pasted on top of the drawing".
      */
-    fun shadowFor(tee: Bitmap, blurRadius: Float = 14f, alpha: Int = 110): Bitmap {
+    fun shadowFor(tee: Bitmap, blurRadius: Float = 26f, alpha: Int = 64): Bitmap {
         val black = Bitmap.createBitmap(tee.width, tee.height, Bitmap.Config.ARGB_8888)
         val blackCanvas = Canvas(black)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
