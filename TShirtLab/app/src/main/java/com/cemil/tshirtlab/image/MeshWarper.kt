@@ -75,6 +75,10 @@ object MeshWarper {
             if (right <= left || bottom <= top) continue
 
             val piece = Bitmap.createBitmap(source, left, top, right - left, bottom - top)
+            // piece pixel -> source pixel (+crop origin) -> destination pixel (affine) -> piece bbox
+            // Composition order in Android: pre* applies first, post* last.
+            val local = android.graphics.Matrix(matrix)
+            local.preTranslate(left.toFloat(), top.toFloat())
 
             // Destination bounding box only — a full-screen intermediate for 9 pieces would cost
             // 9 × W×H×4 bytes and blow up memory on 4K canvases.
@@ -85,9 +89,8 @@ object MeshWarper {
             if (dr <= dl || db <= dt) { piece.recycle(); continue }
             val pieceW = dr - dl
             val pieceH = db - dt
-            // piece-local -> piece bitmap: undo the source crop, then move into the destination bbox
             local.postTranslate(-dl.toFloat(), -dt.toFloat())
-            localMatrix.setTranslate(-dl.toFloat(), -dt.toFloat())
+            val localMatrix = android.graphics.Matrix().apply { setTranslate(-dl.toFloat(), -dt.toFloat()) }
 
             val warped = Bitmap.createBitmap(pieceW, pieceH, Bitmap.Config.ARGB_8888)
             val pieceCanvas = android.graphics.Canvas(warped)

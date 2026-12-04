@@ -76,7 +76,10 @@ object MannequinRenderer {
         val hair = Path().apply {
             addArc(RectF(cx - headR, headCy - headR, cx + headR, headCy + headR * 0.55f), 180f, 180f)
             if (mannequin.gender == Gender.FEMALE) {
-                addRect(RectF(cx - headR * 1.02f, headCy - headR * 0.4f, cx + headR * 1.02f, headCy + headR * 0.9f))
+                addRect(
+                    RectF(cx - headR * 1.02f, headCy - headR * 0.4f, cx + headR * 1.02f, headCy + headR * 0.9f),
+                    Path.Direction.CW,
+                )
             }
             close()
         }

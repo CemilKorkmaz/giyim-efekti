@@ -35,7 +35,7 @@ object Mannequins {
     const val CANVAS_WIDTH = 900
     const val CANVAS_HEIGHT = 1500
 
-    private data class Profile(
+    internal data class Profile(
         val shoulderHalf: Float, // fraction of canvas width, centre -> shoulder seam
         val shoulderY: Float,    // fraction of canvas height
         val chestHalf: Float,
@@ -45,14 +45,14 @@ object Mannequins {
         val neckDrop: Float,
     )
 
-    private val MALE_SLIM = Profile(0.150f, 0.240f, 0.130f, 0.120f, 0.615f, 0.115f, 0.020f)
+    internal val MALE_SLIM = Profile(0.150f, 0.240f, 0.130f, 0.120f, 0.615f, 0.115f, 0.020f)
     private val MALE_REGULAR = Profile(0.165f, 0.235f, 0.145f, 0.137f, 0.625f, 0.120f, 0.021f)
     private val MALE_BUILT = Profile(0.180f, 0.230f, 0.160f, 0.155f, 0.640f, 0.130f, 0.022f)
     private val FEMALE_SLIM = Profile(0.140f, 0.250f, 0.120f, 0.110f, 0.630f, 0.105f, 0.019f)
     private val FEMALE_REGULAR = Profile(0.150f, 0.250f, 0.133f, 0.124f, 0.635f, 0.110f, 0.020f)
     private val FEMALE_CURVY = Profile(0.165f, 0.255f, 0.155f, 0.150f, 0.655f, 0.118f, 0.022f)
 
-    fun shape(profile: Profile): TeeShape {
+    internal fun shape(profile: Profile): TeeShape {
         val w = CANVAS_WIDTH.toFloat()
         val h = CANVAS_HEIGHT.toFloat()
         val cx = w / 2f

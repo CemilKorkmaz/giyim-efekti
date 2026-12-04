@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
     private var screen by mutableStateOf(Screen.Home)
 
     /** Hand-over bitmap between the cut-out editor and the mannequin fitter (not parcelled). */
-    private var pendingCutout: Bitmap? = null
+    private var pendingCutout by mutableStateOf<Bitmap?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -55,6 +55,10 @@ class MainActivity : ComponentActivity() {
                         pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                     onNavigate = { screen = it },
+                    onCutoutReady = { cutout ->
+                        pendingCutout = cutout
+                        screen = Screen.Fit
+                    },
                 )
             }
         }
@@ -77,6 +81,7 @@ private fun AppRoot(
     viewModel: EditorViewModel,
     onPickPhoto: () -> Unit,
     onNavigate: (Screen) -> Unit,
+    onCutoutReady: (Bitmap) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val fitViewModel: FitViewModel = viewModel()
@@ -95,10 +100,7 @@ private fun AppRoot(
         Screen.Editor -> EditorScreen(
             viewModel = viewModel,
             onBack = { onNavigate(Screen.Home) },
-            onOpenFit = { cutout ->
-                pendingCutout = cutout
-                onNavigate(Screen.Fit)
-            },
+            onOpenFit = onCutoutReady,
         )
         Screen.Fit -> FitScreen(
             viewModel = fitViewModel,

@@ -69,7 +69,7 @@ data class SegmentationResult(
         }
 
         /** Aspect-preserving "fit inside the square frame" geometry, shared by all engines. */
-        fun fit(sourceWidth: Int, sourceHeight: Int, frame: IntFrame): Fit {
+        fun fit(sourceWidth: Int, sourceHeight: Int, frame: InputFrame): Fit {
             val scale = frame.size.toFloat() / max(sourceWidth, sourceHeight)
             val w = (sourceWidth * scale).toInt().coerceIn(1, frame.size)
             val h = (sourceHeight * scale).toInt().coerceIn(1, frame.size)
