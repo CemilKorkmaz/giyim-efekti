@@ -68,10 +68,14 @@ class PreviewToolActivity : ComponentActivity() {
         // demonstrates the warp with a perfectly reasonable seed shape.
         for (id in listOf("m_regular", "f_regular")) {
             val mannequin = Mannequins.byId(id)
-            val template = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(
-                com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout), mannequin,
-            ).target
-            val rendered = MannequinPreview.compose(mannequin, cutout, com.cemil.tshirtlab.mannequin.GarmentShape.derive(template))
+            val srcShape = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
+            val placed = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(srcShape, mannequin)
+            Log.i(TAG, "placement $id: scale=${placed.scale} width=${placed.widthCorrection} distortion=${placed.distortion}")
+            Log.i(TAG, "source $id: ${srcShape.toTeeShape().toArray().toList()}")
+            Log.i(TAG, "target $id: ${placed.target.toArray().toList()}")
+            val rendered = MannequinPreview.compose(
+                mannequin, cutout, srcShape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(placed.target),
+            )
             save(rendered.bitmap, File(outDir, "fit_${id}_template.png"))
             rendered.bitmap.recycle()
             Log.i(TAG, "fit_$id template warp ${rendered.warpMillis} ms")

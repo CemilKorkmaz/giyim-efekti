@@ -163,6 +163,8 @@ class SelfTestActivity : ComponentActivity() {
         silhouette.recycle()
         val mannequin = Mannequins.ALL[1]
         val placement = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape, mannequin)
+        append("kaynak landmark: ${shape.toTeeShape().toArray().toList()}\n")
+        append("hedef landmark: ${placement.target.toArray().toList()}\n")
         append("otomatik yerleşim: ölçek ×%.2f, genişlik ×%.2f, sapma %%d (%s)\n".format(
             placement.scale, placement.widthCorrection, (placement.distortion * 100).toInt(),
             if (placement.acceptable) "makul" else "yüksek",

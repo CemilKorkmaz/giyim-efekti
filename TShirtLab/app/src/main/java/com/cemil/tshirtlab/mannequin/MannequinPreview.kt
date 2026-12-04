@@ -19,12 +19,26 @@ object MannequinPreview {
 
     /**
      * @param cutout transparent t-shirt already produced by the editor (source of truth for the
-     *               garment); if null, [sampleCutout] is expected to be provided by the caller.
+     *               garment).
+     * @param sourceShape landmarks **in cut-out pixels**. Optional: estimated when null.
+     * @param targetShape landmarks **in mannequin canvas pixels**. Optional: the automatic
+     *               non-distorting placement ([GarmentPlacer]) is used when null, which is what the
+     *               editor itself does.
+     *
+     * The two shape parameters live in two different coordinate systems — confusing them is what
+     * produced a collapsed, half-invisible garment in an earlier v0.4.0 build, so both are now
+     * explicit and named.
      */
-    fun compose(mannequin: Mannequin, cutout: Bitmap, sourceShape: GarmentShape? = null): Rendered {
+    fun compose(
+        mannequin: Mannequin,
+        cutout: Bitmap,
+        sourceShape: GarmentShape? = null,
+        targetShape: GarmentShape? = null,
+    ): Rendered {
         val shape = sourceShape ?: LandmarkEstimator.estimate(cutout)
+        val target = targetShape ?: GarmentShape.derive(GarmentPlacer.place(shape, mannequin).target)
         val warp = MeshWarper.warp(
-            cutout, shape, GarmentShape.derive(mannequin.anchors), mannequin.canvasWidth, mannequin.canvasHeight,
+            cutout, shape, target, mannequin.canvasWidth, mannequin.canvasHeight,
         )
         val body = MannequinRenderer.renderBody(mannequin)
         val fg = MannequinRenderer.renderForeground(mannequin)
