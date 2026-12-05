@@ -36,8 +36,25 @@ jobs:
           echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
           yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
+      # The parser weights (67 MB INT8) are a release asset, not committed to Git. Pull them in
+      # before Gradle runs; a missing file must fail the build, not ship a crippled APK.
+      - name: Fetch human parsing model
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p TShirtLab/app/src/main/assets/models
+          curl -sSL --retry 3 --max-time 900 \
+            -o TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx \
+            https://github.com/${{ github.repository }}/releases/download/models-v0.5.0/parsing_lip_qdq.onnx
+          ls -l TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx
+          sha256sum TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx
+
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v4
+
+      # Fail fast on manifest / resource problems (AAPT runs here, not just on the emulator).
+      - name: Process resources
+        run: ./gradlew --no-daemon :app:processDebugResources 2>&1 | tee build.log
 
       - name: Unit tests (pure JVM geometry)
         run: ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest 2>&1 | tee build.log
@@ -56,6 +73,29 @@ jobs:
             tail -c 12000 build.log 2>/dev/null || echo 'no build.log'
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # Test *results* (not logs) are readable from the dev sandbox through the API.
+      - name: Publish unit test results to ci-logs
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          out="$GITHUB_WORKSPACE/unit-tests.txt"
+          echo "# unit tests $GITHUB_RUN_ID" > "$out"
+          find TShirtLab/app/build/test-results -name '*.xml' 2>/dev/null | sort | while read -r f; do
+            echo "== $(basename "$f")" >> "$out"
+            grep -o 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' "$f" >> "$out" 2>/dev/null
+            grep -o '<testcase name="[^"]*"' "$f" >> "$out" 2>/dev/null
+          done
+          cat "$out" | head -60
+          rm -rf /tmp/cl && git init -q -b ci-logs-build /tmp/cl
+          cd /tmp/cl
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "$out" .
+          git add unit-tests.txt
+          git commit -q -m "unit tests $GITHUB_RUN_ID" || true
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-build
 
       - name: Upload APK + test report
         uses: actions/upload-artifact@v4

@@ -1,0 +1,214 @@
+# Runs TShirtLab on an Android emulator: installs the APK, launches the head-less self test
+# (real MobileSAM + OpenCV + warp) and records the result in `TShirtLab/device-report.md`, which is
+# committed here so the report is readable without the workflow logs (they are not always
+# reachable from the development sandbox).
+#
+# NOTE: an emulator is NOT a Galaxy S25. It proves the APK installs, the native libraries load and
+# the on-device pipeline runs; real hardware timings must still be measured on the phone.
+name: TShirtLab device test (emulator)
+
+on:
+  push:
+    branches: [ "main", "arena/**" ]
+    paths:
+      - "TShirtLab/**"
+      - ".github/workflows/tshirtlab-device.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      TSHIRTLAB_EMULATOR: "1"
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK packages
+        run: |
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=${SDK}" > local.properties
+          # platform-tools / emulator are not on PATH by default on the runner
+          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
+          echo "$SDK/emulator" >> "$GITHUB_PATH"
+          echo "SDK=${SDK}" >> "$GITHUB_ENV"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          echo y | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install \
+              "system-images;android-33;google_apis;x86_64" "platforms;android-33" "emulator" "platform-tools" 2>&1 | tail -3
+          echo "--- system images on disk:"; ls "$SDK/system-images/android-33" || true
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n ci33 \
+              -k "system-images;android-33;google_apis;x86_64" --force 2>&1 | tail -5
+          echo "--- avd list:"; "$SDK/cmdline-tools/latest/bin/avdmanager" list avd 2>&1 | head -20
+          ls -la "$ANDROID_AVD_HOME" || true
+
+      - name: Fetch human parsing model
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p TShirtLab/app/src/main/assets/models
+          curl -sSL --retry 3 --max-time 900 \
+            -o TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx \
+            https://github.com/${{ github.repository }}/releases/download/models-v0.5.0/parsing_lip_qdq.onnx
+          ls -l TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build debug APK (arm64 + x86_64)
+        run: |
+          # --no-build-cache: a cache hit produced a "successful" build without the APK artifact.
+          ./gradlew --no-daemon --no-build-cache :app:assembleDebug 2>&1 | tee build.log
+          ls -la app/build/outputs/apk/debug/
+          test -f app/build/outputs/apk/debug/app-debug.apk || { echo "::error::APK was not produced"; exit 1; }
+
+      # Fast static check: a manifest/resource error would otherwise only surface on the emulator.
+      - name: Lint critical checks + debug resources
+        run: ./gradlew --no-daemon :app:processDebugResources 2>&1 | tee -a build.log
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || true
+
+      - name: Boot emulator, install, run self test
+        id: emu
+        continue-on-error: true
+        run: |
+          set +e
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "adb: $(command -v adb || echo MISSING)"; echo "avds:"; "$SDK/emulator/emulator" -list-avds
+          "$SDK/emulator/emulator" -avd ci33 -no-window -no-audio -no-boot-anim -no-snapshot \
+              -gpu swiftshader_indirect -camera-back none -camera-front none \
+              > emulator.log 2>&1 &
+          adb wait-for-device
+          for i in $(seq 1 120); do
+            BOOT=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            echo "boot check $i: '$BOOT'"
+            [ "$BOOT" = "1" ] && break
+            sleep 5
+          done
+          adb shell getprop ro.build.version.release >> emulator.log
+          APK="$GITHUB_WORKSPACE/TShirtLab/app/build/outputs/apk/debug/app-debug.apk"
+          echo "cwd=$(pwd) apk=$APK"
+          ls -la "$(dirname "$APK")" > install.log 2>&1 || true
+          ls -laR app/build/outputs 2>&1 | head -40 >> install.log || true
+          adb install -r "$APK" >> install.log 2>&1
+          cat install.log
+          if grep -qiE "failed to stat|Failure \[|Error type" install.log; then
+            echo "::error::APK could not be installed"
+            exit 1
+          fi
+          # A real worn-garment photo for the parser self test (CC-BY-SA, see test_images/LICENSES.md)
+          adb shell mkdir -p /sdcard/Android/data/com.cemil.tshirtlab/files || true
+          adb push TShirtLab/app/src/main/assets/sample/worn_sample.jpg \
+              /sdcard/Android/data/com.cemil.tshirtlab/files/worn_sample.jpg >> install.log 2>&1 || \
+            echo "::warning::worn_sample.jpg could not be pushed"
+          adb logcat -c
+          adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity >> install.log 2>&1
+          for i in $(seq 1 120); do
+            if adb logcat -d -s TShirtLabSelfTest:* | grep -q "Bitti"; then break; fi
+            sleep 5
+          done
+          adb logcat -d -s TShirtLabSelfTest:* AndroidRuntime:E > device-test.log
+          cat device-test.log
+          # Visual evidence: the debug-only preview tool renders the 6 mannequins, the cut-out and
+          # a real warped fit to the external files dir.
+          adb shell am start -n com.cemil.tshirtlab/.tools.PreviewToolActivity >> install.log 2>&1
+          for i in $(seq 1 60); do
+            if adb logcat -d -s TShirtLabPreview:* | grep -q "Bitti"; then break; fi
+            sleep 5
+          done
+          adb logcat -d -s TShirtLabPreview:* > preview.log
+          cat preview.log
+          PREV=/sdcard/Android/data/com.cemil.tshirtlab/files/preview
+          mkdir -p preview
+          adb pull "$PREV" preview > /dev/null 2>&1
+          # flatten (adb pull of a dir creates preview/preview/)
+          if [ -d preview/preview ]; then mv preview/preview/* preview/ 2>/dev/null; rmdir preview/preview 2>/dev/null; fi
+          ls -la preview
+          # Parser evidence from the *device*: class map, mask overlay and RGBA cutout.
+          PARSE=/sdcard/Android/data/com.cemil.tshirtlab/files/parse
+          mkdir -p parse-out
+          adb pull "$PARSE" parse-out > /dev/null 2>&1 || true
+          if [ -d parse-out/parse ]; then mv parse-out/parse/* parse-out/ 2>/dev/null; rmdir parse-out/parse 2>/dev/null; fi
+          ls -la parse-out || true
+          {
+            echo "# TShirtLab device test report"
+            echo
+            echo "Run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            echo "Commit: ${GITHUB_SHA}"
+            echo
+            echo "This is an **Android emulator** (x86_64, API 33), not a Galaxy S25. It verifies"
+            echo "installation, native library loading and the full on-device pipeline."
+            echo
+            echo "## emulator"
+            echo '```'
+            tail -c 3000 emulator.log || true
+            echo '```'
+            echo "## install / launch"
+            echo '```'
+            tail -c 4000 install.log || true
+            echo '```'
+            echo "## self test (logcat)"
+            echo '```'
+            tail -c 15000 device-test.log || true
+            echo '```'
+            echo "## preview log"
+            echo '```'
+            tail -c 4000 preview.log 2>/dev/null || true
+            echo '```'
+            echo "## preview files"
+            echo '```'
+            ls -la preview 2>/dev/null | head -30 || true
+            echo '```'
+          } > device-report.md
+          # Real pass/fail: the pipeline must have printed TAMAM, otherwise the step fails.
+          if ! grep -q "TAMAM" device-test.log; then
+            echo "::error::self test did not report TAMAM (see device-report.md)"
+            exit 1
+          fi
+
+      - name: Commit report (and build log)
+        if: always()
+        run: |
+          set -x
+          mkdir -p /tmp/repo && cd /tmp/repo
+          git init -q -b ci-logs-device
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "${GITHUB_WORKSPACE}/TShirtLab/device-report.md" device-report.md 2>/dev/null || echo "(no report)" > device-report.md
+          cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" build.log 2>/dev/null || echo "(no build.log)" > build.log
+          cp "${GITHUB_WORKSPACE}/TShirtLab/install.log" install.log 2>/dev/null || echo "(no install.log)" > install.log
+          mkdir -p preview parse-out
+          cp "${GITHUB_WORKSPACE}/TShirtLab/preview/"* preview/ 2>/dev/null || true
+          cp "${GITHUB_WORKSPACE}/TShirtLab/parse-out/"* parse-out/ 2>/dev/null || true
+          git add -A
+          git -c user.email=ci@arena.local -c user.name="TShirtLab CI" commit -q -m "device report ${GITHUB_RUN_ID}" || true
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-device
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tshirtlab-device-test
+          path: |
+            TShirtLab/device-report.md
+            TShirtLab/device-test.log
+            TShirtLab/install.log
+            TShirtLab/emulator.log
+            TShirtLab/preview/**
+            TShirtLab/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+          retention-days: 14

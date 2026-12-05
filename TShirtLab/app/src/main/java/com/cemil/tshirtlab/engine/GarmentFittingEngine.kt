@@ -1,0 +1,89 @@
+package com.cemil.tshirtlab.engine
+
+import android.graphics.Bitmap
+import com.cemil.tshirtlab.image.ImageComposer
+import com.cemil.tshirtlab.image.MeshWarper
+import com.cemil.tshirtlab.mannequin.GarmentPlacer
+import com.cemil.tshirtlab.mannequin.GarmentShape
+import com.cemil.tshirtlab.mannequin.Mannequin
+import com.cemil.tshirtlab.mannequin.MannequinRenderer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * **Garment Fitting Engine** — stage 2, completely independent of the extraction stage.
+ *
+ * Its input type is [GarmentExtractionEngine.Cutout], i.e. an approved cut-out plus its mask and
+ * landmarks. It is *impossible* to hand it the original human photo through this API, which is the
+ * part of the architecture the brief insisted on: no "cut the person out and paste them on a chest".
+ *
+ * Steps:
+ *  1. [GarmentPlacer] computes a similarity placement (uniform scale + translation, a capped width
+ *     correction) from the cut-out's own landmarks onto the mannequin's anchors, so prints do not
+ *     stretch and the mesh cannot fold.
+ *  2. [MeshWarper] warps the RGBA cut-out with that placement.
+ *  3. [ImageComposer] composites body → warped garment → foreground (the mannequin's arm, so the
+ *     sleeve reads as being *behind* the forearm).
+ *
+ * No Compose, no ViewModel: the same object can drive a React Native bridge later.
+ */
+class GarmentFittingEngine {
+
+    data class Fit(
+        val composed: Bitmap,
+        val warped: Bitmap,
+        val placement: GarmentPlacer.Placement,
+        val warpMillis: Long,
+        val foldedTriangles: Int,
+        val warnings: List<String>,
+    )
+
+    /**
+     * @param cutout an *approved* extraction result; the original photo is never accepted here.
+     * @param overrideShape optional user-dragged landmarks on the source cut-out.
+     */
+    suspend fun fit(
+        cutout: GarmentExtractionEngine.Cutout,
+        mannequin: Mannequin,
+        overrideShape: GarmentShape? = null,
+        shadow: Boolean = true,
+        showForeground: Boolean = true,
+    ): Fit = withContext(Dispatchers.Default) {
+        val source = overrideShape ?: cutout.shape
+        val placement = GarmentPlacer.place(source, mannequin)
+        val body = MannequinRenderer.renderBody(mannequin)
+        val foreground = if (showForeground) MannequinRenderer.renderForeground(mannequin) else null
+        val warp = MeshWarper.warp(
+            source = cutout.bitmap,
+            sourceShape = source,
+            destShape = GarmentShape.derive(placement.target),
+            destWidth = mannequin.canvasWidth,
+            destHeight = mannequin.canvasHeight,
+        )
+        val composed = ImageComposer.compose(
+            width = mannequin.canvasWidth,
+            height = mannequin.canvasHeight,
+            body = body,
+            tee = warp.bitmap,
+            foreground = foreground,
+            shadow = shadow,
+        )
+
+        val warnings = ArrayList<String>()
+        if (!cutout.quality.acceptable) {
+            // The fitting engine refuses to pretend a bad cut-out is a good fit.
+            warnings += "Cutout kalitesi onaylanmadı: ${cutout.quality.warnings.firstOrNull() ?: "bilinmeyen"}"
+        }
+        if (warp.foldedTriangles.isNotEmpty()) {
+            warnings += "${warp.foldedTriangles.size} üçgen katlandı — yerleşim güvenilir değil"
+        }
+        if (!placement.acceptable) {
+            warnings += "Yerleşim deformasyonu yüksek (%${(placement.distortion * 100).toInt()})"
+        }
+        if (cutout.garmentType != "tshirt") {
+            warnings += "Giysi tişört olarak sınıflandırılmadı (${cutout.garmentType})"
+        }
+
+        Fit(composed, warp.bitmap, placement, warp.millis, warp.foldedTriangles.size, warnings)
+    }
+}

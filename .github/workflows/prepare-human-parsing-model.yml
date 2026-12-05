@@ -1,0 +1,157 @@
+# Downloads a real human-parsing model, verifies it, converts/quantises it for Android and runs a
+# quality comparison on real photos — all inside GitHub Actions, because the dev sandbox has no
+# general internet access (only PyPI).
+#
+# Trigger: workflow_dispatch, or pushing a tag `prepare-parsing-*`.
+#
+# Outputs (all readable without cloning 266 MB):
+#   * ci-logs branch   : logs, model specs, sample masks, comparison sheets
+#   * GitHub release   : the ONNX files themselves (`models-v0.5.0`), so the Android build can pull
+#                        them as release assets instead of committing 70–270 MB into git.
+name: Prepare human parsing model
+
+on:
+  push:
+    tags: [ "prepare-parsing-*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir numpy pillow onnx onnxruntime opencv-python-headless
+
+      # ------------------------------------------------------------------ download + verify
+      - name: Download weights and record SHA256
+        run: |
+          set -euo pipefail
+          mkdir -p raw
+          BASE="https://huggingface.co/basso4/humanparsing/resolve/main"
+          for f in parsing_lip.onnx parsing_atr.onnx; do
+            echo "== $f"
+            curl -L --retry 3 --retry-delay 5 --max-time 900 "$BASE/$f" -o "raw/$f"
+            ls -l "raw/$f"
+            sha256sum "raw/$f" | tee -a hashes.txt
+          done
+
+      # ------------------------------------------------------------------ inspect the graph
+      - name: Inspect model input/output
+        run: |
+          set -euo pipefail
+          python - <<'PY' | tee inspect.txt
+          import onnx, onnxruntime as ort, numpy as np
+          for name in ["parsing_lip", "parsing_atr"]:
+              path = f"raw/{name}.onnx"
+              m = onnx.load(path, load_external_data=False)
+              print("="*60)
+              print(name, "ir_version", m.ir_version, "producer", m.producer_name, m.producer_version)
+              print("opset", [(o.domain or "ai.onnx", o.version) for o in m.opset_import])
+              def shape(v):
+                  return [d.dim_value or d.dim_param for d in v.type.tensor_type.shape.dim]
+              print("inputs :", [(i.name, shape(i)) for i in m.graph.input])
+              print("outputs:", [(o.name, shape(o)) for o in m.graph.output])
+              print("initializers:", len(m.graph.initializer),
+                    "params(MB f32):", round(sum(np.prod(i.dims) for i in m.graph.initializer)*4/1e6, 1))
+              sess = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
+              i = sess.get_inputs()[0]
+              print("runtime input:", i.name, i.shape, i.type)
+              shape = [d if isinstance(d, int) and d > 0 else 473 for d in i.shape]
+              x = np.random.rand(*shape).astype(np.float32)
+              outs = sess.run(None, {i.name: x})
+              for k, y in enumerate(outs):
+                  print(f"runtime output[{k}]:", y.shape, y.dtype,
+                        "argmax classes", np.unique(y.argmax(1)) if y.ndim == 4 else "-")
+              del sess
+          PY
+
+      # ------------------------------------------------------------------ INT8 (QDQ) quantisation
+      #
+      # NOTE: `quantize_dynamic` is NOT usable here. It emits ConvInteger nodes, which desktop
+      # onnxruntime runs but the **Android** build rejects (measured on the emulator:
+      # "ORT_NOT_IMPLEMENTED ... ConvInteger(10)"). QDQ keeps the convolutions in float with INT8
+      # weights behind DequantizeLinear, which the phone can execute.
+      - name: Quantise to INT8 QDQ and check agreement with fp32
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/fetch_test_images.py --out test_images --count 12 | tee fetch.txt
+          python TShirtLab/research/quantize_qdq.py --model raw/parsing_lip.onnx \
+            --images test_images --out raw/parsing_lip_qdq.onnx 2>&1 | tee quantize.txt
+
+      # ------------------------------------------------------------------ real photos
+      - name: Run the reference engine (fp32) on the photos
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_lip.onnx --images test_images --out test_results --dataset lip 2>&1 | tee run_lip.txt
+
+      - name: Run the INT8 model and measure agreement with fp32
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_lip_qdq.onnx --images test_images --out test_results_int8 --dataset lip 2>&1 | tee run_int8.txt
+          python - <<'PY' | tee compare.txt
+          import glob, os, numpy as np, cv2
+          ious = []
+          for p in sorted(glob.glob("test_results/*/refined-mask.png")):
+              stem = os.path.basename(os.path.dirname(p))
+              q = f"test_results_int8/{stem}/refined-mask.png"
+              if not os.path.exists(q): continue
+              a = cv2.imread(p, 0) > 127; b = cv2.imread(q, 0) > 127
+              inter = np.logical_and(a, b).sum(); union = np.logical_or(a, b).sum()
+              iou = 1.0 if union == 0 else inter / union
+              ious.append(iou)
+              print(f"{stem}: refined-mask IoU fp32 vs int8 {iou:.4f}")
+          print("mean IoU", round(float(np.mean(ious)), 4) if ious else "n/a")
+          PY
+
+      - name: ATR head sanity check (same photos, 18-class labels)
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_atr.onnx --images test_images --out test_results_atr --dataset atr 2>&1 | tail -30 | tee run_atr.txt
+
+      # ------------------------------------------------------------------ archive everything readable
+      - name: Publish logs + results to ci-logs branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/out && cd /tmp/out && git init -q -b ci-logs
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "$GITHUB_WORKSPACE"/{hashes.txt,inspect.txt,quantize.txt,fetch.txt,run_lip.txt,run_int8.txt,run_atr.txt,compare.txt} . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/test_results . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/test_results_atr . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/test_images . 2>/dev/null || true
+          # the dev sandbox cannot reach the release CDN, but it can read git: keep the small INT8
+          # model on this branch so the reference loop can run locally without a 266 MB download
+          mkdir -p models && cp "$GITHUB_WORKSPACE"/raw/parsing_lip_qdq.onnx models/ 2>/dev/null || true
+          du -sh . || true
+          git add . && git commit -q -m "human parsing prep ${GITHUB_RUN_ID}" || true
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
+      # ------------------------------------------------------------------ ship the model as assets
+      - name: Publish model assets to a release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="models-v0.5.0"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "TShirtLab model assets (v0.5.0)" \
+              --notes "Human parsing (SCHP / LIP) ONNX weights used by TShirtLab v0.5.0. Apache-2.0 declared on the upstream model card; see TShirtLab/docs/model-verification.md for the full licence chain."
+          gh release upload "$TAG" raw/parsing_lip.onnx raw/parsing_lip_qdq.onnx raw/parsing_atr.onnx \
+            hashes.txt --clobber
+          gh release view "$TAG" --json tagName,assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'

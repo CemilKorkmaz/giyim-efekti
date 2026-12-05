@@ -8,8 +8,10 @@ captures/
 .cxx/
 .externalNativeBuild/
 
-# Do not ignore the models folder itself (it holds README.txt), only the weights
-app/src/main/assets/models/*.onnx
+# The ONNX weights ARE committed on purpose: GitHub Actions builds the downloadable APK, and the
+# APK has to ship the model so the app works offline on first launch (no download step).
+# 28 MB + 17 MB, verified against SHA256SUMS.txt by scripts/verify_models.sh.
+# (Deliberately NOT ignored: app/src/main/assets/models/*.onnx)
 *.pt
 weights/
 MobileSAM/

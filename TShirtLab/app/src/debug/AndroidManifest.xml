@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug-only: renders real preview PNGs into the app's external files dir. -->
+    <application>
+        <activity
+            android:name=".tools.PreviewToolActivity"
+            android:exported="true"
+            android:label="TShirtLab preview tool"
+            android:theme="@style/Theme.TShirtLab" />
+    </application>
+
+</manifest>

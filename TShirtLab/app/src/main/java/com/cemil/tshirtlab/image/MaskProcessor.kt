@@ -115,7 +115,7 @@ object MaskProcessor {
         val contours = ArrayList<MatOfPoint>()
         val hierarchy = Mat()
         Imgproc.findContours(inverse, contours, hierarchy, Imgproc.RETR_CCOMP, Imgproc.CHAIN_APPROX_SIMPLE)
-        val maskArea = Imgproc.countNonZero(mask).toDouble().coerceAtLeast(1.0)
+        val maskArea = Core.countNonZero(mask).toDouble().coerceAtLeast(1.0)
         val toFill = contours.filter { Imgproc.contourArea(it) <= maskArea * maxHoleRatio }
         if (toFill.isNotEmpty()) Imgproc.drawContours(mask, toFill, -1, Scalar(255.0), -1)
         contours.forEach { it.release() }
@@ -159,7 +159,7 @@ object MaskProcessor {
         Imgproc.circle(
             mask,
             Point(x.toDouble(), y.toDouble()),
-            radiusPx.toDouble().coerceAtLeast(1.0),
+            radiusPx.toInt().coerceAtLeast(1),
             color,
             -1,
             Imgproc.LINE_AA,

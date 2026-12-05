@@ -15,9 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AssistChip
@@ -30,6 +33,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,8 +52,40 @@ import com.cemil.tshirtlab.ui.components.ProgressCard
 fun EditorScreen(
     viewModel: EditorViewModel,
     onBack: () -> Unit,
+    onOpenFit: (android.graphics.Bitmap, com.cemil.tshirtlab.mannequin.GarmentShape?) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(state.goToFit) {
+        val cutout = state.cutout
+        if (state.goToFit && cutout != null) {
+            viewModel.consumeFitRequest()
+            onOpenFit(cutout, state.garmentShape)
+        }
+    }
+
+    if (state.showMaskWarning) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = viewModel::dismissMaskWarning,
+            title = { Text("Maske güvenilir değil") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        "Ayrılan alan tişört için beklenen büyüklükte değil " +
+                            "(kapsama %${(state.coverage * 100).toInt()}).",
+                    )
+                    state.refineNotes.forEach { note -> Text("• $note", style = MaterialTheme.typography.bodySmall) }
+                    Text("Tişörtün eksik kalan yerine dokunarak maskeyi tamamlayabilirsiniz.")
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::dismissMaskWarning) { Text("Düzeltmeye dön") }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::forceFit) { Text("Yine de mankende dene") }
+            },
+        )
+    }
 
     Column(
         modifier = Modifier
@@ -119,9 +155,13 @@ fun EditorScreen(
                     showPoints = state.points.map { Offset(it.x, it.y) to it.positive },
                     onTap = { x, y -> viewModel.onTap(x, y) },
                 )
-                if (state.points.isEmpty()) {
+                if (state.points.isEmpty() && !state.loading) {
                     Text(
-                        "Tişörtün ortasına dokunun",
+                        if (state.sourceMode == ExtractionMode.WORN) {
+                            "\"Tişörtü otomatik ayır\" düğmesine basın"
+                        } else {
+                            "Tişörtün ortasına dokunun"
+                        },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 24.dp)
@@ -143,6 +183,42 @@ fun EditorScreen(
         ) {
             ProgressCard(state.progress)
 
+            // v0.5.0 flow, step 1: how was this garment photographed?
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ToolChip(
+                    label = "Giymiş (üzerinde)",
+                    selected = state.sourceMode == ExtractionMode.WORN,
+                    icon = { Icon(Icons.Default.Person, null, Modifier.size(16.dp)) },
+                    onClick = { viewModel.setSourceMode(ExtractionMode.WORN) },
+                )
+                ToolChip(
+                    label = "Tek başına / düz",
+                    selected = state.sourceMode == ExtractionMode.STANDALONE,
+                    icon = { Icon(Icons.Default.Checkroom, null, Modifier.size(16.dp)) },
+                    onClick = { viewModel.setSourceMode(ExtractionMode.STANDALONE) },
+                )
+            }
+
+            if (state.sourceMode == ExtractionMode.WORN) {
+                androidx.compose.material3.Button(
+                    onClick = viewModel::extractWornGarment,
+                    enabled = !state.loading && state.bitmap != null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(if (state.hasMask) "Tişörtü yeniden ayır" else "Tişörtü otomatik ayır")
+                }
+                if (state.parsePasses > 1) {
+                    Text(
+                        "Ayrıştırma iki geçişte yapıldı (kişi kırpılarak), model güveni " +
+                            "artırıldı. Giysi türü: ${state.garmentType}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             if (!state.hasMask) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ToolChip(
@@ -158,6 +234,12 @@ fun EditorScreen(
                         onClick = { viewModel.setMarkBackground(true) },
                     )
                 }
+            }
+
+            // Verification summary: what the refiner actually did, and whether the mask can be
+            // trusted for the next stage. Shown before any warp (brief §5).
+            if (state.hasMask) {
+                MaskReport(state)
             }
 
             if (state.hasMask) {
@@ -237,6 +319,13 @@ fun EditorScreen(
                     TextButton(onClick = viewModel::clearMask) { Text("Maskeyi sıfırla") }
                 }
             }
+            androidx.compose.material3.Button(
+                onClick = viewModel::requestFit,
+                enabled = state.hasMask,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Mankene yerleştir →")
+            }
 
             if (state.error != null) {
                 Row(
@@ -283,4 +372,30 @@ private fun ToolChip(
             androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
         } else null,
     )
+}
+
+/**
+ * One-line-per-fact report of the garment refiner, shown on the verification screen:
+ * what was removed from the model mask and how much of the frame the garment covers.
+ */
+@Composable
+private fun MaskReport(state: EditorUiState) {
+    val ok = state.maskPlausible
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            if (ok) "Tişört maskesi: %${(state.coverage * 100).toInt()} kapsama"
+            else "Maske güvensiz: %${(state.coverage * 100).toInt()} kapsama",
+            style = MaterialTheme.typography.labelLarge,
+            color = if (ok) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+        )
+        state.refineNotes.take(3).forEach {
+            Text("• $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
