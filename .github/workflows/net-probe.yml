@@ -1,0 +1,32 @@
+name: net probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: probe hosts
+        run: |
+          set +e
+          for u in \
+            "https://huggingface.co/api/models/valentinafeve/yolos-fashionpedia" \
+            "https://huggingface.co/levindabhi/cloth-segmentation/resolve/main/README.md" \
+            "https://github.com/PaddlePaddle/PaddleSeg" \
+            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite" \
+            "https://drive.google.com" ; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 20 "$u")
+            echo "$code  $u"
+          done | tee probe.txt
+      - name: commit probe
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/p && cd /tmp/p && git init -q -b ci-logs
+          git config user.email "ci@arena.local"; git config user.name "CI"
+          cp "$GITHUB_WORKSPACE/probe.txt" . || echo "no probe" > probe.txt
+          git add . && git commit -q -m "net probe ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
