@@ -74,6 +74,27 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # Test *results* (not logs) are readable from the dev sandbox through the API.
+      - name: Publish unit test results to ci-logs
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          {
+            echo "# unit tests $(date -u +%FT%TZ) run $GITHUB_RUN_ID"
+            find TShirtLab/app/build/test-results -name '*.xml' -print0 2>/dev/null |
+              xargs -0 -r grep -h -o '<testcase name="[^"]*"[^>]*>' | head -50 || true
+            grep -ho 'tests="[0-9]*" skipped="[0-9]*" failures="[0-9]*" errors="[0-9]*"' \
+              TShirtLab/app/build/test-results/**/*.xml 2>/dev/null || true
+          } > unit-tests.txt
+          cat unit-tests.txt
+          cd /tmp && rm -rf cl && git init -q -b ci-logs cl && cd cl
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "$GITHUB_WORKSPACE/unit-tests.txt" .
+          git add unit-tests.txt && git commit -q -m "unit tests $GITHUB_RUN_ID" || true
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
       - name: Upload APK + test report
         uses: actions/upload-artifact@v4
         with:
