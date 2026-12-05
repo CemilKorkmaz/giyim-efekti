@@ -96,6 +96,9 @@ class HumanParsingEngine(
 
     val displayName: String = "SCHP human parsing · ${options.dataset} (ONNX Runtime, CPU)"
 
+    /** True once a session exists; lets callers skip a redundant (and slow) load. */
+    fun isLoaded(): Boolean = session != null
+
     // ------------------------------------------------------------------ model lifecycle
 
     suspend fun load(onProgress: (WorkProgress) -> Unit = {}) = withContext(Dispatchers.IO) {
