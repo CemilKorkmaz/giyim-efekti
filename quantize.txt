@@ -1,0 +1,11 @@
+[0;93m2026-12-05 12:05:02.850715771 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+calibration: 12 photos
+fp32 MB 266.9 qdq MB 67.2
+ops: Add, AveragePool, Concat, Conv, DequantizeLinear, GlobalAveragePool, LeakyRelu, MaxPool, QuantizeLinear, Resize, Slice
+0c4c4afd34.jpg: class agreement 0.9905
+1176417b87.jpg: class agreement 0.9883
+2063070612.jpg: class agreement 0.9946
+3a896173f5.jpg: class agreement 0.9557
+492dd2a8a6.jpg: class agreement 0.9867
+644f769a2d.jpg: class agreement 0.9867
+mean class agreement 0.9837

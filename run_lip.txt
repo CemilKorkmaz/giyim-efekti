@@ -1,0 +1,15 @@
+[0;93m2026-12-05 12:05:27.792796763 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+0c4c4afd34               768x1024    909 ms area=0.013 conf=0.75 tshirt warn=1
+1176417b87               950x1024    925 ms area=0.036 conf=0.90 not-tshirt warn=1
+2063070612               768x1024    864 ms area=0.023 conf=0.89 tshirt warn=0
+3a896173f5               1024x683    843 ms area=0.150 conf=0.98 tshirt warn=0
+492dd2a8a6               1024x683    844 ms area=0.050 conf=0.94 tshirt warn=0
+644f769a2d               1023x681    847 ms area=0.016 conf=0.79 tshirt warn=0
+66975580f0               768x1024    860 ms area=0.290 conf=0.93 tshirt warn=0
+8b45605140               1024x683    842 ms area=0.002 conf=0.49 not-tshirt warn=3
+adfe43bd2d               1024x683    839 ms area=0.000 conf=0.00 not-tshirt warn=2
+cb307baa91               1024x679    852 ms area=0.093 conf=0.88 tshirt warn=0
+d240145327               1023x683    849 ms area=0.000 conf=0.00 tshirt warn=1
+d32a83f75b               1023x681    863 ms area=0.001 conf=0.46 not-tshirt warn=3
+
+12 images processed -> test_results

@@ -1,0 +1,528 @@
+[
+  {
+    "image": "0c4c4afd34",
+    "size": [
+      768,
+      1024
+    ],
+    "engine_ms": 909.5,
+    "area": 0.0128,
+    "confidence": 0.752,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "coat",
+      "dress",
+      "face",
+      "hair",
+      "left-arm",
+      "left-leg",
+      "left-shoe",
+      "pants",
+      "right-arm",
+      "right-leg",
+      "right-shoe",
+      "skirt",
+      "socks",
+      "upper-clothes"
+    ],
+    "warnings": [
+      "shirt area only 1.3% of the photo \u2014 shirt probably not found"
+    ],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "1176417b87",
+    "size": [
+      950,
+      1024
+    ],
+    "engine_ms": 924.6,
+    "area": 0.0362,
+    "confidence": 0.895,
+    "garment_type": "not-tshirt",
+    "classes": [
+      "background",
+      "coat",
+      "face",
+      "hair",
+      "upper-clothes"
+    ],
+    "warnings": [
+      "garment looks like a dress/coat, not a t-shirt"
+    ],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "2063070612",
+    "size": [
+      768,
+      1024
+    ],
+    "engine_ms": 863.8,
+    "area": 0.0229,
+    "confidence": 0.888,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "coat",
+      "face",
+      "hair",
+      "left-arm",
+      "left-leg",
+      "pants",
+      "right-arm",
+      "right-leg",
+      "upper-clothes"
+    ],
+    "warnings": [],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "3a896173f5",
+    "size": [
+      1024,
+      683
+    ],
+    "engine_ms": 842.7,
+    "area": 0.1502,
+    "confidence": 0.983,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "face",
+      "hair",
+      "left-arm",
+      "right-arm",
+      "upper-clothes"
+    ],
+    "warnings": [],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "492dd2a8a6",
+    "size": [
+      1024,
+      683
+    ],
+    "engine_ms": 844.1,
+    "area": 0.0496,
+    "confidence": 0.935,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "face",
+      "hair",
+      "left-arm",
+      "left-leg",
+      "right-arm",
+      "upper-clothes"
+    ],
+    "warnings": [],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "644f769a2d",
+    "size": [
+      1023,
+      681
+    ],
+    "engine_ms": 847.3,
+    "area": 0.0161,
+    "confidence": 0.789,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "face",
+      "glove",
+      "hair",
+      "hat",
+      "left-arm",
+      "pants",
+      "right-arm",
+      "sunglasses",
+      "upper-clothes"
+    ],
+    "warnings": [],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "66975580f0",
+    "size": [
+      768,
+      1024
+    ],
+    "engine_ms": 860.1,
+    "area": 0.2903,
+    "confidence": 0.935,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "face",
+      "hair",
+      "left-arm",
+      "right-arm",
+      "upper-clothes"
+    ],
+    "warnings": [],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "8b45605140",
+    "size": [
+      1024,
+      683
+    ],
+    "engine_ms": 842.2,
+    "area": 0.0024,
+    "confidence": 0.488,
+    "garment_type": "not-tshirt",
+    "classes": [
+      "background",
+      "coat",
+      "face",
+      "glove",
+      "hair",
+      "pants",
+      "right-arm",
+      "right-leg",
+      "right-shoe",
+      "upper-clothes"
+    ],
+    "warnings": [
+      "garment looks like a dress/coat, not a t-shirt",
+      "shirt area only 0.2% of the photo \u2014 shirt probably not found",
+      "low model confidence (<0.55) inside the mask"
+    ],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "adfe43bd2d",
+    "size": [
+      1024,
+      683
+    ],
+    "engine_ms": 839.1,
+    "area": 0.0,
+    "confidence": 0.0,
+    "garment_type": "not-tshirt",
+    "classes": [
+      "background",
+      "coat",
+      "face",
+      "hair",
+      "left-leg",
+      "right-arm"
+    ],
+    "warnings": [
+      "garment looks like a dress/coat, not a t-shirt",
+      "shirt area only 0.0% of the photo \u2014 shirt probably not found"
+    ],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "cb307baa91",
+    "size": [
+      1024,
+      679
+    ],
+    "engine_ms": 852.0,
+    "area": 0.0928,
+    "confidence": 0.88,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "face",
+      "hair",
+      "hat",
+      "left-arm",
+      "right-arm",
+      "scarf",
+      "upper-clothes"
+    ],
+    "warnings": [],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "d240145327",
+    "size": [
+      1023,
+      683
+    ],
+    "engine_ms": 849.5,
+    "area": 0.0,
+    "confidence": 0.0,
+    "garment_type": "tshirt",
+    "classes": [
+      "background",
+      "coat",
+      "dress",
+      "face",
+      "hair",
+      "left-arm",
+      "right-arm",
+      "right-leg"
+    ],
+    "warnings": [
+      "shirt area only 0.0% of the photo \u2014 shirt probably not found"
+    ],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  },
+  {
+    "image": "d32a83f75b",
+    "size": [
+      1023,
+      681
+    ],
+    "engine_ms": 862.7,
+    "area": 0.0008,
+    "confidence": 0.461,
+    "garment_type": "not-tshirt",
+    "classes": [
+      "background",
+      "coat",
+      "face",
+      "hair",
+      "left-arm",
+      "pants",
+      "right-arm",
+      "right-leg",
+      "skirt",
+      "upper-clothes"
+    ],
+    "warnings": [
+      "garment looks like a dress/coat, not a t-shirt",
+      "shirt area only 0.1% of the photo \u2014 shirt probably not found",
+      "low model confidence (<0.55) inside the mask"
+    ],
+    "outputs": [
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        20,
+        119,
+        119
+      ],
+      [
+        1,
+        2,
+        119,
+        119
+      ]
+    ]
+  }
+]
