@@ -193,13 +193,22 @@ class SelfTestActivity : ComponentActivity() {
         }
         overlay.setPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
         overlay.compress(Bitmap.CompressFormat.PNG, 100, java.io.FileOutputStream(java.io.File(out, "overlay.png")))
-        // RGBA cutout — transparent everywhere the parser did not say "upper-clothes"
-        val cut = photo.copy(Bitmap.Config.ARGB_8888, true)
+        // RGBA cutout — transparent everywhere the parser did not say "upper-clothes".
+        // A plain Bitmap.createBitmap is used (not photo.copy): copy() inherits hasAlpha=false from
+        // the decoded JPEG and PNG then silently drops the alpha channel. The first version of this
+        // test wrote a "cutout" that was 100 % opaque — caught by looking at the file.
+        val cut = Bitmap.createBitmap(result.width, result.height, Bitmap.Config.ARGB_8888)
+        cut.setHasAlpha(true)
         cut.getPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
+        var transparent = 0
         for (i in pixels.indices) {
-            if (result.mask[i].toInt() == 0) pixels[i] = pixels[i] and 0x00FFFFFF
+            if (result.mask[i].toInt() == 0) {
+                pixels[i] = 0
+                transparent++
+            }
         }
         cut.setPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
+        append("cutout: ${transparent} saydam piksel (%.1f%%)".format(100.0 * transparent / pixels.size) + "\n")
         cut.compress(Bitmap.CompressFormat.PNG, 100, java.io.FileOutputStream(java.io.File(out, "cutout.png")))
         return out.absolutePath
     }
