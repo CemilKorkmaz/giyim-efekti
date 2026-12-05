@@ -65,7 +65,7 @@ object MannequinRenderer {
 
         // neck
         canvas.drawRoundRect(
-            RectF(cx - w * 0.032f, headCy + headR * 0.55f, cx + w * 0.032f, anchors.collar.y + h * 0.012f),
+            RectF(cx - w * 0.043f, headCy + headR * 0.72f, cx + w * 0.043f, anchors.collar.y + h * 0.006f),
             w * 0.012f, w * 0.012f, skin,
         )
 
@@ -97,35 +97,32 @@ object MannequinRenderer {
         }
         canvas.drawPath(hair, fill("#3E3B4C"))
 
-        // torso: shoulders -> waist -> hips
+        // Torso. Two hard constraints, both learned from the emulator renders:
+        //  1. the body must be narrower than the garment everywhere the tee covers it,
+        //  2. the torso must END at the garment's hem — a pelvis block drawn below it shows up as a
+        //     lavender band underneath a shirt that is not tucked in.
         val shoulderLeft = anchors.leftShoulder
         val shoulderRight = anchors.rightShoulder
         val armpitY = anchors.leftArmpit.y
         val hemY = anchors.leftHem.y
-        val waistY = armpitY + (hemY - armpitY) * 0.62f
-        val hipY = hemY - h * 0.004f
-        // The body must be **narrower than the garment** everywhere the tee covers it, otherwise the
-        // torso pokes out at the waist and the hem as a lavender flare (seen in the emulator output).
-        // Deriving the widths from the mannequin's own garment anchors keeps that true for every build
-        // instead of hard-coding numbers that only fit one profile.
-        val waistHalf = (cx - anchors.leftArmpit.x) * 0.78f
-        // The pelvis must be clearly narrower than the garment's hem: the tee is drawn on top, and a
-        // wider pelvis showed up as a lavender band under the hem in the emulator render.
-        val hipHalf = (cx - anchors.leftHem.x) * 0.60f
+        val waistY = armpitY + (hemY - armpitY) * 0.55f
+        val hipY = hemY
+        val waistHalf = (cx - anchors.leftArmpit.x) * 0.74f
+        val hipHalf = (cx - anchors.leftHem.x) * 0.62f
 
         val torso = Path().apply {
             moveTo(shoulderLeft.x, shoulderLeft.y)
             cubicTo(
-                shoulderLeft.x - w * 0.045f, shoulderLeft.y + h * 0.055f,
-                cx - waistHalf * 0.98f, waistY - h * 0.02f,
+                shoulderLeft.x - w * 0.038f, shoulderLeft.y + h * 0.050f,
+                cx - waistHalf * 0.97f, waistY - h * 0.02f,
                 cx - waistHalf, waistY,
             )
-            cubicTo(cx - waistHalf, hipY - h * 0.03f, cx - hipHalf, hipY, cx - hipHalf, hipY)
+            cubicTo(cx - waistHalf * 0.98f, hipY - h * 0.10f, cx - hipHalf, hipY - h * 0.02f, cx - hipHalf, hipY)
             lineTo(cx + hipHalf, hipY)
-            cubicTo(cx + hipHalf, hipY, cx + waistHalf, hipY - h * 0.03f, cx + waistHalf, waistY)
+            cubicTo(cx + hipHalf, hipY - h * 0.02f, cx + waistHalf * 0.98f, hipY - h * 0.10f, cx + waistHalf, waistY)
             cubicTo(
-                cx + waistHalf * 0.98f, waistY - h * 0.02f,
-                shoulderRight.x + w * 0.045f, shoulderRight.y + h * 0.055f,
+                cx + waistHalf * 0.97f, waistY - h * 0.02f,
+                shoulderRight.x + w * 0.038f, shoulderRight.y + h * 0.050f,
                 shoulderRight.x, shoulderRight.y,
             )
             close()
@@ -143,14 +140,14 @@ object MannequinRenderer {
         val torsoShade = Path().apply {
             moveTo(shoulderLeft.x + w * 0.005f, shoulderLeft.y + h * 0.030f)
             cubicTo(
-                shoulderLeft.x - w * 0.035f, shoulderLeft.y + h * 0.085f,
-                cx - waistHalf * 1.01f, waistY - h * 0.03f,
-                cx - waistHalf * 1.01f, waistY + h * 0.010f,
+                shoulderLeft.x - w * 0.030f, shoulderLeft.y + h * 0.080f,
+                cx - waistHalf * 1.00f, waistY - h * 0.03f,
+                cx - waistHalf * 1.00f, waistY + h * 0.010f,
             )
             cubicTo(
-                cx - waistHalf * 1.01f, hipY - h * 0.045f,
-                cx - hipHalf * 1.01f, hipY - h * 0.020f,
-                cx - hipHalf * 1.01f, hipY - h * 0.006f,
+                cx - waistHalf * 0.99f, hipY - h * 0.090f,
+                cx - hipHalf * 1.00f, hipY - h * 0.030f,
+                cx - hipHalf * 1.00f, hipY - h * 0.012f,
             )
         }
         canvas.drawPath(torsoShade, shadePaint)
@@ -184,9 +181,9 @@ object MannequinRenderer {
         val footY = h * 0.985f
         for (sign in listOf(-1f, 1f)) {
             // legs stay clearly apart: half a thigh of clearance between them
-            val hipX = cx + sign * hipHalf * 0.58f
-            val kneeX = cx + sign * hipHalf * 0.56f
-            val ankleX = cx + sign * hipHalf * 0.50f
+            val hipX = cx + sign * hipHalf * 0.72f
+            val kneeX = cx + sign * hipHalf * 0.70f
+            val ankleX = cx + sign * hipHalf * 0.62f
             val leg = Path().apply {
                 moveTo(hipX - thighHalf, hipY)
                 cubicTo(
@@ -274,8 +271,8 @@ object MannequinRenderer {
         val sign = if (left) -1f else 1f
         val shoulder = if (left) a.leftShoulder else a.rightShoulder
         val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
-        val elbow = FloatPoint(sleeve.x + sign * w * 0.020f, sleeve.y + h * 0.105f)
-        val wrist = FloatPoint(elbow.x + sign * w * 0.022f, elbow.y + h * 0.150f)
+        val elbow = FloatPoint(sleeve.x + sign * w * 0.008f, sleeve.y + h * 0.105f)
+        val wrist = FloatPoint(elbow.x + sign * w * 0.012f, elbow.y + h * 0.150f)
         return ArmJoints(shoulder, elbow, wrist, sign)
     }
 
@@ -287,17 +284,17 @@ object MannequinRenderer {
         val sleeveHalf = w * 0.030f   // half the upper-arm thickness
         val arm = Path().apply {
             // from the shoulder seam, down and slightly out to the elbow
-            moveTo(j.shoulder.x + sign * w * 0.010f, j.shoulder.y + h * 0.003f)
+            moveTo(j.shoulder.x + sign * w * 0.012f, j.shoulder.y + h * 0.004f)
             cubicTo(
-                j.shoulder.x + sign * w * 0.052f, j.shoulder.y + h * 0.010f,
-                j.elbow.x - sign * sleeveHalf * 0.2f, j.elbow.y - h * 0.060f,
+                j.shoulder.x + sign * w * 0.036f, j.shoulder.y + h * 0.018f,
+                j.elbow.x - sign * sleeveHalf * 0.3f, j.elbow.y - h * 0.070f,
                 j.elbow.x - sign * sleeveHalf, j.elbow.y,
             )
             lineTo(j.elbow.x + sign * sleeveHalf, j.elbow.y)
             cubicTo(
-                j.elbow.x + sign * sleeveHalf * 1.9f, j.elbow.y - h * 0.070f,
-                j.shoulder.x + sign * w * 0.070f, j.shoulder.y + h * 0.030f,
-                j.shoulder.x + sign * w * 0.055f, j.shoulder.y - h * 0.002f,
+                j.elbow.x + sign * sleeveHalf * 1.7f, j.elbow.y - h * 0.080f,
+                j.shoulder.x + sign * w * 0.050f, j.shoulder.y + h * 0.040f,
+                j.shoulder.x + sign * w * 0.040f, j.shoulder.y - h * 0.002f,
             )
             close()
         }
