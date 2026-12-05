@@ -48,7 +48,6 @@ class HumanParsingEngine(
 
     data class EngineOptions(
         val numThreads: Int = 4,
-        val useXnnpack: Boolean = true,
         /** Class ids of the garment we extract, per label set. */
         val dataset: Dataset = Dataset.LIP,
     )
@@ -105,16 +104,20 @@ class HumanParsingEngine(
         try {
             val environment = OrtEnvironment.getEnvironment()
             env = environment
+            // XNNPACK cannot run QDQ subgraphs ("IExecutionProvider::Compile with
+            // FusedNodeAndGraph is not implemented by XnnpackExecutionProvider", measured on the
+            // emulator), so the parser session is created on the plain CPU provider. Trying
+            // XNNPACK first would only add a failed session creation on every launch.
             val so = OrtSession.SessionOptions().apply {
                 setIntraOpNumThreads(options.numThreads)
                 setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-                if (options.useXnnpack) {
-                    runCatching {
-                        addXnnpack(mapOf("intra_op_num_threads" to options.numThreads.toString()))
-                    }.onFailure { Log.w(TAG, "XNNPACK eklenemedi: ${it.message}") }
-                }
             }
-            val s = environment.createSession(modelFile.absolutePath, so)
+            val s = try {
+                environment.createSession(modelFile.absolutePath, so)
+            } catch (t: Throwable) {
+                Log.w(TAG, "optimised session kurulamadı (${t.message}), sade CPU ile deneniyor")
+                environment.createSession(modelFile.absolutePath, OrtSession.SessionOptions())
+            }
             session = s
             inputName = s.inputNames.first()
             // Choose the 20-class (or 18-class) logits tensor; the model also exposes an edge head.
