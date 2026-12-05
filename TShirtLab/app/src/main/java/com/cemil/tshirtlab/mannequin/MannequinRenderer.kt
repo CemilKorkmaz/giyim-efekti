@@ -177,15 +177,16 @@ object MannequinRenderer {
         line: Paint,
     ) {
         val h = mannequin.canvasHeight.toFloat()
-        val thighHalf = hipHalf * 0.44f
-        val ankleHalf = hipHalf * 0.20f
+        val thighHalf = hipHalf * 0.34f
+        val ankleHalf = hipHalf * 0.15f
         val kneeY = hipY + h * 0.20f
         val ankleY = h * 0.955f
         val footY = h * 0.985f
         for (sign in listOf(-1f, 1f)) {
-            val hipX = cx + sign * hipHalf * 0.46f
-            val kneeX = cx + sign * hipHalf * 0.40f
-            val ankleX = cx + sign * hipHalf * 0.30f
+            // legs stay clearly apart: half a thigh of clearance between them
+            val hipX = cx + sign * hipHalf * 0.58f
+            val kneeX = cx + sign * hipHalf * 0.56f
+            val ankleX = cx + sign * hipHalf * 0.50f
             val leg = Path().apply {
                 moveTo(hipX - thighHalf, hipY)
                 cubicTo(
@@ -252,31 +253,51 @@ object MannequinRenderer {
         }
     }
 
-    private fun drawUpperArm(canvas: Canvas, mannequin: Mannequin, fill: Paint, line: Paint, left: Boolean) {
+    /**
+     * The arm's joint positions, shared by the upper arm and the forearm layers so they always meet.
+     *
+     * The elbow sits *below* the sleeve end and displaced slightly outwards; the wrist continues almost
+     * vertically. Using the forearm start as the elbow (as v0.3.0 did) drew a wedge that overlapped the
+     * sleeve and looked like a wing.
+     */
+    internal data class ArmJoints(
+        val shoulder: FloatPoint,
+        val elbow: FloatPoint,
+        val wrist: FloatPoint,
+        val sign: Float,
+    )
+
+    internal fun armJoints(mannequin: Mannequin, left: Boolean): ArmJoints {
         val w = mannequin.canvasWidth.toFloat()
+        val h = mannequin.canvasHeight.toFloat()
         val a = mannequin.anchors
+        val sign = if (left) -1f else 1f
         val shoulder = if (left) a.leftShoulder else a.rightShoulder
         val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
-        val sign = if (left) -1f else 1f
-        // Pushed further out and down so the arm leaves the shoulder *outside* the sleeve instead of
-        // fanning out from inside it (the "wing" artefact in the emulator render).
-        val elbow = FloatPoint(
-            sleeve.x + sign * w * 0.045f,
-            sleeve.y + mannequin.canvasHeight * 0.090f,
-        )
+        val elbow = FloatPoint(sleeve.x + sign * w * 0.020f, sleeve.y + h * 0.105f)
+        val wrist = FloatPoint(elbow.x + sign * w * 0.022f, elbow.y + h * 0.150f)
+        return ArmJoints(shoulder, elbow, wrist, sign)
+    }
+
+    private fun drawUpperArm(canvas: Canvas, mannequin: Mannequin, fill: Paint, line: Paint, left: Boolean) {
+        val w = mannequin.canvasWidth.toFloat()
+        val h = mannequin.canvasHeight.toFloat()
+        val j = armJoints(mannequin, left)
+        val sign = j.sign
+        val sleeveHalf = w * 0.030f   // half the upper-arm thickness
         val arm = Path().apply {
-            moveTo(shoulder.x + sign * w * 0.012f, shoulder.y + mannequin.canvasHeight * 0.004f)
+            // from the shoulder seam, down and slightly out to the elbow
+            moveTo(j.shoulder.x + sign * w * 0.010f, j.shoulder.y + h * 0.003f)
             cubicTo(
-                sleeve.x - sign * w * 0.02f, shoulder.y + mannequin.canvasHeight * 0.035f,
-                sleeve.x - sign * w * 0.005f, sleeve.y - mannequin.canvasHeight * 0.01f,
-                sleeve.x - sign * w * 0.005f, sleeve.y,
+                j.shoulder.x + sign * w * 0.052f, j.shoulder.y + h * 0.010f,
+                j.elbow.x - sign * sleeveHalf * 0.2f, j.elbow.y - h * 0.060f,
+                j.elbow.x - sign * sleeveHalf, j.elbow.y,
             )
-            lineTo(elbow.x, elbow.y)
-            lineTo(elbow.x + sign * w * 0.055f, elbow.y - mannequin.canvasHeight * 0.01f)
+            lineTo(j.elbow.x + sign * sleeveHalf, j.elbow.y)
             cubicTo(
-                sleeve.x + sign * w * 0.06f, sleeve.y - mannequin.canvasHeight * 0.01f,
-                shoulder.x + sign * w * 0.075f, shoulder.y + mannequin.canvasHeight * 0.03f,
-                shoulder.x + sign * w * 0.065f, shoulder.y,
+                j.elbow.x + sign * sleeveHalf * 1.9f, j.elbow.y - h * 0.070f,
+                j.shoulder.x + sign * w * 0.070f, j.shoulder.y + h * 0.030f,
+                j.shoulder.x + sign * w * 0.055f, j.shoulder.y - h * 0.002f,
             )
             close()
         }
@@ -297,6 +318,10 @@ object MannequinRenderer {
         drawForearm(canvas, mannequin, skin, line, shade, left = false)
     }
 
+    /**
+     * Forearm + hand, drawn *on top* of the garment so a short sleeve has a natural arm coming out of
+     * it. It starts at the shared elbow ([armJoints]) so upper arm and forearm always meet.
+     */
     private fun drawForearm(
         canvas: Canvas,
         mannequin: Mannequin,
@@ -307,39 +332,43 @@ object MannequinRenderer {
     ) {
         val w = mannequin.canvasWidth.toFloat()
         val h = mannequin.canvasHeight.toFloat()
-        val a = mannequin.anchors
-        val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
-        val sign = if (left) -1f else 1f
-        val elbow = FloatPoint(sleeve.x + sign * w * 0.045f, sleeve.y + h * 0.090f)
-        val wrist = FloatPoint(elbow.x + sign * w * 0.050f, elbow.y + h * 0.150f)
+        val j = armJoints(mannequin, left)
+        val sign = j.sign
+        val elbowHalf = w * 0.028f
+        val wristHalf = w * 0.019f
 
         val forearm = Path().apply {
-            moveTo(elbow.x - sign * w * 0.018f, elbow.y)
-            lineTo(wrist.x - sign * w * 0.028f, wrist.y)
-            lineTo(wrist.x + sign * w * 0.030f, wrist.y)
-            lineTo(elbow.x + sign * w * 0.055f, elbow.y - h * 0.010f)
+            moveTo(j.elbow.x - sign * elbowHalf, j.elbow.y)
+            lineTo(j.wrist.x - sign * wristHalf, j.wrist.y)
+            lineTo(j.wrist.x + sign * wristHalf, j.wrist.y)
+            lineTo(j.elbow.x + sign * elbowHalf, j.elbow.y)
             close()
         }
         canvas.drawPath(forearm, skin)
         canvas.drawPath(forearm, line)
-        // inner shading
+        // inner shading gives the forearm a rounded look without a hard centre line
         canvas.drawPath(
             Path().apply {
-                moveTo(elbow.x - sign * w * 0.004f, elbow.y)
-                lineTo(wrist.x - sign * w * 0.026f, wrist.y)
-                lineTo(wrist.x - sign * w * 0.004f, wrist.y)
-                lineTo(elbow.x + sign * w * 0.020f, elbow.y)
+                moveTo(j.elbow.x - sign * elbowHalf * 0.15f, j.elbow.y)
+                lineTo(j.wrist.x - sign * wristHalf * 0.75f, j.wrist.y)
+                lineTo(j.wrist.x - sign * wristHalf * 0.05f, j.wrist.y)
+                lineTo(j.elbow.x + sign * elbowHalf * 0.45f, j.elbow.y)
                 close()
             },
             shade,
         )
-        // hand
+        // hand: a soft closed shape, a little wider than the wrist
         val hand = Path().apply {
-            moveTo(wrist.x - sign * w * 0.030f, wrist.y)
+            moveTo(j.wrist.x - sign * wristHalf, j.wrist.y)
             cubicTo(
-                wrist.x - sign * w * 0.045f, wrist.y + h * 0.030f,
-                wrist.x + sign * w * 0.030f, wrist.y + h * 0.045f,
-                wrist.x + sign * w * 0.032f, wrist.y,
+                j.wrist.x - sign * wristHalf * 1.5f, j.wrist.y + h * 0.016f,
+                j.wrist.x - sign * wristHalf * 1.4f, j.wrist.y + h * 0.040f,
+                j.wrist.x + sign * wristHalf * 0.9f, j.wrist.y + h * 0.040f,
+            )
+            cubicTo(
+                j.wrist.x + sign * wristHalf * 1.6f, j.wrist.y + h * 0.020f,
+                j.wrist.x + sign * wristHalf * 1.2f, j.wrist.y + h * 0.001f,
+                j.wrist.x + sign * wristHalf, j.wrist.y,
             )
             close()
         }
