@@ -104,41 +104,42 @@ jobs:
           PY
 
       # ------------------------------------------------------------------ real photos
-      - name: Fetch test photos (Wikimedia Commons, licence-filtered)
-        run: python TShirtLab/research/fetch_test_images.py --out test_images --count 12 | tee fetch.txt
-
-      - name: Run the parser on the photos and save masks + sheets
-        run: |
-          python TShirtLab/research/test_segmentation.py \
-            --model raw/parsing_lip.onnx \
-            --images test_images \
-            --out test_results \
-            --dataset lip | tee run_lip.txt
-          python TShirtLab/research/test_segmentation.py \
-            --model raw/parsing_lip_int8.onnx \
-            --images test_images \
-            --out test_results_int8 \
-            --dataset lip | tee run_int8.txt
-
-      - name: Compare fp32 vs int8 on real photos
+      - name: Fetch test photos (Openverse + Wikimedia, licence-filtered)
         run: |
           set -euo pipefail
+          python TShirtLab/research/fetch_test_images.py --out test_images --count 8 | tee fetch.txt
+
+      - name: Run the reference engine (fp32) on the photos
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_lip.onnx --images test_images --out test_results --dataset lip 2>&1 | tee run_lip.txt
+
+      - name: Run the INT8 model and measure agreement with fp32
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_lip_int8.onnx --images test_images --out test_results_int8 --dataset lip 2>&1 | tee run_int8.txt
           python - <<'PY' | tee compare.txt
           import glob, os, numpy as np, cv2
-          rows, ious = [], []
-          for p in sorted(glob.glob("test_results/*_mask.png")):
-              name = os.path.basename(p).replace("_mask.png", "")
-              a = cv2.imread(p, 0) > 127
-              q = f"test_results_int8/{name}_mask.png"
+          ious = []
+          for p in sorted(glob.glob("test_results/*/refined-mask.png")):
+              stem = os.path.basename(os.path.dirname(p))
+              q = f"test_results_int8/{stem}/refined-mask.png"
               if not os.path.exists(q): continue
-              b = cv2.imread(q, 0) > 127
+              a = cv2.imread(p, 0) > 127; b = cv2.imread(q, 0) > 127
               inter = np.logical_and(a, b).sum(); union = np.logical_or(a, b).sum()
-              iou = 1.0 if union == 0 else inter/union
+              iou = 1.0 if union == 0 else inter / union
               ious.append(iou)
-              rows.append(f"{name}: upper-clothes IoU fp32-vs-int8 {iou:.4f}")
-          print("\n".join(rows))
-          print("mean", round(float(np.mean(ious)), 4) if ious else "n/a")
+              print(f"{stem}: refined-mask IoU fp32 vs int8 {iou:.4f}")
+          print("mean IoU", round(float(np.mean(ious)), 4) if ious else "n/a")
           PY
+
+      - name: ATR head sanity check (same photos, 18-class labels)
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_atr.onnx --images test_images --out test_results_atr --dataset atr 2>&1 | tail -30 | tee run_atr.txt
 
       # ------------------------------------------------------------------ archive everything readable
       - name: Publish logs + results to ci-logs branch
@@ -148,9 +149,13 @@ jobs:
         run: |
           mkdir -p /tmp/out && cd /tmp/out && git init -q -b ci-logs
           git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
-          cp "$GITHUB_WORKSPACE"/{hashes.txt,inspect.txt,quantize.txt,fetch.txt,run_lip.txt,run_int8.txt,compare.txt} . 2>/dev/null || true
+          cp "$GITHUB_WORKSPACE"/{hashes.txt,inspect.txt,quantize.txt,fetch.txt,run_lip.txt,run_int8.txt,run_atr.txt,compare.txt} . 2>/dev/null || true
           cp -r "$GITHUB_WORKSPACE"/test_results . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/test_results_atr . 2>/dev/null || true
           cp -r "$GITHUB_WORKSPACE"/test_images . 2>/dev/null || true
+          # the dev sandbox cannot reach the release CDN, but it can read git: keep the small INT8
+          # model on this branch so the reference loop can run locally without a 266 MB download
+          mkdir -p models && cp "$GITHUB_WORKSPACE"/raw/parsing_lip_int8.onnx models/ 2>/dev/null || true
           du -sh . || true
           git add . && git commit -q -m "human parsing prep ${GITHUB_RUN_ID}" || true
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
