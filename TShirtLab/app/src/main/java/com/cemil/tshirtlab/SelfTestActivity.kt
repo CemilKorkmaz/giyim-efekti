@@ -99,7 +99,7 @@ class SelfTestActivity : ComponentActivity() {
         val models = (application as TShirtLabApp).models
         val file = runCatching { models.parsingFile }.getOrNull()
         if (file == null) {
-            append("AYRIŞTIRMA: model dosyası yok — parsing_lip_int8.onnx bulunamadı\n")
+            append("AYRIŞTIRMA: model dosyası yok — parsing_lip_qdq.onnx bulunamadı\n")
             return
         }
         append("ayrıştırma modeli: ${file.name} ${file.length() / 1_000_000} MB\n")
@@ -155,7 +155,53 @@ class SelfTestActivity : ComponentActivity() {
                 "KONTROL: maskede yüz/saç/pantolon YOK\n"
             else "KONTROL: maskede yabancı sınıf VAR\n"
         )
+        // Save what the *device* produced so a human can look at it: the class map, the mask and the
+        // RGBA cutout. Numbers alone are not evidence that the cutout is clean.
+        runCatching { saveParseOutputs(photo, result) }
+            .onSuccess { append("çıktı dosyaları: $it\n") }
+            .onFailure { append("çıktı yazılamadı: ${it.message}\n") }
         engine.close()
+    }
+
+    private fun saveParseOutputs(photo: Bitmap, result: HumanParsingEngine.MaskResult): String {
+        val out = java.io.File(getExternalFilesDir(null), "parse")
+        out.mkdirs()
+        val palette = intArrayOf(
+            0x000000, 0x800000, 0xFF0000, 0x005500, 0xAA0033, 0xFF5500, 0x00AA00, 0x5500AA,
+            0x00FF00, 0xAA5500, 0x000055, 0xFFAA00, 0x005555, 0x55AA00, 0x0000FF, 0xAAFF00,
+            0x00AAAA, 0xFFFF00, 0x00FFFF, 0xFFFFFF, 0x5555FF,
+        )
+        // class map
+        val classes = IntArray(result.width * result.height) {
+            val c = result.parse.classIds[it].toInt() and 0xFF
+            palette.getOrElse(c) { 0x808080 } or (0xFF shl 24)
+        }
+        Bitmap.createBitmap(classes, result.width, result.height, Bitmap.Config.ARGB_8888)
+            .compress(Bitmap.CompressFormat.PNG, 100, java.io.FileOutputStream(java.io.File(out, "classes.png")))
+        // mask overlay on the photo
+        val overlay = photo.copy(Bitmap.Config.ARGB_8888, true)
+        val pixels = IntArray(result.width * result.height)
+        overlay.getPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
+        for (i in pixels.indices) {
+            if (result.mask[i].toInt() != 0) {
+                val p = pixels[i]
+                val r = ((p shr 16 and 0xFF) * 0.45f + 255 * 0.55f).toInt()
+                val g = ((p shr 8 and 0xFF) * 0.45f + 40 * 0.55f).toInt()
+                val b = ((p and 0xFF) * 0.45f + 40 * 0.55f).toInt()
+                pixels[i] = (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+            }
+        }
+        overlay.setPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
+        overlay.compress(Bitmap.CompressFormat.PNG, 100, java.io.FileOutputStream(java.io.File(out, "overlay.png")))
+        // RGBA cutout — transparent everywhere the parser did not say "upper-clothes"
+        val cut = photo.copy(Bitmap.Config.ARGB_8888, true)
+        cut.getPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
+        for (i in pixels.indices) {
+            if (result.mask[i].toInt() == 0) pixels[i] = pixels[i] and 0x00FFFFFF
+        }
+        cut.setPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
+        cut.compress(Bitmap.CompressFormat.PNG, 100, java.io.FileOutputStream(java.io.File(out, "cutout.png")))
+        return out.absolutePath
     }
 
     /**

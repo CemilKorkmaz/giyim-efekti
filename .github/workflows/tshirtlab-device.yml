@@ -139,6 +139,12 @@ jobs:
           # flatten (adb pull of a dir creates preview/preview/)
           if [ -d preview/preview ]; then mv preview/preview/* preview/ 2>/dev/null; rmdir preview/preview 2>/dev/null; fi
           ls -la preview
+          # Parser evidence from the *device*: class map, mask overlay and RGBA cutout.
+          PARSE=/sdcard/Android/data/com.cemil.tshirtlab/files/parse
+          mkdir -p parse-out
+          adb pull "$PARSE" parse-out > /dev/null 2>&1 || true
+          if [ -d parse-out/parse ]; then mv parse-out/parse/* parse-out/ 2>/dev/null; rmdir parse-out/parse 2>/dev/null; fi
+          ls -la parse-out || true
           {
             echo "# TShirtLab device test report"
             echo
@@ -185,8 +191,9 @@ jobs:
           cp "${GITHUB_WORKSPACE}/TShirtLab/device-report.md" device-report.md 2>/dev/null || echo "(no report)" > device-report.md
           cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" build.log 2>/dev/null || echo "(no build.log)" > build.log
           cp "${GITHUB_WORKSPACE}/TShirtLab/install.log" install.log 2>/dev/null || echo "(no install.log)" > install.log
-          mkdir -p preview
+          mkdir -p preview parse-out
           cp "${GITHUB_WORKSPACE}/TShirtLab/preview/"* preview/ 2>/dev/null || true
+          cp "${GITHUB_WORKSPACE}/TShirtLab/parse-out/"* parse-out/ 2>/dev/null || true
           git add -A
           git -c user.email=ci@arena.local -c user.name="TShirtLab CI" commit -q -m "device report ${GITHUB_RUN_ID}" || true
           git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-device
