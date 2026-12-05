@@ -180,7 +180,7 @@ jobs:
         run: |
           set -x
           mkdir -p /tmp/repo && cd /tmp/repo
-          git init -q -b ci-logs-run-$(echo $GITHUB_WORKFLOW | tr -cs "a-zA-Z0-9" "-")
+          git init -q -b ci-logs-device
           git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
           cp "${GITHUB_WORKSPACE}/TShirtLab/device-report.md" device-report.md 2>/dev/null || echo "(no report)" > device-report.md
           cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" build.log 2>/dev/null || echo "(no build.log)" > build.log
@@ -189,7 +189,7 @@ jobs:
           cp "${GITHUB_WORKSPACE}/TShirtLab/preview/"* preview/ 2>/dev/null || true
           git add -A
           git -c user.email=ci@arena.local -c user.name="TShirtLab CI" commit -q -m "device report ${GITHUB_RUN_ID}" || true
-          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-run
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-device
 
       - name: Upload artifacts
         if: always()
