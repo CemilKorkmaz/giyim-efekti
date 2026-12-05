@@ -103,13 +103,15 @@ object MannequinRenderer {
         val armpitY = anchors.leftArmpit.y
         val hemY = anchors.leftHem.y
         val waistY = armpitY + (hemY - armpitY) * 0.62f
-        val hipY = hemY + h * 0.02f
+        val hipY = hemY - h * 0.004f
         // The body must be **narrower than the garment** everywhere the tee covers it, otherwise the
         // torso pokes out at the waist and the hem as a lavender flare (seen in the emulator output).
         // Deriving the widths from the mannequin's own garment anchors keeps that true for every build
         // instead of hard-coding numbers that only fit one profile.
-        val waistHalf = (cx - anchors.leftArmpit.x) * 0.80f
-        val hipHalf = (cx - anchors.leftHem.x) * 0.86f
+        val waistHalf = (cx - anchors.leftArmpit.x) * 0.78f
+        // The pelvis must be clearly narrower than the garment's hem: the tee is drawn on top, and a
+        // wider pelvis showed up as a lavender band under the hem in the emulator render.
+        val hipHalf = (cx - anchors.leftHem.x) * 0.60f
 
         val torso = Path().apply {
             moveTo(shoulderLeft.x, shoulderLeft.y)
@@ -157,18 +159,97 @@ object MannequinRenderer {
         drawUpperArm(canvas, mannequin, skin, line, left = true)
         drawUpperArm(canvas, mannequin, skin, line, left = false)
 
-        // legs (croquis style)
-        val legTop = hipY
-        canvas.drawPath(
-            Path().apply {
-                moveTo(cx - hipHalf * 0.55f, legTop)
-                cubicTo(cx - hipHalf * 0.8f, legTop + h * 0.10f, cx - hipHalf * 0.55f, h * 0.90f, cx - hipHalf * 0.45f, h * 0.985f)
-                moveTo(cx + hipHalf * 0.55f, legTop)
-                cubicTo(cx + hipHalf * 0.8f, legTop + h * 0.10f, cx + hipHalf * 0.55f, h * 0.90f, cx + hipHalf * 0.45f, h * 0.985f)
-            },
-            stroke(LINE, w * 0.010f),
-        )
-        canvas.drawLine(cx - hipHalf * 0.9f, hipY, cx + hipHalf * 0.9f, hipY, line)
+        // Legs and feet: filled shapes, not croquis lines. The brief asks for a drawn body, and a
+        // one-pixel line reads as a stick figure next to a photograph of a real garment.
+        drawLegs(canvas, mannequin, cx, hipY, hipHalf, skin, shadePaint, line)
+        // (no horizontal hip line: on the composition it read as a grey band under the hem)
+    }
+
+    /** Two tapered legs with knees, ankles and feet; the top is covered by the garment. */
+    private fun drawLegs(
+        canvas: Canvas,
+        mannequin: Mannequin,
+        cx: Float,
+        hipY: Float,
+        hipHalf: Float,
+        skin: Paint,
+        shade: Paint,
+        line: Paint,
+    ) {
+        val h = mannequin.canvasHeight.toFloat()
+        val thighHalf = hipHalf * 0.44f
+        val ankleHalf = hipHalf * 0.20f
+        val kneeY = hipY + h * 0.20f
+        val ankleY = h * 0.955f
+        val footY = h * 0.985f
+        for (sign in listOf(-1f, 1f)) {
+            val hipX = cx + sign * hipHalf * 0.46f
+            val kneeX = cx + sign * hipHalf * 0.40f
+            val ankleX = cx + sign * hipHalf * 0.30f
+            val leg = Path().apply {
+                moveTo(hipX - thighHalf, hipY)
+                cubicTo(
+                    hipX - thighHalf * 1.05f, hipY + (kneeY - hipY) * 0.55f,
+                    kneeX - thighHalf * 0.78f, kneeY - h * 0.02f,
+                    kneeX - ankleHalf * 1.12f, kneeY,
+                )
+                cubicTo(
+                    kneeX - ankleHalf * 1.15f, kneeY + (ankleY - kneeY) * 0.55f,
+                    ankleX - ankleHalf * 1.02f, ankleY - h * 0.02f,
+                    ankleX - ankleHalf, ankleY,
+                )
+                lineTo(ankleX + ankleHalf, ankleY)
+                cubicTo(
+                    ankleX + ankleHalf * 1.02f, ankleY - h * 0.02f,
+                    kneeX + ankleHalf * 1.15f, kneeY + (ankleY - kneeY) * 0.55f,
+                    kneeX + ankleHalf * 1.12f, kneeY,
+                )
+                cubicTo(
+                    kneeX + thighHalf * 0.78f, kneeY - h * 0.02f,
+                    hipX + thighHalf * 1.05f, hipY + (kneeY - hipY) * 0.55f,
+                    hipX + thighHalf, hipY,
+                )
+                close()
+            }
+            canvas.drawPath(leg, skin)
+            // inner shading gives the thigh volume without a hard outline everywhere
+            val inner = Path().apply {
+                moveTo(hipX - sign * thighHalf * 0.98f, hipY)
+                cubicTo(
+                    hipX - sign * thighHalf * 0.55f, hipY + (kneeY - hipY) * 0.6f,
+                    kneeX - sign * ankleHalf * 0.9f, kneeY,
+                    kneeX - sign * ankleHalf * 1.0f, kneeY,
+                )
+                lineTo(kneeX - sign * ankleHalf * 1.05f, kneeY)
+                cubicTo(
+                    kneeX - sign * ankleHalf * 0.6f, kneeY + (ankleY - kneeY) * 0.6f,
+                    ankleX - sign * ankleHalf * 0.4f, ankleY,
+                    ankleX - sign * ankleHalf * 0.9f, ankleY,
+                )
+                close()
+            }
+            canvas.drawPath(inner, shade)
+            canvas.drawPath(leg, line)
+            // foot: a small filled shape pointing outwards
+            canvas.drawOval(
+                android.graphics.RectF(
+                    ankleX - ankleHalf * 1.05f,
+                    ankleY - h * 0.006f,
+                    ankleX + sign * ankleHalf * 0.2f + ankleHalf * 1.05f,
+                    footY,
+                ),
+                skin,
+            )
+            canvas.drawOval(
+                android.graphics.RectF(
+                    ankleX - ankleHalf * 1.05f,
+                    ankleY - h * 0.006f,
+                    ankleX + sign * ankleHalf * 0.2f + ankleHalf * 1.05f,
+                    footY,
+                ),
+                line,
+            )
+        }
     }
 
     private fun drawUpperArm(canvas: Canvas, mannequin: Mannequin, fill: Paint, line: Paint, left: Boolean) {
@@ -180,11 +261,11 @@ object MannequinRenderer {
         // Pushed further out and down so the arm leaves the shoulder *outside* the sleeve instead of
         // fanning out from inside it (the "wing" artefact in the emulator render).
         val elbow = FloatPoint(
-            sleeve.x + sign * w * 0.055f,
-            sleeve.y + mannequin.canvasHeight * 0.105f,
+            sleeve.x + sign * w * 0.045f,
+            sleeve.y + mannequin.canvasHeight * 0.090f,
         )
         val arm = Path().apply {
-            moveTo(shoulder.x, shoulder.y - w * 0.005f)
+            moveTo(shoulder.x + sign * w * 0.012f, shoulder.y + mannequin.canvasHeight * 0.004f)
             cubicTo(
                 sleeve.x - sign * w * 0.02f, shoulder.y + mannequin.canvasHeight * 0.035f,
                 sleeve.x - sign * w * 0.005f, sleeve.y - mannequin.canvasHeight * 0.01f,
@@ -229,8 +310,8 @@ object MannequinRenderer {
         val a = mannequin.anchors
         val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
         val sign = if (left) -1f else 1f
-        val elbow = FloatPoint(sleeve.x + sign * w * 0.055f, sleeve.y + h * 0.105f)
-        val wrist = FloatPoint(elbow.x + sign * w * 0.055f, elbow.y + h * 0.155f)
+        val elbow = FloatPoint(sleeve.x + sign * w * 0.045f, sleeve.y + h * 0.090f)
+        val wrist = FloatPoint(elbow.x + sign * w * 0.050f, elbow.y + h * 0.150f)
 
         val forearm = Path().apply {
             moveTo(elbow.x - sign * w * 0.018f, elbow.y)
