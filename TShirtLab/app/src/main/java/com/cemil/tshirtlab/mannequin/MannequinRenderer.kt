@@ -112,9 +112,10 @@ object MannequinRenderer {
 
         // The body shoulders sit slightly inside the garment's shoulder seam; matching them exactly
         // left the mannequin's corner poking through the sleeve as a dark spike.
-        val bodyShoulderInset = w * 0.016f
+        val bodyShoulderInset = w * 0.020f
+        val bodyShoulderDrop = h * 0.012f
         val torso = Path().apply {
-            moveTo(shoulderLeft.x + bodyShoulderInset, shoulderLeft.y + h * 0.004f)
+            moveTo(shoulderLeft.x + bodyShoulderInset, shoulderLeft.y + bodyShoulderDrop)
             cubicTo(
                 shoulderLeft.x - w * 0.038f, shoulderLeft.y + h * 0.050f,
                 cx - waistHalf * 0.97f, waistY - h * 0.02f,
@@ -126,7 +127,7 @@ object MannequinRenderer {
             cubicTo(
                 cx + waistHalf * 0.97f, waistY - h * 0.02f,
                 shoulderRight.x - bodyShoulderInset + w * 0.038f, shoulderRight.y + h * 0.050f,
-                shoulderRight.x - bodyShoulderInset, shoulderRight.y + h * 0.004f,
+                shoulderRight.x - bodyShoulderInset, shoulderRight.y + bodyShoulderDrop,
             )
             close()
         }
@@ -280,7 +281,7 @@ object MannequinRenderer {
         // conspicuous artefact of the earlier versions.
         val topHalf = w * 0.034f
         val elbowHalf = w * 0.028f
-        val topY = j.shoulder.y + h * 0.012f
+        val topY = j.shoulder.y + h * 0.010f
         val arm = Path().apply {
             moveTo(j.shoulder.x - sign * topHalf * 0.55f, topY)
             lineTo(j.elbow.x - sign * elbowHalf, j.elbow.y)
