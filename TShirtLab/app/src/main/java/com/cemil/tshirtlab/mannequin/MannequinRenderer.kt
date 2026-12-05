@@ -240,6 +240,32 @@ object MannequinRenderer {
     }
 
 
+    /**
+     * The arm's joint positions, shared by the upper arm and the forearm layer so the two always meet.
+     *
+     * The elbow sits just below the sleeve end, almost under it; the wrist continues nearly
+     * vertically. Drawing the forearm from the sleeve end (as v0.3.0 did) produced a wedge that
+     * overlapped the sleeve and looked like a wing.
+     */
+    internal data class ArmJoints(
+        val shoulder: FloatPoint,
+        val elbow: FloatPoint,
+        val wrist: FloatPoint,
+        val sign: Float,
+    )
+
+    internal fun armJoints(mannequin: Mannequin, left: Boolean): ArmJoints {
+        val w = mannequin.canvasWidth.toFloat()
+        val h = mannequin.canvasHeight.toFloat()
+        val a = mannequin.anchors
+        val sign = if (left) -1f else 1f
+        val shoulder = if (left) a.leftShoulder else a.rightShoulder
+        val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
+        val elbow = FloatPoint(sleeve.x + sign * w * 0.008f, sleeve.y + h * 0.105f)
+        val wrist = FloatPoint(elbow.x + sign * w * 0.012f, elbow.y + h * 0.150f)
+        return ArmJoints(shoulder, elbow, wrist, sign)
+    }
+
     private fun drawUpperArm(canvas: Canvas, mannequin: Mannequin, fill: Paint, line: Paint, left: Boolean) {
         val w = mannequin.canvasWidth.toFloat()
         val h = mannequin.canvasHeight.toFloat()
