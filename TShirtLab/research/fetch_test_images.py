@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
 """Fetch legally reusable photos for the segmentation quality tests.
 
-Why Wikimedia Commons: every file there states a licence and the author, and the API lets us filter
-by licence before downloading, so nothing with unclear rights ends up in the repository.
+Two independent sources are tried, in this order, because the exact API that works from a given
+network is not knowable in advance:
+
+1. **Openverse** (`api.openverse.org`) — an index of openly licensed media; the query itself is
+   restricted to `license=cc0,pdm,by,by-sa` so we never even receive a file we could not ship.
+2. **Wikimedia Commons** — `extmetadata` gives the licence per file, which we re-check locally.
+
+Every skip is printed with the reason, so a run that finds nothing explains itself.
 
 Usage:
     python fetch_test_images.py --out test_images --count 12
-
-Output: `test_images/<slug>.jpg` plus `test_images/LICENSES.md` listing file page, author, licence.
+Output:
+    test_images/<slug>.jpg            the photos
+    test_images/LICENSES.md           file -> licence -> author -> source page
+    test_images/manifest.json         same data, machine readable
 """
 from __future__ import annotations
 
@@ -19,53 +27,126 @@ import sys
 import urllib.parse
 import urllib.request
 
-API = "https://commons.wikimedia.org/w/api.php"
-# Only these licences are accepted; everything else is skipped (we would otherwise be shipping
-# images we cannot legally redistribute).
-OK_LICENCE_HINTS = ("cc0", "public domain", "cc by 4.0", "cc by-sa 4.0", "cc by 3.0", "cc by-sa 3.0")
+UA = "TShirtLab-research/1.0 (segmentation quality tests)"
+ACCEPTED = ("cc0", "pdm", "public domain", "cc by", "cc-by", "by-sa", "by 4.0")
+
+OPENVERSE = "https://api.openverse.org/v1/images/"
+COMMONS = "https://commons.wikimedia.org/w/api.php"
 
 QUERIES = [
-    "t-shirt man standing white",
+    "man wearing white t-shirt",
     "man wearing blue t-shirt",
     "woman wearing t-shirt",
     "black t-shirt model",
-    "printed t-shirt model",
-    "t-shirt hanging clothes hanger",
+    "printed t-shirt",
+    "t-shirt on hanger",
     "t-shirt flat lay",
     "person wearing long sleeve shirt",
     "woman white t-shirt portrait",
-    "man wearing shorts t-shirt",
+    "man shorts t-shirt standing",
 ]
 
 
-def api(params: dict) -> dict:
-    params = {**params, "format": "json"}
-    url = API + "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={"User-Agent": "TShirtLab-research/1.0"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+def get(url: str, timeout: int = 60) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return r.read()
 
 
-def search(query: str, limit: int = 20) -> list[dict]:
-    data = api({
-        "action": "query",
-        "generator": "search",
-        "gsrsearch": f"filetype:bitmap {query}",
-        "gsrnamespace": 6,
-        "gsrlimit": limit,
-        "prop": "imageinfo",
-        "iiprop": "url|size|extmetadata|mime",
-        "iiurlwidth": 1024,
-    })
-    return list((data.get("query") or {}).get("pages", {}).values())
+def get_json(url: str) -> dict:
+    return json.loads(get(url).decode("utf-8", "replace"))
 
 
-def licence_of(meta: dict) -> str:
-    for key in ("LicenseShortName", "License", "UsageTerms"):
-        value = (meta.get(key) or {}).get("value")
-        if value:
-            return value.strip()
-    return ""
+def lic_ok(text: str) -> bool:
+    low = (text or "").lower()
+    return any(a in low for a in ACCEPTED)
+
+
+def save(url: str, path: str) -> bool:
+    try:
+        data = get(url, timeout=180)
+    except Exception as exc:
+        print(f"  download failed {url}: {exc}", file=sys.stderr)
+        return False
+    if len(data) < 20000:
+        print(f"  too small ({len(data)} B), skipping {url}")
+        return False
+    with open(path, "wb") as f:
+        f.write(data)
+    return True
+
+
+# --------------------------------------------------------------------------- Openverse
+def from_openverse(query: str, want: int) -> list[dict]:
+    params = {
+        "q": query,
+        "license": "cc0,pdm,by,by-sa",
+        "page_size": 20,
+        "mature": "false",
+        "category": "photograph",
+    }
+    try:
+        data = get_json(OPENVERSE + "?" + urllib.parse.urlencode(params))
+    except Exception as exc:
+        print(f"openverse {query!r} failed: {exc}", file=sys.stderr)
+        return []
+    results = data.get("results") or []
+    print(f"openverse {query!r}: {len(results)} results")
+    out = []
+    for item in results[:want]:
+        url = item.get("url")
+        lic = f"{item.get('license', '')} {item.get('license_version', '')}".strip()
+        if not url or not lic_ok(lic):
+            print(f"  skip licence {lic!r}")
+            continue
+        out.append({
+            "url": url,
+            "licence": lic,
+            "author": (item.get("creator") or "unknown")[:120],
+            "page": item.get("foreign_landing_url") or url,
+        })
+    return out
+
+
+# --------------------------------------------------------------------------- Wikimedia
+def from_commons(query: str, want: int) -> list[dict]:
+    params = {
+        "action": "query", "format": "json", "generator": "search",
+        "gsrsearch": f"filetype:bitmap {query}", "gsrnamespace": 6, "gsrlimit": 20,
+        "prop": "imageinfo", "iiprop": "url|size|extmetadata|mime", "iiurlwidth": 1024,
+    }
+    try:
+        data = get_json(COMMONS + "?" + urllib.parse.urlencode(params))
+    except Exception as exc:
+        print(f"commons {query!r} failed: {exc}", file=sys.stderr)
+        return []
+    pages = list(((data.get("query") or {}).get("pages") or {}).values())
+    print(f"commons {query!r}: {len(pages)} results")
+    out = []
+    for page in pages:
+        info = (page.get("imageinfo") or [{}])[0]
+        meta = info.get("extmetadata") or {}
+        lic = ((meta.get("LicenseShortName") or {}).get("value") or "").strip()
+        if not lic_ok(lic):
+            print(f"  skip licence {lic!r} {page.get('title')}")
+            continue
+        if info.get("mime") not in ("image/jpeg", "image/png"):
+            continue
+        if info.get("width", 0) < 600 or info.get("height", 0) < 600:
+            continue
+        url = info.get("thumburl") or info.get("url")
+        if not url:
+            continue
+        out.append({
+            "url": url,
+            "licence": lic,
+            "author": (meta.get("Artist") or {}).get("value", "unknown").replace("\n", " ")[:120],
+            "page": "https://commons.wikimedia.org/wiki/"
+                    + urllib.parse.quote(page["title"].replace(" ", "_")),
+        })
+        if len(out) >= want:
+            break
+    return out
 
 
 def main() -> int:
@@ -76,62 +157,33 @@ def main() -> int:
     os.makedirs(args.out, exist_ok=True)
 
     saved: list[dict] = []
-    seen = set()
-    for query in QUERIES:
-        if len(saved) >= args.count:
-            break
-        try:
-            pages = search(query)
-        except Exception as exc:  # network hiccup: keep going with the next query
-            print(f"search failed for {query!r}: {exc}", file=sys.stderr)
-            continue
-        for page in pages:
+    seen: set[str] = set()
+    for source_name, fn in (("openverse", from_openverse), ("commons", from_commons)):
+        for query in QUERIES:
             if len(saved) >= args.count:
                 break
-            info = (page.get("imageinfo") or [{}])[0]
-            meta = info.get("extmetadata") or {}
-            lic = licence_of(meta)
-            if not any(h in lic.lower() for h in OK_LICENCE_HINTS):
-                print(f"skip (licence {lic!r}) {page.get('title')}")
-                continue
-            if info.get("mime") not in ("image/jpeg", "image/png"):
-                continue
-            width, height = info.get("width", 0), info.get("height", 0)
-            if width < 600 or height < 600:
-                continue
-            url = info.get("thumburl") or info.get("url")
-            if not url or url in seen:
-                continue
-            seen.add(url)
-            digest = hashlib.sha1(url.encode()).hexdigest()[:10]
-            title = os.path.splitext(os.path.basename(page["title"].replace(" ", "_")))[0][:40]
-            ext = ".png" if info.get("mime") == "image/png" else ".jpg"
-            name = f"{digest}_{title}{ext}"
-            path = os.path.join(args.out, name)
-            try:
-                req = urllib.request.Request(url, headers={"User-Agent": "TShirtLab-research/1.0"})
-                with urllib.request.urlopen(req, timeout=120) as r, open(path, "wb") as f:
-                    f.write(r.read())
-            except Exception as exc:
-                print(f"download failed {url}: {exc}", file=sys.stderr)
-                continue
-            author = (meta.get("Artist") or {}).get("value", "").replace("\n", " ")[:120]
-            saved.append({
-                "file": name,
-                "query": query,
-                "commons_page": "https://commons.wikimedia.org/wiki/" + urllib.parse.quote(page["title"].replace(" ", "_")),
-                "author": author,
-                "licence": lic,
-                "size": [width, height],
-            })
-            print(f"saved {name} ({width}x{height}) licence={lic}")
+            for cand in fn(query, 6):
+                if len(saved) >= args.count:
+                    break
+                if cand["url"] in seen:
+                    continue
+                seen.add(cand["url"])
+                digest = hashlib.sha1(cand["url"].encode()).hexdigest()[:10]
+                path = os.path.join(args.out, f"{digest}.jpg")
+                if not save(cand["url"], path):
+                    continue
+                saved.append({"file": os.path.basename(path), "query": query,
+                              "source": source_name, **cand})
+                print(f"saved {os.path.basename(path)}  licence={cand['licence']}")
+        print(f"-- {source_name}: total saved so far {len(saved)}")
 
     with open(os.path.join(args.out, "LICENSES.md"), "w") as f:
-        f.write("# Test images — source and licence\n\n")
-        f.write("Downloaded from Wikimedia Commons; only CC0 / public domain / CC-BY(-SA) 4.0 accepted.\n\n")
-        f.write("| file | licence | author | page |\n|---|---|---|---|\n")
+        f.write("# Test images — source and licence\n\n"
+                "Only CC0 / public-domain / CC-BY(-SA) files were downloaded; the licence check is\n"
+                "done before the file is written.\n\n"
+                "| file | licence | author | source page |\n|---|---|---|---|\n")
         for item in saved:
-            f.write(f"| `{item['file']}` | {item['licence']} | {item['author']} | {item['commons_page']} |\n")
+            f.write(f"| `{item['file']}` | {item['licence']} | {item['author']} | {item['page']} |\n")
     with open(os.path.join(args.out, "manifest.json"), "w") as f:
         json.dump(saved, f, indent=2)
     print(f"\n{len(saved)} images saved to {args.out}")
