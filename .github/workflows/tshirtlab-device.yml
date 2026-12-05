@@ -53,6 +53,16 @@ jobs:
           echo "--- avd list:"; "$SDK/cmdline-tools/latest/bin/avdmanager" list avd 2>&1 | head -20
           ls -la "$ANDROID_AVD_HOME" || true
 
+      - name: Fetch human parsing model
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p TShirtLab/app/src/main/assets/models
+          curl -sSL --retry 3 --max-time 900 \
+            -o TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx \
+            https://github.com/${{ github.repository }}/releases/download/models-v0.5.0/parsing_lip_int8.onnx
+          ls -l TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx
+
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Build debug APK (arm64 + x86_64)
