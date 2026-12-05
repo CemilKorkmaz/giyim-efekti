@@ -5,10 +5,17 @@
 
 ## 📲 Kurulabilir APK (indirmek için)
 
-**[TShirtLab-v0.3.0-debug.apk](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.3.0/TShirtLab-v0.3.0-debug.apk)** — 102 MB, `arm64-v8a`, Android 8.0+,
+**[TShirtLab-v0.4.0-debug.apk](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.4.0/TShirtLab-v0.4.0-debug.apk)** — `arm64-v8a`, Android 8.0+,
 debug imzalı, MobileSAM ağırlıkları **APK'nın içinde** (ilk açılışta indirme yok, tamamen çevrimdışı).
-SHA256 (GitHub'ın kendi hesapladığı özet ile birebir):
-`dd83f113ef80407b6868a0a26ec3dcf4643ccfbd9415e491dba2ea802c32561c`
+SHA256 değeri indirme klasöründeki `.sha256` dosyasında.
+
+v0.4.0 bir **kalite düzeltme sürümü**: v0.3.0'da maskeye giren kollar/pantolon/saç artık çıkarılıyor,
+landmark kuralları gerçek fotoğraflarda ölçülerek yeniden yazıldı, warp kumaşı bozmuyor, manken
+gövdesi tişörtün altından taşmıyor. Ayrıntı ve **dürüst sınırlar**: sürüm notları.
+
+Eski sürüm (karşılaştırma için duruyor):
+[TShirtLab-v0.3.0-debug.apk](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.3.0/TShirtLab-v0.3.0-debug.apk)
+— 102,213,694 B, sha256 `dd83f113ef80407b6868a0a26ec3dcf4643ccfbd9415e491dba2ea802c32561c`
 
 APK içeriği (yayınlanan dosyadan `unzip -l` ile doğrulandı):
 `assets/models/mobilesam_encoder.onnx` (28.0 MB), `assets/models/mobilesam_decoder.onnx` (16.5 MB),
@@ -224,7 +231,10 @@ com.cemil.tshirtlab
 ├── mannequin/
 │   ├── Mannequin.kt             # 9 referans noktası, 6 gövde profili
 │   ├── MannequinRenderer.kt     # özgün vektör manken çizimi (gövde / ön plan)
-│   ├── TeeShape.kt              # 9 noktalı tişört şekli + yardımcılar
+│   ├── TeeShape.kt              # 9 kullanıcı noktası + etiketler
+│   ├── GarmentShape.kt          # 13 kontrol noktası (9 açık + kol ağzı/bel türetilmiş)
+│   ├── GarmentPlacer.kt         # dokuyu bozmayan benzerlik yerleştirmesi
+│   ├── LandmarkEstimator.kt     # siluetten geometri tabanlı otomatik noktalar
 │   ├── TeeMesh.kt               # 11 köşe, 9 üçgen (gövde 5, her kol 2)
 │   ├── LandmarkEstimator.kt     # alfadan otomatik başlangıç tahmini
 │   └── MannequinPreview.kt      # galeri küçük resimleri
@@ -325,9 +335,11 @@ lisansı, yalnızca ticari olmayan) — ayrıntı ve alternatifler: `docs/model-
 
 ### Bilinen sınırlar (dürüst liste)
 
-* Warp **parça-bazlı afindir**: tişört şekli mankene oturur, kumaş kıvrımı/kırışıklığı simüle
-  edilmez. Kol manşetleri dışında kalan bölgeler iki köşe ile ekstrapole edilir; çok dar/çok geniş
-  tişörtlerde manşet hattı mankenin koluna tam oturmayabilir — 9 nokta ile düzeltilir.
+* Warp **parça-bazlı afindir** (13 kontrol noktası, 11 üçgen, kapalı topoloji). Kumaş
+  kıvrımı/kırışıklığı simüle edilmez. Varsayılan yerleştirme düzgün benzerlik dönüşümüdür
+  (genişlik düzeltmesi ±%12), yani baskı/doku gerilmez; 9 noktayı sürükleyerek ince ayar yapılır.
+* İnsan üzerindeki tişörtte ten/pantolon ayrımı **klasik CV** ile yapılır (bu ortamda ayrıştırma
+  modeli ağırlığı indirilemedi). Elbise/uzun kollu gömlek gibi durumlarda yanılabilir.
 * Görünmeyen (arkada kalan) kumaş **geri kazanılmaz**; kesim yalnızca fotoğrafta görünen pikselleri
   taşır.
 * Otomatik nokta tahmini sezgiseldir (alfa silueti); asıl doğruluk kullanıcı düzeltmesinden gelir.
