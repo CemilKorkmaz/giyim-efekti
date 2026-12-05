@@ -199,6 +199,8 @@ class SelfTestActivity : ComponentActivity() {
         // test wrote a "cutout" that was 100 % opaque — caught by looking at the file.
         val cut = Bitmap.createBitmap(result.width, result.height, Bitmap.Config.ARGB_8888)
         cut.setHasAlpha(true)
+        // the photo must be *drawn* into the new bitmap; createBitmap starts blank
+        android.graphics.Canvas(cut).drawBitmap(photo, 0f, 0f, null)
         cut.getPixels(pixels, 0, result.width, 0, 0, result.width, result.height)
         var transparent = 0
         for (i in pixels.indices) {
