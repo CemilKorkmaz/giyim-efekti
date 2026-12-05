@@ -220,17 +220,17 @@ object MannequinRenderer {
             canvas.drawPath(leg, skin)
             // one soft crescent on the inside of the leg, not a full-length band
             val inner = Path().apply {
-                moveTo(hipX - sign * thighHalf * 0.98f, hipY)
+                moveTo(hipX - sign * thighHalf * 0.90f, hipY)
                 cubicTo(
-                    hipX - sign * thighHalf * 0.50f, hipY + (kneeY - hipY) * 0.6f,
-                    kneeX - sign * ankleHalf * 0.85f, kneeY,
+                    hipX - sign * thighHalf * 0.62f, hipY + (kneeY - hipY) * 0.6f,
                     kneeX - sign * ankleHalf * 1.05f, kneeY,
+                    kneeX - sign * ankleHalf * 1.18f, kneeY,
                 )
-                lineTo(kneeX - sign * ankleHalf * 1.15f, kneeY)
+                lineTo(kneeX - sign * ankleHalf * 1.24f, kneeY)
                 cubicTo(
-                    kneeX - sign * ankleHalf * 0.75f, kneeY + (ankleY - kneeY) * 0.6f,
-                    ankleX - sign * ankleHalf * 0.55f, ankleY,
+                    kneeX - sign * ankleHalf * 1.05f, kneeY + (ankleY - kneeY) * 0.6f,
                     ankleX - sign * ankleHalf * 0.95f, ankleY,
+                    ankleX - sign * ankleHalf * 1.02f, ankleY,
                 )
                 close()
             }
@@ -261,8 +261,10 @@ object MannequinRenderer {
         val sign = if (left) -1f else 1f
         val shoulder = if (left) a.leftShoulder else a.rightShoulder
         val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
-        val elbow = FloatPoint(sleeve.x + sign * w * 0.008f, sleeve.y + h * 0.105f)
-        val wrist = FloatPoint(elbow.x + sign * w * 0.012f, elbow.y + h * 0.150f)
+        // Straight down from the sleeve end: any outward offset put the arm *above* the shoulder and
+        // produced horn-like wings in the emulator render.
+        val elbow = FloatPoint(sleeve.x + sign * w * 0.004f, sleeve.y + h * 0.098f)
+        val wrist = FloatPoint(elbow.x + sign * w * 0.004f, elbow.y + h * 0.150f)
         return ArmJoints(shoulder, elbow, wrist, sign)
     }
 
@@ -271,25 +273,22 @@ object MannequinRenderer {
         val h = mannequin.canvasHeight.toFloat()
         val j = armJoints(mannequin, left)
         val sign = j.sign
-        val sleeveHalf = w * 0.030f   // half the upper-arm thickness
+        // The visible part of the upper arm: a simple tapered shape that starts *below* the shoulder
+        // seam (inside the sleeve) and ends at the elbow. Curved "wing" outlines were the single most
+        // conspicuous artefact of the earlier versions.
+        val topHalf = w * 0.034f
+        val elbowHalf = w * 0.028f
+        val topY = j.shoulder.y + h * 0.012f
         val arm = Path().apply {
-            // from the shoulder seam, down and slightly out to the elbow
-            moveTo(j.shoulder.x + sign * w * 0.012f, j.shoulder.y + h * 0.004f)
-            cubicTo(
-                j.shoulder.x + sign * w * 0.036f, j.shoulder.y + h * 0.018f,
-                j.elbow.x - sign * sleeveHalf * 0.3f, j.elbow.y - h * 0.070f,
-                j.elbow.x - sign * sleeveHalf, j.elbow.y,
-            )
-            lineTo(j.elbow.x + sign * sleeveHalf, j.elbow.y)
-            cubicTo(
-                j.elbow.x + sign * sleeveHalf * 1.7f, j.elbow.y - h * 0.080f,
-                j.shoulder.x + sign * w * 0.050f, j.shoulder.y + h * 0.040f,
-                j.shoulder.x + sign * w * 0.040f, j.shoulder.y - h * 0.002f,
-            )
+            moveTo(j.shoulder.x - sign * topHalf * 0.55f, topY)
+            lineTo(j.elbow.x - sign * elbowHalf, j.elbow.y)
+            lineTo(j.elbow.x + sign * elbowHalf, j.elbow.y)
+            lineTo(j.shoulder.x + sign * topHalf, topY)
             close()
         }
         canvas.drawPath(arm, fill(SKIN))
-        canvas.drawPath(arm, line)
+        canvas.drawLine(j.shoulder.x - sign * topHalf * 0.55f, topY, j.elbow.x - sign * elbowHalf, j.elbow.y, line)
+        canvas.drawLine(j.shoulder.x + sign * topHalf, topY, j.elbow.x + sign * elbowHalf, j.elbow.y, line)
     }
 
     // ------------------------------------------------------------- foreground layer
