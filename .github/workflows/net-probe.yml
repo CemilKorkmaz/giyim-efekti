@@ -10,18 +10,23 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: probe hosts
+      - name: probe model files
         run: |
           set +e
+          out=probe.txt; : > $out
           for u in \
-            "https://huggingface.co/api/models/valentinafeve/yolos-fashionpedia" \
-            "https://huggingface.co/levindabhi/cloth-segmentation/resolve/main/README.md" \
-            "https://github.com/PaddlePaddle/PaddleSeg" \
-            "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite" \
-            "https://drive.google.com" ; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 20 "$u")
-            echo "$code  $u"
-          done | tee probe.txt
+            "https://huggingface.co/basso4/humanparsing/resolve/main/parsing_atr.onnx" \
+            "https://huggingface.co/basso4/humanparsing/resolve/main/parsing_lip.onnx" \
+            "https://huggingface.co/Longcat2957/humanparsing-onnx/resolve/main/parsing_lip.onnx" ; do
+            len=$(curl -sIL --max-time 25 "$u" | awk 'BEGIN{IGNORECASE=1} /^content-length:/{v=$2} END{print v}' | tr -d '\r')
+            code=$(curl -s -o /dev/null -w "%{http_code}" -L --max-time 25 -r 0-0 "$u")
+            echo "$code  len=${len:-?}  $u" >> $out
+          done
+          # size + header inspection of one file (first 16 bytes tell us the ONNX protobuf/IR version)
+          curl -sL --max-time 60 "https://huggingface.co/basso4/humanparsing/resolve/main/parsing_atr.onnx" -o atr_head.bin --max-time 90 -r 0-4095
+          ls -l atr_head.bin >> $out
+          xxd atr_head.bin | head -20 >> $out
+          cat $out
       - name: commit probe
         if: always()
         env:
