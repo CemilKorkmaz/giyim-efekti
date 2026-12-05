@@ -89,13 +89,13 @@ jobs:
             grep -o '<testcase name="[^"]*"' "$f" >> "$out" 2>/dev/null
           done
           cat "$out" | head -60
-          rm -rf /tmp/cl && git init -q -b ci-logs /tmp/cl
+          rm -rf /tmp/cl && git init -q -b ci-logs-build /tmp/cl
           cd /tmp/cl
           git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
           cp "$out" .
           git add unit-tests.txt
           git commit -q -m "unit tests $GITHUB_RUN_ID" || true
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-build
 
       - name: Upload APK + test report
         uses: actions/upload-artifact@v4

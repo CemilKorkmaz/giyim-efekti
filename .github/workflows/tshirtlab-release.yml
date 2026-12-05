@@ -86,12 +86,12 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir -p /tmp/repo && cd /tmp/repo && git init -q -b ci-logs
+          mkdir -p /tmp/repo && cd /tmp/repo && git init -q -b ci-logs-run-$(echo $GITHUB_WORKFLOW | tr -cs "a-zA-Z0-9" "-")
           git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
           cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" release-build.log 2>/dev/null || echo "no build.log" > release-build.log
           cp "${GITHUB_WORKSPACE}/TShirtLab/apk-contents.txt" apk-contents.txt 2>/dev/null || echo "no apk-contents.txt" > apk-contents.txt
           git add . && git commit -q -m "release build log ${GITHUB_RUN_ID}"
-          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-run
 
       - name: Archive APK inventory (always)
         if: always()
@@ -122,8 +122,8 @@ jobs:
       - name: Archive release log on failure
         if: failure()
         run: |
-          mkdir -p /tmp/rel && cd /tmp/rel && git init -q -b ci-logs
+          mkdir -p /tmp/rel && cd /tmp/rel && git init -q -b ci-logs-run-$(echo $GITHUB_WORKFLOW | tr -cs "a-zA-Z0-9" "-")
           git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
           cp "${GITHUB_WORKSPACE}/TShirtLab/release.log" release.log 2>/dev/null || echo "no release.log" > release.log
           git add . && git commit -q -m "release log ${GITHUB_RUN_ID}"
-          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-run
