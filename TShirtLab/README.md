@@ -7,7 +7,10 @@
 
 **[TShirtLab-v0.5.0-debug.apk](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.5.0/TShirtLab-v0.5.0-debug.apk)** — `arm64-v8a`, Android 8.0+,
 debug imzalı. Modeller **APK'nın içinde** (ilk açılışta indirme yok, tamamen çevrimdışı):
-`parsing_lip_qdq.onnx` (67 MB, gerçek insan ayrıştırma) + MobileSAM (44 MB, düz ürün fotoğrafı için).
+`parsing_lip_qdq.onnx` (67.2 MB, gerçek insan ayrıştırma) + MobileSAM (44.5 MB, düz ürün fotoğrafı için).
+APK 169,618,381 B, sha256 `0d667d0618961aa380eeb5ef64779da996b1a1148971caa942fd7ac323ca68d8`.
+Yayınlanan dosyadan `unzip -l` ile doğrulandı: `assets/models/parsing_lip_qdq.onnx` 67,247,236 B,
+`mobilesam_encoder.onnx` 28,016,965 B, `mobilesam_decoder.onnx` 16,541,200 B, `lib/arm64-v8a/libonnxruntime.so`.
 
 **v0.5.0 neyi değiştirdi:** artık giyilmiş tişörtü **yüzde/sezgi ile değil, 20 sınıflı gerçek bir
 insan ayrıştırma modeliyle** ayırıyor. Model kumaşı, teni, saçı, yüzü, kolları, pantolonu ayrı
