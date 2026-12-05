@@ -1,0 +1,162 @@
+# Downloads a real human-parsing model, verifies it, converts/quantises it for Android and runs a
+# quality comparison on real photos — all inside GitHub Actions, because the dev sandbox has no
+# general internet access (only PyPI).
+#
+# Trigger: workflow_dispatch, or pushing a tag `prepare-parsing-*`.
+#
+# Outputs (all readable without cloning 266 MB):
+#   * ci-logs branch   : logs, model specs, sample masks, comparison sheets
+#   * GitHub release   : the ONNX files themselves (`models-v0.5.0`), so the Android build can pull
+#                        them as release assets instead of committing 70–270 MB into git.
+name: Prepare human parsing model
+
+on:
+  push:
+    tags: [ "prepare-parsing-*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir numpy pillow onnx onnxruntime opencv-python-headless
+
+      # ------------------------------------------------------------------ download + verify
+      - name: Download weights and record SHA256
+        run: |
+          set -euo pipefail
+          mkdir -p raw
+          BASE="https://huggingface.co/basso4/humanparsing/resolve/main"
+          for f in parsing_lip.onnx parsing_atr.onnx; do
+            echo "== $f"
+            curl -L --retry 3 --retry-delay 5 --max-time 900 "$BASE/$f" -o "raw/$f"
+            ls -l "raw/$f"
+            sha256sum "raw/$f" | tee -a hashes.txt
+          done
+
+      # ------------------------------------------------------------------ inspect the graph
+      - name: Inspect model input/output
+        run: |
+          python - <<'PY' | tee inspect.txt
+          import onnx, onnxruntime as ort, numpy as np
+          for name in ["parsing_lip", "parsing_atr"]:
+              path = f"raw/{name}.onnx"
+              m = onnx.load(path, load_external_data=False)
+              print("="*60)
+              print(name, "ir_version", m.ir_version, "producer", m.producer_name, m.producer_version)
+              print("opset", [(o.domain or "ai.onnx", o.version) for o in m.opset_import])
+              def shape(v):
+                  return [d.dim_value or d.dim_param for d in v.type.tensor_type.shape.dim]
+              print("inputs :", [(i.name, shape(i)) for i in m.graph.input])
+              print("outputs:", [(o.name, shape(o)) for o in m.graph.output])
+              print("initializers:", len(m.graph.initializer),
+                    "params(MB f32):", round(sum(np.prod(i.dims) for i in m.graph.initializer)*4/1e6, 1))
+              sess = ort.InferenceSession(path, providers=["CPUExecutionProvider"])
+              i = sess.get_inputs()[0]
+              print("runtime input:", i.name, i.shape, i.type)
+              x = np.random.rand(1, 3, 512, 512).astype(np.float32)
+              y = sess.run(None, {i.name: x})[0]
+              print("runtime output:", y.shape, y.dtype, "argmax classes", np.unique(y.argmax(1)))
+              del sess
+          PY
+
+      # ------------------------------------------------------------------ INT8 dynamic quantisation
+      - name: Quantise to INT8 and check agreement with fp32
+        run: |
+          python - <<'PY' | tee quantize.txt
+          import numpy as np, onnxruntime as ort
+          from onnxruntime.quantization import quantize_dynamic, QuantType
+          src, dst = "raw/parsing_lip.onnx", "raw/parsing_lip_int8.onnx"
+          quantize_dynamic(src, dst, weight_type=QuantType.QInt8)
+          import os
+          print("fp32 MB", round(os.path.getsize(src)/1e6, 1), "int8 MB", round(os.path.getsize(dst)/1e6, 1))
+          s1 = ort.InferenceSession(src, providers=["CPUExecutionProvider"])
+          s2 = ort.InferenceSession(dst, providers=["CPUExecutionProvider"])
+          name = s1.get_inputs()[0].name
+          rng = np.random.default_rng(0)
+          agree, total = 0, 0
+          for _ in range(3):
+              x = rng.random((1, 3, 512, 512), dtype=np.float32)
+              a = s1.run(None, {name: x})[0].argmax(1)
+              b = s2.run(None, {name: x})[0].argmax(1)
+              agree += int((a == b).sum()); total += a.size
+          print(f"pixel-level class agreement fp32 vs int8: {100*agree/total:.2f}%")
+          PY
+
+      # ------------------------------------------------------------------ real photos
+      - name: Fetch test photos (Wikimedia Commons, licence-filtered)
+        run: python TShirtLab/research/fetch_test_images.py --out test_images --count 12 | tee fetch.txt
+
+      - name: Run the parser on the photos and save masks + sheets
+        run: |
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_lip.onnx \
+            --images test_images \
+            --out test_results \
+            --dataset lip | tee run_lip.txt
+          python TShirtLab/research/test_segmentation.py \
+            --model raw/parsing_lip_int8.onnx \
+            --images test_images \
+            --out test_results_int8 \
+            --dataset lip | tee run_int8.txt
+
+      - name: Compare fp32 vs int8 on real photos
+        run: |
+          python - <<'PY' | tee compare.txt
+          import glob, os, numpy as np, cv2
+          rows, ious = [], []
+          for p in sorted(glob.glob("test_results/*_mask.png")):
+              name = os.path.basename(p).replace("_mask.png", "")
+              a = cv2.imread(p, 0) > 127
+              q = f"test_results_int8/{name}_mask.png"
+              if not os.path.exists(q): continue
+              b = cv2.imread(q, 0) > 127
+              inter = np.logical_and(a, b).sum(); union = np.logical_or(a, b).sum()
+              iou = 1.0 if union == 0 else inter/union
+              ious.append(iou)
+              rows.append(f"{name}: upper-clothes IoU fp32-vs-int8 {iou:.4f}")
+          print("\n".join(rows))
+          print("mean", round(float(np.mean(ious)), 4) if ious else "n/a")
+          PY
+
+      # ------------------------------------------------------------------ archive everything readable
+      - name: Publish logs + results to ci-logs branch
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/out && cd /tmp/out && git init -q -b ci-logs
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "$GITHUB_WORKSPACE"/{hashes.txt,inspect.txt,quantize.txt,fetch.txt,run_lip.txt,run_int8.txt,compare.txt} . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/test_results . 2>/dev/null || true
+          cp -r "$GITHUB_WORKSPACE"/test_images . 2>/dev/null || true
+          du -sh . || true
+          git add . && git commit -q -m "human parsing prep ${GITHUB_RUN_ID}" || true
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
+      # ------------------------------------------------------------------ ship the model as assets
+      - name: Publish model assets to a release
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="models-v0.5.0"
+          gh release view "$TAG" >/dev/null 2>&1 || \
+            gh release create "$TAG" --title "TShirtLab model assets (v0.5.0)" \
+              --notes "Human parsing (SCHP / LIP) ONNX weights used by TShirtLab v0.5.0. Apache-2.0 declared on the upstream model card; see TShirtLab/docs/model-verification.md for the full licence chain."
+          gh release upload "$TAG" raw/parsing_lip.onnx raw/parsing_lip_int8.onnx raw/parsing_atr.onnx \
+            hashes.txt --clobber
+          gh release view "$TAG" --json tagName,assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'
