@@ -33,7 +33,12 @@ ATR_LABELS = [
 GROUPS = {
     "lip": {
         "upper": [5],
-        "not_tshirt": [6, 7, 10],        # dress, coat, jumpsuit
+        # Only a *dress* replaces a t-shirt. A coat/cardigan worn over a tee is normal (photo
+        # 1176417b87 is exactly that) and must not veto a perfectly good cutout; it is reported as
+        # a note instead. This distinction was added after the first 12-photo review, where the
+        # old `dress|coat|jumpsuit` rule rejected 4 of 8 good masks.
+        "not_tshirt": [6],               # dress
+        "outer": [7, 10],                # coat, jumpsuit -> note only
         "head": [13, 2, 1],              # face, hair, hat
         "arms": [14, 15, 3],             # arms, gloves
         "lower": [9, 12, 8, 16, 17, 18, 19],
@@ -41,6 +46,7 @@ GROUPS = {
     "atr": {
         "upper": [4],
         "not_tshirt": [7],               # dress
+        "outer": [],
         "head": [11, 2, 1],
         "arms": [14, 15],
         "lower": [5, 6, 12, 13, 9, 10],
@@ -177,10 +183,13 @@ def build_garment_mask(parse: ParseResult, dataset: str, min_area: float = 0.015
     warnings: list[str] = []
     garment_type = "tshirt"
 
-    not_tee = np.isin(parse.class_map, g["not_tshirt"]).sum()
-    if not_tee > max(mask.sum() * 1.2, h * w * 0.03):
-        warnings.append("garment looks like a dress/coat, not a t-shirt")
+    dress = np.isin(parse.class_map, g["not_tshirt"]).sum()
+    if dress > max(mask.sum() * 0.6, h * w * 0.03):
+        warnings.append("garment looks like a dress, not a t-shirt")
         garment_type = "not-tshirt"
+    outer = np.isin(parse.class_map, g.get("outer", [])).sum() if g.get("outer") else 0
+    if outer > max(mask.sum() * 0.5, h * w * 0.02):
+        warnings.append("a coat/jacket layer was also detected — the cutout keeps only the t-shirt")
 
     # 1. close small gaps (prints, folds), open to drop speckle
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))

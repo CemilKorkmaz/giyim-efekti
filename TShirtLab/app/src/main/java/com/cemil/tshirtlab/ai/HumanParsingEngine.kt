@@ -373,11 +373,19 @@ class HumanParsingEngine(
             if (mask[i].toInt() != 0 && (parse.classIds[i].toInt() and 0xFF) == face) faceInMask++
         }
         if (on > 0 && faceInMask > on * 0.25f) warnings += "Maskede yüz pikseli baskın — tişört yerine yüz seçilmiş"
-        val notTee = if (options.dataset == Dataset.LIP) NOT_TEE_LIP else NOT_TEE_ATR
-        var other = 0
-        parse.classIds.forEach { if ((it.toInt() and 0xFF) in notTee) other++ }
-        val type = if (other > max(on * 1.2f, mask.size * 0.03f)) "not-tshirt" else "tshirt"
-        if (type == "not-tshirt") warnings += "Giysi tişört değil (elbise/palto) görünüyor"
+        // Only a *dress* disqualifies the cutout. A coat worn over a tee is a normal photo (it was
+        // 1 of the 12 test photos) and must not veto a good mask; it is a note, not an error.
+        val dressIds = if (options.dataset == Dataset.LIP) DRESS_LIP else DRESS_ATR
+        var dress = 0
+        parse.classIds.forEach { if ((it.toInt() and 0xFF) in dressIds) dress++ }
+        val type = if (dress > max(on * 0.6f, mask.size * 0.03f)) "not-tshirt" else "tshirt"
+        if (type == "not-tshirt") warnings += "Giysi tişört değil, elbise görünüyor"
+        val outerIds = if (options.dataset == Dataset.LIP) OUTER_LIP else OUTER_ATR
+        var outer = 0
+        parse.classIds.forEach { if ((it.toInt() and 0xFF) in outerIds) outer++ }
+        if (outer > max(on * 0.5f, mask.size * 0.02f)) {
+            warnings += "Üstte ceket/yelek katmanı da bulundu — cutout yalnızca tişörtü tutuyor"
+        }
         return Quality(warnings, type, area, meanConf, names, passes)
     }
 
@@ -391,8 +399,10 @@ class HumanParsingEngine(
         const val UPPER_ATR = 4
         private const val FACE_LIP = 13
         private const val FACE_ATR = 11
-        private val NOT_TEE_LIP = intArrayOf(6, 7, 10)
-        private val NOT_TEE_ATR = intArrayOf(7)
+        private val DRESS_LIP = intArrayOf(6)
+        private val DRESS_ATR = intArrayOf(7)
+        private val OUTER_LIP = intArrayOf(7, 10)   // coat, jumpsuit
+        private val OUTER_ATR = intArrayOf()
 
         private val LIP = arrayOf(
             "background", "hat", "hair", "glove", "sunglasses", "upper-clothes", "dress", "coat",
