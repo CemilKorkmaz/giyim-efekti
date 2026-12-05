@@ -7,6 +7,7 @@ folder that is lying about something.
 |---|---|---|---|
 | `worn-facebook-tee/` | real worn photo, CC-BY-SA | human parser (device) | ✅ verified on the emulator: cutout contains only fabric, 0 face/hair/pants pixels in the mask |
 | `tee-flat-white/` | flat product photo | MobileSAM + refiner | ⚠️ v0.4.0 leftovers — produced by the old per-tap SAM path before the parser existed; kept as a record |
+| `12-photo-review.md` | 12 licence-filtered photos, desktop reference | human parser | ✅ inspected by eye: 6/12 clean, 5 documented failures, 1 ambiguous — see the file |
 | `worn-<n>/` (20-photo matrix) | Openverse/Commons, licence-filtered | human parser (desktop reference) | ⏳ **not done yet.** The pipeline exists (`research/test_segmentation.py` writes exactly this layout) but the 20-photo matrix the brief asks for has not been produced, and no hand-verified reference masks exist, so **no IoU/Dice number is claimed anywhere.** |
 
 ## What "verified" means here
