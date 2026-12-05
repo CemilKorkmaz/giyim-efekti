@@ -163,6 +163,7 @@ object MannequinRenderer {
     }
 
     /** Two tapered legs with knees, ankles and feet; the top is covered by the garment. */
+    /** Two tapered legs with knees, ankles and feet as ONE filled shape per leg. */
     private fun drawLegs(
         canvas: Canvas,
         mannequin: Mannequin,
@@ -177,104 +178,67 @@ object MannequinRenderer {
         val thighHalf = hipHalf * 0.34f
         val ankleHalf = hipHalf * 0.15f
         val kneeY = hipY + h * 0.20f
-        val ankleY = h * 0.955f
-        val footY = h * 0.985f
+        val ankleY = h * 0.950f
+        val footY = h * 0.982f
         for (sign in listOf(-1f, 1f)) {
-            // legs stay clearly apart: half a thigh of clearance between them
             val hipX = cx + sign * hipHalf * 0.72f
             val kneeX = cx + sign * hipHalf * 0.70f
-            val ankleX = cx + sign * hipHalf * 0.62f
+            val ankleX = cx + sign * hipHalf * 0.64f
+            val footTip = ankleX + sign * ankleHalf * 1.9f
             val leg = Path().apply {
-                moveTo(hipX - thighHalf, hipY)
+                moveTo(hipX + sign * thighHalf, hipY)
                 cubicTo(
-                    hipX - thighHalf * 1.05f, hipY + (kneeY - hipY) * 0.55f,
-                    kneeX - thighHalf * 0.78f, kneeY - h * 0.02f,
-                    kneeX - ankleHalf * 1.12f, kneeY,
+                    hipX + sign * thighHalf * 1.06f, hipY + (kneeY - hipY) * 0.55f,
+                    kneeX + sign * thighHalf * 0.70f, kneeY - h * 0.02f,
+                    kneeX + sign * ankleHalf * 1.25f, kneeY,
                 )
                 cubicTo(
-                    kneeX - ankleHalf * 1.15f, kneeY + (ankleY - kneeY) * 0.55f,
-                    ankleX - ankleHalf * 1.02f, ankleY - h * 0.02f,
-                    ankleX - ankleHalf, ankleY,
+                    kneeX + sign * ankleHalf * 1.30f, kneeY + (ankleY - kneeY) * 0.55f,
+                    ankleX + sign * ankleHalf * 1.15f, ankleY - h * 0.02f,
+                    ankleX + sign * ankleHalf, ankleY,
                 )
-                lineTo(ankleX + ankleHalf, ankleY)
+                // the foot belongs to the leg: no detached oval at the ankle
+                cubicTo(footTip, ankleY + h * 0.004f, footTip, footY, ankleX, footY)
+                lineTo(ankleX - sign * ankleHalf * 0.9f, footY)
                 cubicTo(
-                    ankleX + ankleHalf * 1.02f, ankleY - h * 0.02f,
-                    kneeX + ankleHalf * 1.15f, kneeY + (ankleY - kneeY) * 0.55f,
-                    kneeX + ankleHalf * 1.12f, kneeY,
+                    ankleX - sign * ankleHalf * 1.1f, footY - h * 0.006f,
+                    ankleX - sign * ankleHalf * 1.05f, ankleY,
+                    ankleX - sign * ankleHalf, ankleY,
                 )
                 cubicTo(
-                    kneeX + thighHalf * 0.78f, kneeY - h * 0.02f,
-                    hipX + thighHalf * 1.05f, hipY + (kneeY - hipY) * 0.55f,
-                    hipX + thighHalf, hipY,
+                    kneeX - sign * ankleHalf * 1.15f, ankleY - h * 0.02f,
+                    kneeX - sign * ankleHalf * 1.30f, kneeY + (ankleY - kneeY) * 0.55f,
+                    kneeX - sign * ankleHalf * 1.25f, kneeY,
+                )
+                cubicTo(
+                    kneeX - sign * thighHalf * 0.62f, kneeY - h * 0.02f,
+                    hipX - sign * thighHalf * 1.02f, hipY + (kneeY - hipY) * 0.55f,
+                    hipX - sign * thighHalf, hipY,
                 )
                 close()
             }
             canvas.drawPath(leg, skin)
-            // inner shading gives the thigh volume without a hard outline everywhere
+            // one soft crescent on the inside of the leg, not a full-length band
             val inner = Path().apply {
                 moveTo(hipX - sign * thighHalf * 0.98f, hipY)
                 cubicTo(
-                    hipX - sign * thighHalf * 0.55f, hipY + (kneeY - hipY) * 0.6f,
-                    kneeX - sign * ankleHalf * 0.9f, kneeY,
-                    kneeX - sign * ankleHalf * 1.0f, kneeY,
+                    hipX - sign * thighHalf * 0.50f, hipY + (kneeY - hipY) * 0.6f,
+                    kneeX - sign * ankleHalf * 0.85f, kneeY,
+                    kneeX - sign * ankleHalf * 1.05f, kneeY,
                 )
-                lineTo(kneeX - sign * ankleHalf * 1.05f, kneeY)
+                lineTo(kneeX - sign * ankleHalf * 1.15f, kneeY)
                 cubicTo(
-                    kneeX - sign * ankleHalf * 0.6f, kneeY + (ankleY - kneeY) * 0.6f,
-                    ankleX - sign * ankleHalf * 0.4f, ankleY,
-                    ankleX - sign * ankleHalf * 0.9f, ankleY,
+                    kneeX - sign * ankleHalf * 0.75f, kneeY + (ankleY - kneeY) * 0.6f,
+                    ankleX - sign * ankleHalf * 0.55f, ankleY,
+                    ankleX - sign * ankleHalf * 0.95f, ankleY,
                 )
                 close()
             }
             canvas.drawPath(inner, shade)
             canvas.drawPath(leg, line)
-            // foot: a small filled shape pointing outwards
-            canvas.drawOval(
-                android.graphics.RectF(
-                    ankleX - ankleHalf * 1.05f,
-                    ankleY - h * 0.006f,
-                    ankleX + sign * ankleHalf * 0.2f + ankleHalf * 1.05f,
-                    footY,
-                ),
-                skin,
-            )
-            canvas.drawOval(
-                android.graphics.RectF(
-                    ankleX - ankleHalf * 1.05f,
-                    ankleY - h * 0.006f,
-                    ankleX + sign * ankleHalf * 0.2f + ankleHalf * 1.05f,
-                    footY,
-                ),
-                line,
-            )
         }
     }
 
-    /**
-     * The arm's joint positions, shared by the upper arm and the forearm layers so they always meet.
-     *
-     * The elbow sits *below* the sleeve end and displaced slightly outwards; the wrist continues almost
-     * vertically. Using the forearm start as the elbow (as v0.3.0 did) drew a wedge that overlapped the
-     * sleeve and looked like a wing.
-     */
-    internal data class ArmJoints(
-        val shoulder: FloatPoint,
-        val elbow: FloatPoint,
-        val wrist: FloatPoint,
-        val sign: Float,
-    )
-
-    internal fun armJoints(mannequin: Mannequin, left: Boolean): ArmJoints {
-        val w = mannequin.canvasWidth.toFloat()
-        val h = mannequin.canvasHeight.toFloat()
-        val a = mannequin.anchors
-        val sign = if (left) -1f else 1f
-        val shoulder = if (left) a.leftShoulder else a.rightShoulder
-        val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
-        val elbow = FloatPoint(sleeve.x + sign * w * 0.008f, sleeve.y + h * 0.105f)
-        val wrist = FloatPoint(elbow.x + sign * w * 0.012f, elbow.y + h * 0.150f)
-        return ArmJoints(shoulder, elbow, wrist, sign)
-    }
 
     private fun drawUpperArm(canvas: Canvas, mannequin: Mannequin, fill: Paint, line: Paint, left: Boolean) {
         val w = mannequin.canvasWidth.toFloat()
@@ -342,7 +306,10 @@ object MannequinRenderer {
             close()
         }
         canvas.drawPath(forearm, skin)
-        canvas.drawPath(forearm, line)
+        // Only the long edges are stroked; a full outline drew a horizontal line across the elbow that
+        // looked like the arm was severed where the sleeve ends.
+        canvas.drawLine(j.elbow.x - sign * elbowHalf, j.elbow.y, j.wrist.x - sign * wristHalf, j.wrist.y, line)
+        canvas.drawLine(j.elbow.x + sign * elbowHalf, j.elbow.y, j.wrist.x + sign * wristHalf, j.wrist.y, line)
         // inner shading gives the forearm a rounded look without a hard centre line
         canvas.drawPath(
             Path().apply {
@@ -370,7 +337,20 @@ object MannequinRenderer {
             close()
         }
         canvas.drawPath(hand, skin)
-        canvas.drawPath(hand, line)
+        val handPath = Path().apply {
+            moveTo(j.wrist.x - sign * wristHalf, j.wrist.y)
+            cubicTo(
+                j.wrist.x - sign * wristHalf * 1.5f, j.wrist.y + h * 0.016f,
+                j.wrist.x - sign * wristHalf * 1.4f, j.wrist.y + h * 0.040f,
+                j.wrist.x + sign * wristHalf * 0.9f, j.wrist.y + h * 0.040f,
+            )
+            cubicTo(
+                j.wrist.x + sign * wristHalf * 1.6f, j.wrist.y + h * 0.020f,
+                j.wrist.x + sign * wristHalf * 1.2f, j.wrist.y + h * 0.001f,
+                j.wrist.x + sign * wristHalf, j.wrist.y,
+            )
+        }
+        canvas.drawPath(handPath, line)
     }
 
     private fun fill(color: String) = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = Color.parseColor(color) }
