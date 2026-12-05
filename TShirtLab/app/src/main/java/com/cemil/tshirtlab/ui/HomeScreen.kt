@@ -107,7 +107,7 @@ fun HomeScreen(
                 Text("Model durumu", style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                if (modelAvailable) "MobileSAM ONNX dosyaları cihazda hazır."
+                if (modelAvailable) "İnsan ayrıştırma modeli cihazda hazır (giyilmiş tişört otomatik ayrılır)."
                 else "Model dosyaları bulunamadı. README → “Model dosyaları” adımlarını izleyin.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (modelAvailable) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,

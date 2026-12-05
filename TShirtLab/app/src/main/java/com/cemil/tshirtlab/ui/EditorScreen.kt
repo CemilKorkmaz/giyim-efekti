@@ -15,9 +15,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.Checkroom
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.AssistChip
@@ -152,9 +155,13 @@ fun EditorScreen(
                     showPoints = state.points.map { Offset(it.x, it.y) to it.positive },
                     onTap = { x, y -> viewModel.onTap(x, y) },
                 )
-                if (state.points.isEmpty()) {
+                if (state.points.isEmpty() && !state.loading) {
                     Text(
-                        "Tişörtün ortasına dokunun",
+                        if (state.sourceMode == ExtractionMode.WORN) {
+                            "\"Tişörtü otomatik ayır\" düğmesine basın"
+                        } else {
+                            "Tişörtün ortasına dokunun"
+                        },
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
                             .padding(bottom = 24.dp)
@@ -175,6 +182,42 @@ fun EditorScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             ProgressCard(state.progress)
+
+            // v0.5.0 flow, step 1: how was this garment photographed?
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ToolChip(
+                    label = "Giymiş (üzerinde)",
+                    selected = state.sourceMode == ExtractionMode.WORN,
+                    icon = { Icon(Icons.Default.Person, null, Modifier.size(16.dp)) },
+                    onClick = { viewModel.setSourceMode(ExtractionMode.WORN) },
+                )
+                ToolChip(
+                    label = "Tek başına / düz",
+                    selected = state.sourceMode == ExtractionMode.STANDALONE,
+                    icon = { Icon(Icons.Default.Checkroom, null, Modifier.size(16.dp)) },
+                    onClick = { viewModel.setSourceMode(ExtractionMode.STANDALONE) },
+                )
+            }
+
+            if (state.sourceMode == ExtractionMode.WORN) {
+                androidx.compose.material3.Button(
+                    onClick = viewModel::extractWornGarment,
+                    enabled = !state.loading && state.bitmap != null,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Default.AutoAwesome, null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(8.dp))
+                    Text(if (state.hasMask) "Tişörtü yeniden ayır" else "Tişörtü otomatik ayır")
+                }
+                if (state.parsePasses > 1) {
+                    Text(
+                        "Ayrıştırma iki geçişte yapıldı (kişi kırpılarak), model güveni " +
+                            "artırıldı. Giysi türü: ${state.garmentType}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
 
             if (!state.hasMask) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

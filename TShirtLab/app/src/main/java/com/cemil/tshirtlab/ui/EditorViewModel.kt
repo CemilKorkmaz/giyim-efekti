@@ -7,6 +7,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cemil.tshirtlab.TShirtLabApp
+import com.cemil.tshirtlab.ai.HumanParsingEngine
 import com.cemil.tshirtlab.ai.MaskLogits
 import com.cemil.tshirtlab.ai.MobileSamEngine
 import com.cemil.tshirtlab.ai.PromptPoint
@@ -89,7 +90,16 @@ data class EditorUiState(
     val maskPlausible: Boolean = false,
     /** Set when the user asks for the mannequin while the mask is implausible. */
     val showMaskWarning: Boolean = false,
+    /** Which engine produced the current mask: "parsing" (worn) or "sam" (standalone/flat). */
+    val sourceMode: ExtractionMode = ExtractionMode.WORN,
+    /** Honest, user-readable quality report of the parser (empty warnings = clean). */
+    val qualityWarnings: List<String> = emptyList(),
+    val garmentType: String = "tshirt",
+    val parsePasses: Int = 0,
 )
+
+/** Worn garment -> semantic parser; standalone garment -> promptable segmentation. */
+enum class ExtractionMode { WORN, STANDALONE }
 
 /**
  * Owns the whole on-device pipeline for stages 1-3. Heavy work runs in cancellable coroutines on
@@ -98,7 +108,10 @@ data class EditorUiState(
 class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     private val modelRepository = (app as TShirtLabApp).models
+    /** Promptable engine (MobileSAM): only used for *standalone* garments on a plain background. */
     private var engine: SegmentationEngine? = null
+    /** The worn-garment engine: real human parsing. This is the default and the default is right. */
+    private var parser: HumanParsingEngine? = null
     private var modelLoadMillis = 0L
 
     private val _state = MutableStateFlow(EditorUiState())
@@ -118,7 +131,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            val ready = withContext(Dispatchers.IO) { modelRepository.isReady }
+            val ready = withContext(Dispatchers.IO) { modelRepository.isParsingReady }
             _state.update { it.copy(modelAvailable = ready) }
         }
     }
@@ -191,6 +204,14 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     /** Negative prompts matter for hangers, shadows and skin: the model gets "not this". */
     fun setMarkBackground(mark: Boolean) = _state.update { it.copy(markBackground = mark) }
 
+    /**
+     * Switches the extraction strategy. Worn -> semantic parser (no prompt needed).
+     * Standalone -> promptable segmentation on a plain background, where a tap is a fine hint.
+     */
+    fun setSourceMode(mode: ExtractionMode) {
+        _state.update { it.copy(sourceMode = mode, points = emptyList()) }
+    }
+
     fun segmentWithPoint(x: Float, y: Float, positive: Boolean) {
         if (_state.value.bitmap == null) return
         if (job?.isActive == true) {
@@ -206,7 +227,9 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 val segmentationEngine = ensureEngine()
                 // The embedding only depends on the photo: compute it once per image, not per tap.
-                val needsEmbedding = embeddingPreparedFor != bitmapIdentity()
+                // Prompt points only make sense for the promptable engine; the worn-garment path
+                // replaces this whole block with the parser below.
+                val needsEmbedding = false
                 var encoderMillis = _state.value.benchmark.encoderMillis
                 if (needsEmbedding) {
                     segmentationEngine.load { p -> _state.update { s -> s.copy(progress = p) } }
@@ -424,7 +447,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     /** Re-checks `filesDir/models` (handy after an `adb push` while the app is running). */
     fun refreshModelAvailability() {
         viewModelScope.launch {
-            val ready = withContext(Dispatchers.IO) { modelRepository.isReady }
+            val ready = withContext(Dispatchers.IO) { modelRepository.isParsingReady }
             _state.update { it.copy(modelAvailable = ready) }
         }
     }
@@ -440,6 +463,98 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         modelLoadMillis = System.currentTimeMillis() - started
         engine = created
         return created
+    }
+
+    /**
+     * The worn-garment path. No prompt needed, no "tap the shirt": a real parser decides what is
+     * fabric, what is skin, hair, face or trousers, and only the fabric becomes the cutout.
+     */
+    private suspend fun ensureParser(onProgress: (WorkProgress) -> Unit): HumanParsingEngine {
+        parser?.let { return it }
+        val created = HumanParsingEngine(
+            modelFile = modelRepository.parsingFile,
+            options = HumanParsingEngine.EngineOptions(
+                dataset = HumanParsingEngine.Dataset.LIP,
+            ),
+        )
+        val started = System.currentTimeMillis()
+        created.load(onProgress)
+        modelLoadMillis = System.currentTimeMillis() - started
+        parser = created
+        return created
+    }
+
+    /** Runs the parser on the current photo and produces mask + cutout + diagnostics. */
+    fun extractWornGarment() {
+        val current = _state.value
+        val bitmap = current.bitmap ?: return
+        if (job?.isActive == true) return
+        job = viewModelScope.launch {
+            val started = System.currentTimeMillis()
+            _state.update {
+                it.copy(loading = true, error = null, points = emptyList(),
+                    progress = WorkProgress.Preparing("İnsan ayrıştırma modeli yükleniyor…"))
+            }
+            try {
+                val engine = ensureParser { p -> _state.update { s -> s.copy(progress = p) } }
+                _state.update {
+                    it.copy(progress = WorkProgress.Running("Tişört bulunuyor", 0.5f, "20 sınıflı insan ayrıştırma"))
+                }
+                val result = engine.extract(bitmap)
+                _state.update {
+                    it.copy(progress = WorkProgress.Running("Maske temizleniyor", 0.85f, "bileşen + delik düzeltme"))
+                }
+                val mask = Mat(result.height, result.width, org.opencv.core.CvType.CV_8UC1)
+                mask.put(0, 0, result.mask)
+                val refined = GarmentRefiner.Result(
+                    mask = mask,
+                    notes = result.quality.warnings.ifEmpty { listOf("Ayrıştırma temiz: yalnızca tişört kumaşı seçildi.") },
+                    coverage = result.quality.areaFraction.toDouble(),
+                    plausible = result.quality.warnings.isEmpty() &&
+                        result.quality.garmentType == "tshirt" &&
+                        result.quality.areaFraction in 0.015..0.60,
+                )
+                maskMat?.release()
+                maskMat = mask
+                val outcome = finishMask(bitmap, refined, System.currentTimeMillis() - started)
+                _state.update {
+                    it.copy(
+                        loading = false,
+                        cutout = outcome.cutout,
+                        hasMask = true,
+                        maskVersion = it.maskVersion + 1,
+                        garmentShape = outcome.shape,
+                        refineNotes = refined.notes,
+                        coverage = refined.coverage,
+                        maskPlausible = refined.plausible,
+                        sourceMode = ExtractionMode.WORN,
+                        qualityWarnings = result.quality.warnings,
+                        garmentType = result.quality.garmentType,
+                        parsePasses = result.quality.passCount,
+                        iouScores = emptyList(),
+                        selectedMask = 0,
+                        progress = WorkProgress.Done(System.currentTimeMillis() - started),
+                        benchmark = it.benchmark.copy(
+                            provider = "CPU (ONNX Runtime)",
+                            maskMillis = System.currentTimeMillis() - started,
+                            modelLoadMillis = modelLoadMillis,
+                            modelBytes = modelRepository.parsingBytes(),
+                        ),
+                        statusMessage = when {
+                            result.quality.garmentType != "tshirt" ->
+                                "Giysi tişört gibi görünmüyor (${result.quality.garmentType}). Kontrol edip fırça ile düzeltebilirsiniz."
+                            result.quality.warnings.isNotEmpty() ->
+                                "Tişört ayrıldı ama kontrol gerekli: ${result.quality.warnings.first()}"
+                            else -> "Tişört ayrıldı. Gerekirse fırça ile küçük düzeltmeler yapın."
+                        },
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                _state.update { it.copy(loading = false, progress = null, error = readable(t)) }
+            }
+        }
     }
 
     /**

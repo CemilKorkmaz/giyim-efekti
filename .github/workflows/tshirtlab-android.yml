@@ -36,6 +36,19 @@ jobs:
           echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
           yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
+      # The parser weights (67 MB INT8) are a release asset, not committed to Git. Pull them in
+      # before Gradle runs; a missing file must fail the build, not ship a crippled APK.
+      - name: Fetch human parsing model
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p TShirtLab/app/src/main/assets/models
+          curl -sSL --retry 3 --max-time 900 \
+            -o TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx \
+            https://github.com/${{ github.repository }}/releases/download/models-v0.5.0/parsing_lip_int8.onnx
+          ls -l TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx
+          sha256sum TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx
+
       - name: Gradle cache
         uses: gradle/actions/setup-gradle@v4
 

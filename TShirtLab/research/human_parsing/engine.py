@@ -62,6 +62,7 @@ class ParseResult:
     labels: list[str]
     output_index: int
     output_shapes: list[tuple] = field(default_factory=list)
+    crop: tuple[int, int, int, int] | None = None   # (x0, y0, x1, y1) of the second pass, if any
 
 
 @dataclass
@@ -98,8 +99,48 @@ class HumanParser:
         x = x / 127.5 - 1.0                      # == (x/255 - 0.5) / 0.5
         return np.ascontiguousarray(x.transpose(2, 0, 1)[None, ...])
 
-    # ------------------------------------------------------------------ inference
     def run(self, bgr: np.ndarray) -> ParseResult:
+        return self._run_once(bgr, full=True)
+
+    def run_cropped(self, bgr: np.ndarray, pad: float = 0.08) -> ParseResult:
+        """Two-pass inference: find the person, then re-parse a padded crop.
+
+        The parser sees a 473x473 squash of the whole photo, so a person occupying 20 % of the
+        frame is parsed at ~90 px tall and loses fingers, hems and sleeve edges. Real SCHP
+        deployments run a person detector first; we reuse the first pass as that detector, crop
+        to the human silhouette, and parse the crop at full model resolution before mapping the
+        result back. No detector weights needed, and it stays one model on the phone.
+        """
+        first = self._run_once(bgr, full=True)
+        body = first.class_map != 0
+        if body.mean() < 0.005:
+            return first
+        ys, xs = np.where(body)
+        h, w = bgr.shape[:2]
+        y0, y1 = ys.min(), ys.max()
+        x0, x1 = xs.min(), xs.max()
+        py = int((y1 - y0) * pad) + 4
+        px = int((x1 - x0) * pad) + 4
+        y0, y1 = max(0, y0 - py), min(h, y1 + py + 1)
+        x0, x1 = max(0, x0 - px), min(w, x1 + px + 1)
+        # nothing to gain if the crop is basically the whole frame
+        if (y1 - y0) * (x1 - x0) > 0.92 * h * w:
+            return first
+        second = self._run_once(bgr[y0:y1, x0:x1], full=False)
+        full = ParseResult(
+            class_map=np.zeros((h, w), np.uint8),
+            probs=np.zeros((h, w), np.float32),
+            labels=second.labels,
+            output_index=second.output_index,
+            output_shapes=second.output_shapes,
+        )
+        full.class_map[y0:y1, x0:x1] = second.class_map
+        full.probs[y0:y1, x0:x1] = second.probs
+        full.crop = (x0, y0, x1, y1)
+        return full
+
+    # ------------------------------------------------------------------ inference
+    def _run_once(self, bgr: np.ndarray, full: bool = True) -> ParseResult:
         outs = self.sess.run(None, {self.input_name: self.preprocess(bgr)})
         shapes = [tuple(o.shape) for o in outs]
         # parsing logits are 4-D with C == number of classes; the edge head has C == 2
@@ -113,13 +154,13 @@ class HumanParser:
         h, w = bgr.shape[:2]
         # bilinear upsample of every class map to the photo resolution, *then* argmax
         up = cv2.resize(logits.transpose(1, 2, 0), (w, h), interpolation=cv2.INTER_LINEAR)
-        probs = _softmax(up)
+        probs = _softmax_map(up)
         class_map = probs.argmax(2).astype(np.uint8)
         conf = probs.max(2)
         return ParseResult(class_map, conf, self.labels, idx, shapes)
 
 
-def _softmax(x: np.ndarray) -> np.ndarray:
+def _softmax_map(x: np.ndarray) -> np.ndarray:
     x = x - x.max(axis=2, keepdims=True)
     e = np.exp(x)
     return e / e.sum(axis=2, keepdims=True)
@@ -145,30 +186,38 @@ def build_garment_mask(parse: ParseResult, dataset: str, min_area: float = 0.015
     mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k)))
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (max(3, k // 2),) * 2))
 
-    # 2. keep the component that belongs to the person: prefer the one nearest the head/torso axis
-    n, lab, stats, cents = cv2.connectedComponentsWithStats(mask, 8)
+    # 2. keep the components that really are the shirt
+    #
+    # Two failure modes were seen on real photos: (a) a second blob of `upper-clothes` in the
+    # background (a sofa, a poster, another person) sitting next to the shirt, (b) a sleeve that the
+    # parser split off with low confidence. So each component is scored by *confidence x area* and
+    # has to overlap the body silhouette, instead of "keep whatever is big".
+    n, lab, stats, _ = cv2.connectedComponentsWithStats(mask, 8)
     if n > 1:
-        head = np.isin(parse.class_map, g["head"])
-        if head.any():
-            hy = np.argwhere(head)[:, 0].mean()
-            tx = np.argwhere(head)[:, 1].mean()
-        else:
-            hy, tx = h * 0.35, w * 0.5
-        best, best_score = -1, -1e18
+        body = (parse.class_map != 0).astype(np.uint8)
+        body = cv2.morphologyEx(body, cv2.MORPH_CLOSE,
+                                cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k * 3, k * 3)))
+        comps = []
         for i in range(1, n):
-            area = stats[i, cv2.CC_STAT_AREA]
-            if area < mask.size * 0.002:
+            area = int(stats[i, cv2.CC_STAT_AREA])
+            if area < mask.size * 0.0015:
                 continue
-            cx, cy = cents[i]
-            # garments sit right under the head and around the body centre line
-            score = area - 3.0 * abs(cx - tx) * h * 0.01 - 1.5 * max(0, hy - cy) * h * 0.01
-            if score > best_score:
-                best, best_score = i, score
-        keep = np.zeros_like(mask, bool)
-        for i in range(1, n):
-            if stats[i, cv2.CC_STAT_AREA] >= stats[best, cv2.CC_STAT_AREA] * 0.25:
+            sel = lab == i
+            conf = float(parse.probs[sel].mean())
+            on_body = float(body[sel].mean()) if body[sel].size else 0.0
+            comps.append((i, area, conf, on_body))
+        if comps:
+            biggest = max(c[1] for c in comps)
+            keep = np.zeros_like(mask, bool)
+            for i, area, conf, on_body in comps:
+                if on_body < 0.60:
+                    continue          # not on the person -> background look-alike
+                if conf < 0.75 and area < biggest * 0.5:
+                    continue          # uncertain and small -> sleeve crumbs / noise
                 keep |= lab == i
-        mask = keep.astype(np.uint8)
+            if not keep.any():        # never return an empty mask because of thresholds
+                keep = lab == max(comps, key=lambda c: c[1])[0]
+            mask = keep.astype(np.uint8)
 
     # 3. fill enclosed holes (fold shadows / print details read as background)
     inv = (1 - mask).astype(np.uint8)

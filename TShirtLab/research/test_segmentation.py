@@ -44,6 +44,8 @@ def main() -> int:
     ap.add_argument("--dataset", default="lip", choices=["lip", "atr"])
     ap.add_argument("--max-side", type=int, default=1000)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--two-pass", action="store_true",
+                    help="crop to the person and re-parse at full resolution")
     args = ap.parse_args()
 
     os.makedirs(args.out, exist_ok=True)
@@ -66,7 +68,7 @@ def main() -> int:
         os.makedirs(d, exist_ok=True)
 
         t0 = time.perf_counter()
-        parse = parser.run(bgr)
+        parse = parser.run_cropped(bgr) if args.two_pass else parser.run(bgr)
         gm = build_garment_mask(parse, args.dataset)
         ms = (time.perf_counter() - t0) * 1000
 
