@@ -101,6 +101,11 @@ jobs:
             echo "::error::APK could not be installed"
             exit 1
           fi
+          # A real worn-garment photo for the parser self test (CC-BY-SA, see test_images/LICENSES.md)
+          adb shell mkdir -p /sdcard/Android/data/com.cemil.tshirtlab/files || true
+          adb push TShirtLab/app/src/main/assets/sample/worn_sample.jpg \
+              /sdcard/Android/data/com.cemil.tshirtlab/files/worn_sample.jpg >> install.log 2>&1 || \
+            echo "::warning::worn_sample.jpg could not be pushed"
           adb logcat -c
           adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity >> install.log 2>&1
           for i in $(seq 1 120); do

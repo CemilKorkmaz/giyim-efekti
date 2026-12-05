@@ -2,6 +2,7 @@ package com.cemil.tshirtlab
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import com.cemil.tshirtlab.ai.HumanParsingEngine
 import android.os.Bundle
 import android.util.Log
 import androidx.activity.ComponentActivity
@@ -80,6 +81,101 @@ class SelfTestActivity : ComponentActivity() {
     }
 
     private suspend fun runPipeline(photoPath: String?) {
+        // The parser runs first: it is the only path a worn-garment photo uses in v0.5.0, and it must
+        // still report even if the SAM half fails.
+        runCatching { parseSelfTest() }
+            .onFailure { append("AYRIŞTIRMA HATASI: ${it.message}\n") }
+        samSelfTest(photoPath)
+    }
+
+    /**
+     * v0.5.0 worn-garment path: the human parser, measured on the device.
+     *
+     * This is the number that matters. It logs engine load time, both passes, per-pixel class
+     * statistics (how much of the frame the model called shirt / skin / hair / trousers) and the
+     * quality verdict. Nothing here uses MobileSAM.
+     */
+    private suspend fun parseSelfTest() {
+        val models = (application as TShirtLabApp).models
+        val file = runCatching { models.parsingFile }.getOrNull()
+        if (file == null) {
+            append("AYRIŞTIRMA: model dosyası yok — parsing_lip_int8.onnx bulunamadı\n")
+            return
+        }
+        append("ayrıştırma modeli: ${file.name} ${file.length() / 1_000_000} MB\n")
+        val photo = loadPhotoForParsing()
+        append("ayrıştırma fotoğrafı: ${photo.width}×${photo.height}\n")
+
+        val engine = HumanParsingEngine(file)
+        var t = System.currentTimeMillis()
+        engine.load()
+        append("ayrıştırma model yükleme: ${System.currentTimeMillis() - t} ms\n")
+
+        t = System.currentTimeMillis()
+        val result = engine.extract(photo)
+        val millis = System.currentTimeMillis() - t
+        val total = (result.width * result.height).toFloat()
+        var shirt = 0
+        var skin = 0
+        var hair = 0
+        var pants = 0
+        for (i in result.parse.classIds.indices) {
+            when (result.parse.classIds[i].toInt() and 0xFF) {
+                5 -> shirt++
+                13 -> skin++
+                2 -> hair++
+                9 -> pants++
+            }
+        }
+        val maskPixels = result.mask.count { it.toInt() != 0 }
+        append("ayrıştırma: %d ms, geçiş=%d\n".format(millis, result.quality.passCount))
+        append("sınıf oranları: tişört=%.3f yüz=%.3f saç=%.3f pantolon=%.3f\n".format(
+            shirt / total, skin / total, hair / total, pants / total))
+        append("maske: %.3f kapsama, güven=%.2f, tür=%s\n".format(
+            result.quality.areaFraction, result.quality.meanConfidence, result.quality.garmentType))
+        append("maske pikselleri: $maskPixels / ${result.width * result.height}\n")
+        append("uyarılar: ${result.quality.warnings.ifEmpty { listOf("yok") }.joinToString(" | ")}\n")
+        append("bulunan sınıflar: ${result.quality.classesPresent.joinToString(",")}\n")
+        // Sanity checks that encode the device complaints: no skin/hair/pants inside the mask.
+        var skinInMask = 0
+        var hairInMask = 0
+        var pantsInMask = 0
+        for (i in result.mask.indices) {
+            if (result.mask[i].toInt() != 0) {
+                when (result.parse.classIds[i].toInt() and 0xFF) {
+                    13 -> skinInMask++
+                    2 -> hairInMask++
+                    9 -> pantsInMask++
+                }
+            }
+        }
+        append("maske içi yabancı: yüz=$skinInMask saç=$hairInMask pantolon=$pantsInMask\n")
+        append(
+            if (skinInMask == 0 && pantsInMask == 0 && hairInMask == 0)
+                "KONTROL: maskede yüz/saç/pantolon YOK\n"
+            else "KONTROL: maskede yabancı sınıf VAR\n"
+        )
+        engine.close()
+    }
+
+    /**
+     * A *real* photo of a person is required: a synthesised rectangle proves nothing about a parser.
+     * The emulator run pushes `worn_sample.jpg` into the app's files dir; if it is missing the parse
+     * test is skipped with an explicit message instead of inventing a fake input.
+     */
+    private fun loadPhotoForParsing(): Bitmap {
+        val external = java.io.File(getExternalFilesDir(null), "worn_sample.jpg")
+        if (external.isFile) {
+            return BitmapFactory.decodeFile(external.absolutePath)
+                ?: error("worn_sample.jpg okunamadı")
+        }
+        runCatching {
+            assets.open("sample/worn_sample.jpg").use { return BitmapFactory.decodeStream(it) }
+        }
+        error("giyilmiş tişört fotoğrafı yok (worn_sample.jpg)")
+    }
+
+    private suspend fun samSelfTest(photoPath: String?) {
         val models = (application as TShirtLabApp).models
         append("model dosyaları: ${models.installedBytes() / 1_000_000} MB\n")
         val encoder = models.encoderFile
