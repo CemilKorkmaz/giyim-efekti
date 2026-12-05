@@ -506,13 +506,22 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 }
                 val mask = Mat(result.height, result.width, org.opencv.core.CvType.CV_8UC1)
                 mask.put(0, 0, result.mask)
+                // The parser does its own refinement, so nothing is reported as "skin removed" or
+                // "hip cut": those were the v0.4.0 heuristic steps. The plausibility decision is
+                // taken from the parser's own warnings instead of the coverage range the old
+                // refiner used (coverage % was never proof of a good mask).
+                val clean = result.quality.warnings.isEmpty() &&
+                    result.quality.garmentType == "tshirt" &&
+                    result.quality.areaFraction in 0.015..0.60
                 val refined = GarmentRefiner.Result(
                     mask = mask,
-                    notes = result.quality.warnings.ifEmpty { listOf("Ayrıştırma temiz: yalnızca tişört kumaşı seçildi.") },
                     coverage = result.quality.areaFraction.toDouble(),
-                    plausible = result.quality.warnings.isEmpty() &&
-                        result.quality.garmentType == "tshirt" &&
-                        result.quality.areaFraction in 0.015..0.60,
+                    skinRemoved = false,
+                    hipCut = false,
+                    hipCutPixels = 0,
+                    notes = result.quality.warnings.ifEmpty {
+                        listOf("Ayrıştırma temiz: yalnızca tişört kumaşı seçildi.")
+                    },
                 )
                 maskMat?.release()
                 maskMat = mask
@@ -526,7 +535,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         garmentShape = outcome.shape,
                         refineNotes = refined.notes,
                         coverage = refined.coverage,
-                        maskPlausible = refined.plausible,
+                        maskPlausible = clean,
                         sourceMode = ExtractionMode.WORN,
                         qualityWarnings = result.quality.warnings,
                         garmentType = result.quality.garmentType,
