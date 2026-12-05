@@ -90,8 +90,12 @@ class ModelRepository(private val context: Context) {
         val ENCODER = ModelSpec("mobilesam_encoder.onnx", "MobileSAM encoder", 28_016_965L)
         val DECODER = ModelSpec("mobilesam_decoder.onnx", "MobileSAM decoder", 16_541_200L)
 
-        /** INT8-quantised SCHP/LIP parser; 67 MB, class agreement with fp32 measured at 100 %. */
-        val PARSING = ModelSpec("parsing_lip_int8.onnx", "İnsan ayrıştırma modeli", 67_288_730L)
+        /**
+         * INT8 **QDQ** SCHP/LIP parser (~67 MB). QDQ and not dynamic quantisation: the dynamic form
+         * emits `ConvInteger`, which the Android ONNX Runtime rejects on the device
+         * (`ORT_NOT_IMPLEMENTED`, measured on the emulator). See research/quantize_qdq.py.
+         */
+        val PARSING = ModelSpec("parsing_lip_qdq.onnx", "İnsan ayrıştırma modeli", 67_000_000L)
         const val PARSING_SHA256 = "PENDING" // filled by the prep workflow (hashes.txt)
         const val ENCODER_SHA256 = "4732abd14952cacd47063de4244b5ef8a81c03f71cda0fec2376f9258918292b"
         const val DECODER_SHA256 = "178734d6d31f6f8298860b43f39b60c3c82127d34062d5793b555305445d4f10"

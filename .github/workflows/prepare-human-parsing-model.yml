@@ -77,38 +77,20 @@ jobs:
               del sess
           PY
 
-      # ------------------------------------------------------------------ INT8 dynamic quantisation
-      - name: Quantise to INT8 and check agreement with fp32
+      # ------------------------------------------------------------------ INT8 (QDQ) quantisation
+      #
+      # NOTE: `quantize_dynamic` is NOT usable here. It emits ConvInteger nodes, which desktop
+      # onnxruntime runs but the **Android** build rejects (measured on the emulator:
+      # "ORT_NOT_IMPLEMENTED ... ConvInteger(10)"). QDQ keeps the convolutions in float with INT8
+      # weights behind DequantizeLinear, which the phone can execute.
+      - name: Quantise to INT8 QDQ and check agreement with fp32
         run: |
           set -euo pipefail
-          python - <<'PY' | tee quantize.txt
-          import numpy as np, onnxruntime as ort
-          from onnxruntime.quantization import quantize_dynamic, QuantType
-          src, dst = "raw/parsing_lip.onnx", "raw/parsing_lip_int8.onnx"
-          quantize_dynamic(src, dst, weight_type=QuantType.QInt8)
-          import os
-          print("fp32 MB", round(os.path.getsize(src)/1e6, 1), "int8 MB", round(os.path.getsize(dst)/1e6, 1))
-          s1 = ort.InferenceSession(src, providers=["CPUExecutionProvider"])
-          s2 = ort.InferenceSession(dst, providers=["CPUExecutionProvider"])
-          name = s1.get_inputs()[0].name
-          rng = np.random.default_rng(0)
-          agree, total = 0, 0
-          for _ in range(2):
-              shp = [d if isinstance(d, int) and d > 0 else 473 for d in s1.get_inputs()[0].shape]
-              x = rng.random(shp, dtype=np.float32)
-              a = s1.run(None, {name: x})[0].argmax(1)
-              b = s2.run(None, {name: x})[0].argmax(1)
-              print("shape", x.shape)
-              agree += int((a == b).sum()); total += a.size
-          print(f"pixel-level class agreement fp32 vs int8: {100*agree/total:.2f}%")
-          PY
+          python TShirtLab/research/fetch_test_images.py --out test_images --count 12 | tee fetch.txt
+          python TShirtLab/research/quantize_qdq.py --model raw/parsing_lip.onnx \
+            --images test_images --out raw/parsing_lip_qdq.onnx 2>&1 | tee quantize.txt
 
       # ------------------------------------------------------------------ real photos
-      - name: Fetch test photos (Openverse + Wikimedia, licence-filtered)
-        run: |
-          set -euo pipefail
-          python TShirtLab/research/fetch_test_images.py --out test_images --count 8 | tee fetch.txt
-
       - name: Run the reference engine (fp32) on the photos
         run: |
           set -euo pipefail
@@ -119,7 +101,7 @@ jobs:
         run: |
           set -euo pipefail
           python TShirtLab/research/test_segmentation.py \
-            --model raw/parsing_lip_int8.onnx --images test_images --out test_results_int8 --dataset lip 2>&1 | tee run_int8.txt
+            --model raw/parsing_lip_qdq.onnx --images test_images --out test_results_int8 --dataset lip 2>&1 | tee run_int8.txt
           python - <<'PY' | tee compare.txt
           import glob, os, numpy as np, cv2
           ious = []
@@ -155,7 +137,7 @@ jobs:
           cp -r "$GITHUB_WORKSPACE"/test_images . 2>/dev/null || true
           # the dev sandbox cannot reach the release CDN, but it can read git: keep the small INT8
           # model on this branch so the reference loop can run locally without a 266 MB download
-          mkdir -p models && cp "$GITHUB_WORKSPACE"/raw/parsing_lip_int8.onnx models/ 2>/dev/null || true
+          mkdir -p models && cp "$GITHUB_WORKSPACE"/raw/parsing_lip_qdq.onnx models/ 2>/dev/null || true
           du -sh . || true
           git add . && git commit -q -m "human parsing prep ${GITHUB_RUN_ID}" || true
           git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
@@ -170,6 +152,6 @@ jobs:
           gh release view "$TAG" >/dev/null 2>&1 || \
             gh release create "$TAG" --title "TShirtLab model assets (v0.5.0)" \
               --notes "Human parsing (SCHP / LIP) ONNX weights used by TShirtLab v0.5.0. Apache-2.0 declared on the upstream model card; see TShirtLab/docs/model-verification.md for the full licence chain."
-          gh release upload "$TAG" raw/parsing_lip.onnx raw/parsing_lip_int8.onnx raw/parsing_atr.onnx \
+          gh release upload "$TAG" raw/parsing_lip.onnx raw/parsing_lip_qdq.onnx raw/parsing_atr.onnx \
             hashes.txt --clobber
           gh release view "$TAG" --json tagName,assets --jq '.assets[] | "\(.name) \(.size) \(.digest)"'

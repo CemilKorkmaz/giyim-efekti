@@ -42,10 +42,10 @@ jobs:
           set -euo pipefail
           mkdir -p TShirtLab/app/src/main/assets/models
           curl -sSL --retry 3 --max-time 900 \
-            -o TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx \
-            https://github.com/${{ github.repository }}/releases/download/models-v0.5.0/parsing_lip_int8.onnx
-          ls -l TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx
-          sha256sum TShirtLab/app/src/main/assets/models/parsing_lip_int8.onnx
+            -o TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx \
+            https://github.com/${{ github.repository }}/releases/download/models-v0.5.0/parsing_lip_qdq.onnx
+          ls -l TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx
+          sha256sum TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -74,7 +74,7 @@ jobs:
           # Only the weights are a hard requirement: without them the app cannot segment offline.
           unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_encoder.onnx"
           unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_decoder.onnx"
-          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/parsing_lip_int8.onnx"
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/parsing_lip_qdq.onnx"
           SIZE=$(stat -c%s "out/TShirtLab-${VERSION}-debug.apk")
           echo "APK_SIZE_MB=$((SIZE/1024/1024))" >> "$GITHUB_ENV"
           cat "out/TShirtLab-${VERSION}-debug.apk.sha256"
