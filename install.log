@@ -1,0 +1,35 @@
+total 241144
+drwxr-xr-x 2 runner runner      4096 Dec  5 13:10 .
+drwxr-xr-x 3 runner runner      4096 Dec  5 13:10 ..
+-rw-r--r-- 1 runner runner 246917640 Dec  5 13:10 app-debug.apk
+-rw-r--r-- 1 runner runner       403 Dec  5 13:10 output-metadata.json
+app/build/outputs:
+total 16
+drwxr-xr-x 4 runner runner 4096 Dec  5 13:10 .
+drwxr-xr-x 7 runner runner 4096 Dec  5 13:09 ..
+drwxr-xr-x 3 runner runner 4096 Dec  5 13:10 apk
+drwxr-xr-x 2 runner runner 4096 Dec  5 13:08 logs
+
+app/build/outputs/apk:
+total 12
+drwxr-xr-x 3 runner runner 4096 Dec  5 13:10 .
+drwxr-xr-x 4 runner runner 4096 Dec  5 13:10 ..
+drwxr-xr-x 2 runner runner 4096 Dec  5 13:10 debug
+
+app/build/outputs/apk/debug:
+total 241144
+drwxr-xr-x 2 runner runner      4096 Dec  5 13:10 .
+drwxr-xr-x 3 runner runner      4096 Dec  5 13:10 ..
+-rw-r--r-- 1 runner runner 246917640 Dec  5 13:10 app-debug.apk
+-rw-r--r-- 1 runner runner       403 Dec  5 13:10 output-metadata.json
+
+app/build/outputs/logs:
+total 64
+drwxr-xr-x 2 runner runner  4096 Dec  5 13:08 .
+drwxr-xr-x 4 runner runner  4096 Dec  5 13:10 ..
+-rw-r--r-- 1 runner runner 55084 Dec  5 13:08 manifest-merger-debug-report.txt
+Performing Streamed Install
+Success
+adb: error: cannot stat 'TShirtLab/app/src/main/assets/sample/worn_sample.jpg': No such file or directory
+Starting: Intent { cmp=com.cemil.tshirtlab/.SelfTestActivity }
+Starting: Intent { cmp=com.cemil.tshirtlab/.tools.PreviewToolActivity }
