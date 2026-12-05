@@ -110,8 +110,11 @@ object MannequinRenderer {
         val waistHalf = (cx - anchors.leftArmpit.x) * 0.74f
         val hipHalf = (cx - anchors.leftHem.x) * 0.62f
 
+        // The body shoulders sit slightly inside the garment's shoulder seam; matching them exactly
+        // left the mannequin's corner poking through the sleeve as a dark spike.
+        val bodyShoulderInset = w * 0.016f
         val torso = Path().apply {
-            moveTo(shoulderLeft.x, shoulderLeft.y)
+            moveTo(shoulderLeft.x + bodyShoulderInset, shoulderLeft.y + h * 0.004f)
             cubicTo(
                 shoulderLeft.x - w * 0.038f, shoulderLeft.y + h * 0.050f,
                 cx - waistHalf * 0.97f, waistY - h * 0.02f,
@@ -122,8 +125,8 @@ object MannequinRenderer {
             cubicTo(cx + hipHalf, hipY - h * 0.02f, cx + waistHalf * 0.98f, hipY - h * 0.10f, cx + waistHalf, waistY)
             cubicTo(
                 cx + waistHalf * 0.97f, waistY - h * 0.02f,
-                shoulderRight.x + w * 0.038f, shoulderRight.y + h * 0.050f,
-                shoulderRight.x, shoulderRight.y,
+                shoulderRight.x - bodyShoulderInset + w * 0.038f, shoulderRight.y + h * 0.050f,
+                shoulderRight.x - bodyShoulderInset, shoulderRight.y + h * 0.004f,
             )
             close()
         }
@@ -234,7 +237,6 @@ object MannequinRenderer {
                 )
                 close()
             }
-            canvas.drawPath(inner, shade)
             canvas.drawPath(leg, line)
         }
     }
