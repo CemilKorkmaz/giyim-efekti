@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION")
+
 package com.cemil.tshirtlab.ui
 
 import android.graphics.Bitmap

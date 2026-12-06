@@ -82,6 +82,64 @@ object CoordinateSpaces {
     }
 
     /**
+     * A fit-placement plus **zoom and pan**, i.e. what the two landmark editors actually show.
+     *
+     * v0.6.0 split the fit screen into two modes (source garment / target mannequin). Both need a
+     * pinch-zoomable view, and both must convert a touch back to *their own* bitmap space exactly —
+     * a 2 % error here moves a handle several pixels and is indistinguishable from a bad estimator.
+     * The maths is expressed once, on plain floats, so it can be unit-tested without Compose:
+     *
+     * ```
+     * canvas = (source - centreOfView) * scale * zoom + centreOfCanvas + pan
+     * source = (canvas - centreOfCanvas - pan) / (scale * zoom) + centreOfView
+     * ```
+     *
+     * `zoom == 1 && pan == zero` reproduces [FitPlacement] exactly (verified by a test), so the
+     * un-zoomed case cannot drift away from the plain fit maths.
+     */
+    data class ZoomedPlacement(
+        val fit: FitPlacement,
+        val zoom: Float = 1f,
+        val panX: Float = 0f,
+        val panY: Float = 0f,
+    ) {
+        val effectiveScale: Float get() = fit.scale * zoom
+
+        /** The source point that stays under the finger when zooming around the canvas centre. */
+        private val viewCentreX: Float get() = fit.sourceWidth / 2f
+        private val viewCentreY: Float get() = fit.sourceHeight / 2f
+
+        fun sourceToCanvas(x: Float, y: Float): Pair<Float, Float>? {
+            if (effectiveScale <= 0f) return null
+            val cx = fit.canvasWidth / 2f
+            val cy = fit.canvasHeight / 2f
+            return (x - viewCentreX) * effectiveScale + cx + panX to
+                (y - viewCentreY) * effectiveScale + cy + panY
+        }
+
+        fun canvasToSource(x: Float, y: Float): Pair<Float, Float>? {
+            if (effectiveScale <= 0f) return null
+            val cx = fit.canvasWidth / 2f
+            val cy = fit.canvasHeight / 2f
+            return (x - cx - panX) / effectiveScale + viewCentreX to
+                (y - cy - panY) / effectiveScale + viewCentreY
+        }
+
+        /**
+         * Keeps the content from being panned off screen: the visible window may not leave the
+         * source rectangle. Returns the clamped pan so the caller can store it.
+         */
+        fun clampPan(panX: Float, panY: Float): Pair<Float, Float> {
+            if (effectiveScale <= 0f) return 0f to 0f
+            val halfVisibleX = (fit.canvasWidth / 2f) / effectiveScale
+            val halfVisibleY = (fit.canvasHeight / 2f) / effectiveScale
+            val maxPanX = maxOf(0f, (fit.sourceWidth / 2f - halfVisibleX) * effectiveScale)
+            val maxPanY = maxOf(0f, (fit.sourceHeight / 2f - halfVisibleY) * effectiveScale)
+            return panX.coerceIn(-maxPanX, maxPanX) to panY.coerceIn(-maxPanY, maxPanY)
+        }
+    }
+
+    /**
      * The editor shows the cut-out **trimmed to its alpha bounding box** to save screen space, so
      * landmark coordinates must say which of the two they are. This pair does exactly that.
      */

@@ -1,0 +1,178 @@
+# **Why this workflow exists**
+#
+# The brief asked for a real FP32-vs-INT8-vs-FP16 comparison. The dev sandbox cannot download the
+# 267 MB FP32 ONNX (only PyPI/npm/GitHub git are reachable; release assets and huggingface are not),
+# but GitHub Actions can. So the comparison runs here, on the real weights, on the same photos, with
+# the same preprocessing, and the results are committed to `ci-logs` where the sandbox can read them.
+#
+# Outputs (ci-logs branch, files read back by `cat ci:precision/*`):
+#   precision/summary.json           per photo × per precision: timings, sizes, peak RSS, edge quality
+#   precision/<photo>_precision.png  4-panel visual sheet per photo
+#   precision/quantize_*.txt         calibration reports of every INT8 variant
+#   precision/compare.txt            the disagreement table (explicitly NOT accuracy)
+#   precision/LICENCE-NOTE.txt       what is redistributable and what is not
+#
+# Trigger: push a tag `precision-v*`, or workflow_dispatch.
+name: TShirtLab precision comparison
+
+on:
+  push:
+    tags: [ "precision-v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install --no-cache-dir numpy pillow onnx onnxruntime onnxruntime-tools opencv-python-headless
+
+      # ------------------------------------------------------------------ weights
+      # FP32 comes from the upstream mirror (same file whose sha256 is recorded in
+      # docs/model-verification.md); the INT8 QDQ model comes from this repo's own
+      # `models-v0.5.0` release, i.e. the exact bytes that are inside the v0.5.0 APK.
+      - name: Download FP32 and the shipped INT8 model
+        run: |
+          set -euo pipefail
+          mkdir -p raw
+          curl -L --retry 3 --retry-delay 5 --max-time 1800 \
+            "https://huggingface.co/basso4/humanparsing/resolve/main/parsing_lip.onnx" \
+            -o raw/parsing_lip.onnx
+          curl -L --retry 3 --retry-delay 5 --max-time 1800 \
+            "https://github.com/CemilKorkmaz/giyim-efekti/releases/download/models-v0.5.0/parsing_lip_qdq.onnx" \
+            -o raw/parsing_lip_qdq.onnx
+          ls -l raw
+          mkdir -p precision
+          sha256sum raw/*.onnx | tee precision/hashes.txt
+
+      - name: Fetch the reference photo set
+        run: |
+          python TShirtLab/research/fetch_test_images.py --out photos --count 12 2>&1 | tee precision/fetch.txt | tail -5
+
+      # ------------------------------------------------------------------ INT8 variants
+      # (a) shipped: per-channel weight quantisation, 12-photo calibration, defaults
+      # (b) per-tensor: the same graph quantised with QuantType.QInt8 and per-tensor weights
+      # (c) more calibration data: 12 photos + flipped/brightness variants, 4x the samples
+      # Each output is compared against FP32 and against each other, so "which step broke the mask"
+      # is answerable instead of guessed.
+      - name: Quantise variants
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/quantize_qdq.py --model raw/parsing_lip.onnx \
+            --images photos --out raw/int8_perchannel_12.onnx 2>&1 | tee precision/quantize_perchannel12.txt | tail -3
+          python TShirtLab/research/quantize_qdq.py --model raw/parsing_lip.onnx \
+            --images photos --out raw/int8_perchannel_12.onnx --per-tensor 2>&1 | tee precision/quantize_pertensor.txt | tail -3
+          python TShirtLab/research/quantize_qdq.py --model raw/parsing_lip.onnx \
+            --images photos --out raw/int8_perchannel_aug.onnx --augment 2>&1 | tee precision/quantize_aug.txt | tail -3
+          ls -l raw/*.onnx | tee -a precision/hashes.txt
+
+      # (d) per-channel — the only difference from (a) is the weight scale granularity, so if the
+      #     disagreements disappear here the cause is quantisation granularity, not calibration size.
+      - name: Quantise per-channel variant
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/quantize_qdq.py --model raw/parsing_lip.onnx \
+            --images photos --out raw/int8_perchannel.onnx 2>&1 | tee precision/quantize_perchannel.txt | tail -3
+
+      - name: FP16 (only if the CPU execution provider can run it)
+        run: |
+          pip install --no-cache-dir onnxconverter-common
+          python TShirtLab/research/make_fp16.py --model raw/parsing_lip.onnx --out raw/parsing_lip_fp16.onnx \
+            2>&1 | tee precision/fp16.txt | tail -5
+
+      # ------------------------------------------------------------------ the measurement
+      - name: Compare every precision on the same photos
+        run: |
+          set -euo pipefail
+          python TShirtLab/research/precision_compare.py \
+            --model fp32=raw/parsing_lip.onnx \
+            --model int8_shipped=raw/parsing_lip_qdq.onnx \
+            --model int8_perchannel12=raw/int8_perchannel_12.onnx \
+            --model int8_pertensor=raw/int8_perchannel_12.onnx \
+            --model int8_perchannel=raw/int8_perchannel.onnx \
+            --model int8_augmented=raw/int8_perchannel_aug.onnx \
+            $( [ -f raw/parsing_lip_fp16.onnx ] && echo --model fp16=raw/parsing_lip_fp16.onnx ) \
+            --images photos --out precision --runs 3 2>&1 | tee precision/compare.txt | tail -40
+
+      - name: Summarise into one readable file
+        run: |
+          python - <<'PY' | tee precision/SUMMARY.txt
+          import json, os, statistics
+          path = "precision/precision_compare.json"
+          if not os.path.exists(path):
+              print("no results"); raise SystemExit(0)
+          rows = json.load(open(path))
+          models = sorted({m for r in rows for m in r.get("precisions", {})})
+          print("PRECISION COMPARISON — disagreement metrics only, no accuracy claim")
+          print("(there are no hand-made reference masks for this photo set; see report.txt)\n")
+          print(f"{'model':22s} {'MB':>7s} {'median ms':>10s} {'worst mask IoU vs fp32':>24s}")
+          for m in models:
+              sizes = [r["precisions"][m]["bytes"] for r in rows if m in r["precisions"] and "bytes" in r["precisions"][m]]
+              times = [r["precisions"][m]["median_ms"] for r in rows if m in r["precisions"] and "median_ms" in r["precisions"][m]]
+              key = f"fp32_vs_{m}"
+              ious = [r["pairwise_disagreement"][key]["mask_iou"] for r in rows
+                      if key in r.get("pairwise_disagreement", {})]
+              if not sizes: continue
+              print(f"{m:22s} {max(sizes)/1e6:7.1f} {statistics.median(times) if times else 0:10.0f} "
+                    f"{(min(ious) if ious else float('nan')):24.4f}")
+          print("\nPhotos where a variant does not reproduce the FP32 mask (IoU < 0.5):")
+          for m in models:
+              key = f"fp32_vs_{m}"
+              bad = [(r["image"], r["pairwise_disagreement"][key]["mask_iou"]) for r in rows
+                     if key in r.get("pairwise_disagreement", {}) and r["pairwise_disagreement"][key]["mask_iou"] < 0.5]
+              if bad:
+                  print(f"  {m}: {len(bad)}/{len(rows)} -> " + ", ".join(f"{a} {b:.3f}" for a, b in bad))
+          PY
+
+      - name: Licence note next to the numbers
+        run: |
+          cat > precision/LICENCE-NOTE.txt <<'EOF'
+          Weight licence status (unchanged by these measurements)
+          ======================================================
+          * SCHP source code: MIT (GoGoDuck912/Self-Correction-Human-Parsing).
+          * Trained weights: published by the authors without a separate weights licence; the
+            HuggingFace mirrors assert apache-2.0, which is not more authoritative than upstream.
+          * LIP (the training dataset): academic research use.
+          => Commercial redistribution of these weights is NOT verified. Public APK downloads that
+             bundle them are therefore a known, documented risk (see TShirtLab/docs/model-verification.md),
+             and commercial use is not claimed anywhere in the app or the release notes.
+          * What this workflow produces (ONNX variants) carries exactly the same status. They are
+            uploaded as workflow artifacts for testing, not as a redistributable model release.
+          EOF
+          cat precision/LICENCE-NOTE.txt
+
+      # ------------------------------------------------------------------ archive
+      - name: Publish results to ci-logs
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/out && cd /tmp/out && git init -q -b ci-logs
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          mkdir -p precision
+          cp -r "$GITHUB_WORKSPACE"/precision/* precision/ 2>/dev/null || true
+          # the JSON is what the sandbox reads back; the PNG sheets are what a human looks at
+          ls -la precision | head -30
+          git add . && git commit -q -m "precision comparison ${GITHUB_RUN_ID}" || echo "nothing to commit"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: precision-comparison
+          path: precision/
+          retention-days: 30

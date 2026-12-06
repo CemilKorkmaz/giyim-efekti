@@ -25,12 +25,26 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-enum class FitEditMode {
-    /** Drag the nine t-shirt handles. */
-    DRAG_SOURCE,
+/**
+ * The fit screen has **two separate editing modes**, not one screen with two sets of handles.
+ *
+ * Why it is an enum and not a boolean: v0.6.0 had a single canvas that swapped which shape it drew,
+ * so the gesture handler, the zoom state and the drawn bitmap all changed identity depending on a
+ * flag. Every one of those is now a distinct branch with its own bitmap and its own transform, and
+ * [FitUiState.activeBitmap] / [FitUiState.activeShape] are the only way the UI gets hold of either.
+ * That makes "a source drag moved a mannequin point" unrepresentable instead of merely unlikely.
+ */
+val FitEditMode.hint: String get() = when (this) {
+    FitEditMode.GARMENT -> "Ürün modu: noktalar tişört fotoğrafının üzerinde. İki parmakla yakınlaştır."
+    FitEditMode.MANNEQUIN -> "Manken modu: noktalar manken tuvalinin üzerinde. Gövdeye göre hizala."
+}
 
-    /** Drag the mannequin's handles (fit tuning per body). */
-    DRAG_TARGET,
+enum class FitEditMode {
+    /** Mode 1 — the photographed garment: crop, tilt and the nine t-shirt handles. */
+    GARMENT,
+
+    /** Mode 2 — the target mannequin: its nine anchors, per body type. */
+    MANNEQUIN,
 }
 
 data class FitUiState(
@@ -42,7 +56,7 @@ data class FitUiState(
     val foreground: Bitmap? = null,
     val warped: Bitmap? = null,
     val composed: Bitmap? = null,
-    val mode: FitEditMode = FitEditMode.DRAG_SOURCE,
+    val mode: FitEditMode = FitEditMode.GARMENT,
     val selectedHandle: Int? = null,
     val showHandles: Boolean = true,
     val shadow: Boolean = true,
@@ -140,6 +154,8 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setShowHandles(show: Boolean) = _state.update { it.copy(showHandles = show) }
 
+    fun setSelectedHandle(index: Int?) = _state.update { it.copy(selectedHandle = index) }
+
     fun setShadow(enabled: Boolean) {
         _state.update { it.copy(shadow = enabled) }
         rebuild()
@@ -156,12 +172,12 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
         val point = FloatPoint(x, y)
         _state.update { state ->
             when (state.mode) {
-                FitEditMode.DRAG_SOURCE -> state.copy(
+                FitEditMode.GARMENT -> state.copy(
                     // keep the four derived points in sync with the nine visible handles
                     sourceShape = state.sourceShape?.let { GarmentShape.derive(it.toTeeShape().with(index, point)) },
                     selectedHandle = index,
                 )
-                FitEditMode.DRAG_TARGET -> state.copy(
+                FitEditMode.MANNEQUIN -> state.copy(
                     targetShape = state.targetShape.with(index, point),
                     selectedHandle = index,
                 )
@@ -236,6 +252,29 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
                 _state.update { it.copy(error = t.message ?: "Kaydedilemedi") }
             }
         }
+    }
+
+    /**
+     * The bitmap the active mode edits, i.e. the *only* bitmap that mode's gestures may move.
+     * `GARMENT` → the cut-out of the photographed tee; `MANNEQUIN` → the rendered body canvas.
+     */
+    fun activeBitmap(state: FitUiState): Bitmap? = when (state.mode) {
+        FitEditMode.GARMENT -> state.cutout
+        FitEditMode.MANNEQUIN -> state.body
+    }
+
+    /** The nine handles of the active mode. */
+    fun activeShape(state: FitUiState): TeeShape? = when (state.mode) {
+        FitEditMode.GARMENT -> state.sourceShape?.toTeeShape()
+        FitEditMode.MANNEQUIN -> state.targetShape
+    }
+
+    /**
+     * Switching modes is explicit and keeps both shapes: the brief asked for the two edits to be
+     * separately reversible, so entering the mannequin mode must not lose the garment points.
+     */
+    fun switchMode(mode: FitEditMode) {
+        _state.update { it.copy(mode = mode, selectedHandle = null, status = mode.hint) }
     }
 
     fun dismissError() = _state.update { it.copy(error = null) }

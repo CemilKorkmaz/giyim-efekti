@@ -9,22 +9,23 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +33,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -41,8 +44,17 @@ import com.cemil.tshirtlab.mannequin.TeeShape
 import com.cemil.tshirtlab.ui.components.CheckerBoard
 
 /**
- * Stage 4-5 screen: pick a mannequin, drag the nine t-shirt landmarks, see the mesh warp with
- * body / garment / forearm layers composed, export the result.
+ * Stage 4-5 screen.
+ *
+ * v0.7.0 change (the brief's P1 item): **two fully separate editing modes**, chosen with a segmented
+ * control at the top:
+ *
+ *  1. *Ürün* (garment) — the photographed tee's cut-out with its nine points, its own zoom/pan state.
+ *  2. *Manken* (mannequin) — the rendered body with its nine anchors, its own zoom/pan state.
+ *
+ * Each mode gets its own [LandmarkEditor] instance (keyed by mode and bitmap) so zoom, pan and the
+ * grabbed handle cannot leak from one mode into the other. The controls live in a scrollable column
+ * with a maximum height, so nothing spills off a phone screen in landscape or a tablet.
  */
 @Composable
 fun FitScreen(
@@ -50,6 +62,10 @@ fun FitScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val configuration = LocalConfiguration.current
+    // landscape phones have very little vertical room: keep the canvas small and the controls
+    // scrollable instead of letting the buttons overlap the image
+    val compact = configuration.screenHeightDp < 560
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
@@ -60,7 +76,7 @@ fun FitScreen(
             Column(Modifier.weight(1f)) {
                 Text("Mankene yerleştir", style = MaterialTheme.typography.titleMedium)
                 Text(
-                    "${state.mannequin.displayName} · ${state.warpMillis} ms warp",
+                    "${state.mannequin.displayName} · ${state.warpMillis} ms",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -68,53 +84,70 @@ fun FitScreen(
             if (state.busy) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
         }
 
+        // ---- mode switch: the two edits are separate, and the label says which space you are in
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+            FitEditMode.entries.forEachIndexed { index, mode ->
+                SegmentedButton(
+                    selected = state.mode == mode,
+                    onClick = { viewModel.switchMode(mode) },
+                    shape = SegmentedButtonDefaults.itemShape(index, FitEditMode.entries.size),
+                ) {
+                    Text(if (mode == FitEditMode.GARMENT) "1 · Ürün" else "2 · Manken")
+                }
+            }
+        }
+
         Box(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            val preview = state.composed
-            val cutout = state.cutout
-            if (preview == null || cutout == null || state.sourceShape == null) {
+            val bitmap = viewModel.activeBitmap(state)
+            val shape = viewModel.activeShape(state)
+            if (bitmap == null || shape == null) {
                 Text(
                     "Hazırlanıyor…",
                     Modifier.align(Alignment.Center),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
-                // While editing, show the garment over a checkerboard so the silhouette is visible;
-                // with handles off, show the real composition (body + tee + forearms).
-                if (state.showHandles) {
-                    CheckerBoard(
-                        Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)),
-                    ) {
-                        val warped = state.warped ?: cutout
-                        HandleCanvas(
-                            bitmap = warped,
-                            handles = if (state.mode == FitEditMode.DRAG_SOURCE) state.sourceShape!!.toTeeShape() else state.targetShape,
-                            handlesVisible = true,
+                CheckerBoard(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(16.dp)),
+                ) {
+                    // `key` per mode+bitmap: a new editor instance per mode, so zoom/pan/active
+                    // handle state physically cannot cross over
+                    androidx.compose.runtime.key(state.mode, bitmap) {
+                        LandmarkEditor(
+                            bitmap = bitmap,
+                            shape = shape,
+                            showHandles = state.showHandles,
+                            accent = if (state.mode == FitEditMode.GARMENT) Color(0xFF7C5CFF) else Color(0xFF20A060),
                             onDrag = viewModel::moveHandle,
+                            onPicked = { viewModel.setSelectedHandle(it) },
                         )
                     }
-                } else {
-                    HandleCanvas(
-                        bitmap = preview,
-                        handles = state.targetShape,
-                        handlesVisible = false,
-                        onDrag = { _, _, _ -> },
-                    )
                 }
             }
         }
 
         Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = if (compact) 190.dp else 300.dp)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            // mannequin picker
+            // what this mode edits, in one line, so the user never has to guess
+            Text(
+                state.mode.hint,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -129,36 +162,21 @@ fun FitScreen(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AssistChip(
-                    onClick = {
-                        viewModel.setMode(
-                            if (state.mode == FitEditMode.DRAG_SOURCE) FitEditMode.DRAG_TARGET else FitEditMode.DRAG_SOURCE,
-                        )
-                    },
-                    label = {
-                        Text(if (state.mode == FitEditMode.DRAG_SOURCE) "Tişört noktaları" else "Manken noktaları")
-                    },
-                )
-                IconButton(onClick = { viewModel.setShowHandles(!state.showHandles) }) {
-                    Icon(
-                        if (state.showHandles) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                        contentDescription = "Noktaları göster/gizle",
-                    )
+                TextButton(onClick = { viewModel.setShowHandles(!state.showHandles) }) {
+                    Text(if (state.showHandles) "Noktaları gizle" else "Noktaları göster")
                 }
-                IconButton(onClick = { viewModel.setUseForeground(!state.showForeground) }) {
-                    Icon(Icons.Default.Check, contentDescription = "Ön kol katmanı")
-                }
-                IconButton(onClick = {
-                    if (state.mode == FitEditMode.DRAG_SOURCE) viewModel.resetSourceShape() else viewModel.resetTargetShape()
+                TextButton(onClick = {
+                    if (state.mode == FitEditMode.GARMENT) viewModel.resetSourceShape() else viewModel.resetTargetShape()
                 }) {
-                    Icon(Icons.Default.Refresh, contentDescription = "Noktaları sıfırla")
+                    Icon(Icons.Default.Refresh, contentDescription = null, Modifier.size(16.dp))
+                    Text(if (state.mode == FitEditMode.GARMENT) " Ürün noktalarını sıfırla" else " Manken noktalarını sıfırla")
                 }
             }
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Gölge", style = MaterialTheme.typography.labelMedium)
                 Switch(checked = state.shadow, onCheckedChange = viewModel::setShadow)
-                Spacer(Modifier.size(8.dp))
+                Spacer(Modifier.size(12.dp))
                 Text("Ön kol katmanı", style = MaterialTheme.typography.labelMedium)
                 Switch(checked = state.showForeground, onCheckedChange = viewModel::setUseForeground)
             }
@@ -166,10 +184,8 @@ fun FitScreen(
             val selected = state.selectedHandle
             Text(
                 if (selected != null) {
-                    val point = (if (state.mode == FitEditMode.DRAG_SOURCE) state.sourceShape?.toTeeShape() else state.targetShape)
-                        ?.get(selected)
-                    "${selected + 1}. ${TeeShape.LABELS[selected]} · " +
-                        "x=${point?.x?.toInt()} y=${point?.y?.toInt()}"
+                    val point = viewModel.activeShape(state)?.get(selected)
+                    "${selected + 1}. ${TeeShape.LABELS[selected]} · x=${point?.x?.toInt()} y=${point?.y?.toInt()}"
                 } else {
                     state.status
                 },
@@ -179,7 +195,6 @@ fun FitScreen(
             )
             state.placement?.let { p ->
                 Text(
-                    // v0.6.0: this printed a literal "%d"; it is now a real percentage
                     "Otomatik yerleşim: ölçek ×%.2f, genişlik düzeltmesi ×%.2f, sapma %d%%".format(
                         p.scale, p.widthCorrection, (p.distortion * 100).toInt(),
                     ),

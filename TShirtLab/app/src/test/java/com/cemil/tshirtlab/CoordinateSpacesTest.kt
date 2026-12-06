@@ -133,4 +133,85 @@ class CoordinateSpacesTest {
         assertNull(fit.sourceToCanvas(10f, 10f))
         assertFalse(fit.scale.isNaN())
     }
+
+    // ------------------------------------------------------------------ v0.6.0: two editors, zoom/pan
+
+    /**
+     * The fit screen now has two independent editing modes (source garment / target mannequin) and
+     * both are zoomable. These tests pin the conversion that a touch goes through, because a wrong
+     * transform is indistinguishable from a wrong landmark estimate on screen.
+     */
+    @Test
+    fun `zoomed placement with zoom 1 and no pan equals the plain fit placement`() {
+        val fit = CoordinateSpaces.FitPlacement(1000f, 500f, 400f, 740f)
+        val zoomed = CoordinateSpaces.ZoomedPlacement(fit)
+        for (p in listOf(0f to 0f, 137f to 211f, 999f to 499f)) {
+            val a = fit.sourceToCanvas(p.first, p.second)!!
+            val b = zoomed.sourceToCanvas(p.first, p.second)!!
+            assertEquals(a.first.toDouble(), b.first.toDouble(), 1e-3)
+            assertEquals(a.second.toDouble(), b.second.toDouble(), 1e-3)
+        }
+    }
+
+    @Test
+    fun `zoom keeps the canvas centre on the source centre`() {
+        val fit = CoordinateSpaces.FitPlacement(900f, 1500f, 400f, 600f)
+        for (zoom in listOf(1f, 1.7f, 4f, 8f)) {
+            val z = CoordinateSpaces.ZoomedPlacement(fit, zoom = zoom)
+            val (sx, sy) = z.canvasToSource(200f, 300f)!!
+            assertEquals(450f, sx, 1e-2)
+            assertEquals(750f, sy, 1e-2)
+        }
+    }
+
+    @Test
+    fun `zoomed placement round-trips a touch at every zoom and pan`() {
+        val fit = CoordinateSpaces.FitPlacement(1024f, 683f, 411f, 733f)
+        for (zoom in listOf(1f, 2.3f, 8f)) {
+            for (pan in listOf(0f to 0f, 40f to -25f, -120f to 90f)) {
+                val z = CoordinateSpaces.ZoomedPlacement(fit, zoom, pan.first, pan.second)
+                for (p in listOf(10f to 12f, 512f to 341f, 1010f to 670f)) {
+                    val c = z.sourceToCanvas(p.first, p.second)!!
+                    val back = z.canvasToSource(c.first, c.second)!!
+                    assertEquals(p.first.toDouble(), back.first.toDouble(), 0.05)
+                    assertEquals(p.second.toDouble(), back.second.toDouble(), 0.05)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `pan is clamped so the image never leaves the view`() {
+        val fit = CoordinateSpaces.FitPlacement(1000f, 1000f, 400f, 400f) // scale 0.4
+        val z = CoordinateSpaces.ZoomedPlacement(fit, zoom = 2f)
+        // at zoom 2 the content is 800 px wide in a 400 px view -> at most 200 px of pan
+        val (px, _) = z.clampPan(10_000f, 0f)
+        assertEquals(200f, px, 1e-2)
+        val (nx, _) = z.clampPan(-10_000f, 0f)
+        assertEquals(-200f, nx, 1e-2)
+        // no zoom: no pan is possible at all
+        val z1 = CoordinateSpaces.ZoomedPlacement(fit, zoom = 1f)
+        assertEquals(0f, z1.clampPan(500f, 500f).first, 1e-3f)
+    }
+
+    @Test
+    fun `touches on the source editor never change the mannequin coordinates`() {
+        // the two editors use different bitmaps and different placements; a source drag must be
+        // expressed in source pixels only, and a target drag in mannequin pixels only.
+        val source = CoordinateSpaces.ZoomedPlacement(
+            CoordinateSpaces.FitPlacement(1024f, 683f, 400f, 700f),
+        )
+        val target = CoordinateSpaces.ZoomedPlacement(
+            CoordinateSpaces.FitPlacement(900f, 1500f, 400f, 700f),
+        )
+        val sourcePoint = source.canvasToSource(200f, 350f)!!
+        val targetPoint = target.canvasToSource(200f, 350f)!!
+        // same touch, two different spaces - the whole point of the split
+        assertTrue(sourcePoint.first <= 1024f && sourcePoint.second <= 683f)
+        assertTrue(targetPoint.first <= 900f && targetPoint.second <= 1500f)
+        assertTrue(
+            kotlin.math.abs(sourcePoint.second - targetPoint.second) > 100f,
+            "the two spaces must not coincide (source ${sourcePoint.second}, target ${targetPoint.second})",
+        )
+    }
 }

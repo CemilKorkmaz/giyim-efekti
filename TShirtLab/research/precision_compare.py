@@ -105,6 +105,7 @@ def main() -> int:
     ap.add_argument("--out", required=True)
     ap.add_argument("--reference", default=None, help="dir with <name>_mask.png hand-made masks")
     ap.add_argument("--runs", type=int, default=3)
+
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
 

@@ -32,21 +32,42 @@ from onnxruntime.quantization.shape_inference import quant_pre_process
 INPUT_SIZE = 473
 
 
-def preprocess(path: str) -> np.ndarray:
-    bgr = cv2.imread(path)
+def preprocess_array(bgr: np.ndarray) -> np.ndarray:
+    """Exactly the app's preprocessing: RGB, squash-resize to 473, x/127.5-1, NCHW."""
     rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB).astype(np.float32)
     x = cv2.resize(rgb, (INPUT_SIZE, INPUT_SIZE), interpolation=cv2.INTER_LINEAR) / 127.5 - 1.0
     return np.ascontiguousarray(x.transpose(2, 0, 1)[None, ...])
 
 
+def preprocess(path: str) -> np.ndarray:
+    return preprocess_array(cv2.imread(path))
+
+
 class Photos(CalibrationDataReader):
-    def __init__(self, images: str, input_name: str, limit: int = 12):
+    """
+    Calibration inputs, optionally enlarged with photometric/geometric variants.
+
+    The v0.5.0 model was calibrated on 12 photos only. `--augment` multiplies that by 4 (horizontal
+    flip + two brightness shifts), which is the cheap way to test whether the calibration set was the
+    reason the quantised model disagreed with FP32 on some photos.
+    """
+
+    def __init__(self, images: str, input_name: str, limit: int = 12, augment: bool = False):
         paths = sorted(p for p in glob.glob(os.path.join(images, "*"))
                        if p.lower().endswith((".jpg", ".jpeg", ".png")))[:limit]
-        self.items = [preprocess(p) for p in paths]
+        self.items = []
+        for path in paths:
+            bgr = cv2.imread(path)
+            if bgr is None:
+                continue
+            self.items.append(preprocess_array(bgr))
+            if augment:
+                self.items.append(preprocess_array(cv2.flip(bgr, 1)))
+                self.items.append(preprocess_array(np.clip(bgr.astype(np.int16) + 28, 0, 255).astype(np.uint8)))
+                self.items.append(preprocess_array(np.clip(bgr.astype(np.int16) - 28, 0, 255).astype(np.uint8)))
         self.input_name = input_name
         self.i = 0
-        print(f"calibration: {len(self.items)} photos")
+        print(f"calibration: {len(self.items)} samples from {len(paths)} photos (augment={augment})")
 
     def get_next(self):
         if self.i >= len(self.items):
@@ -65,6 +86,10 @@ def main() -> int:
     ap.add_argument("--images", required=True)
     ap.add_argument("--out", required=True)
     ap.add_argument("--calibrate", default="minmax")
+    ap.add_argument("--per-tensor", action="store_true",
+                    help="per-tensor weight scales (the v0.5.0 model is per-tensor)")
+    ap.add_argument("--augment", action="store_true",
+                    help="flip + brightness variants in the calibration set (4x samples)")
     args = ap.parse_args()
 
     import onnxruntime as ort
@@ -73,7 +98,7 @@ def main() -> int:
 
     tmp = args.model.replace(".onnx", "_pre.onnx")
     quant_pre_process(args.model, tmp, skip_symbolic_shape=True)
-    reader = Photos(args.images, input_name)
+    reader = Photos(args.images, input_name, augment=args.augment)
     method = {"minmax": CalibrationMethod.MinMax,
               "percentile": CalibrationMethod.Percentile,
               "entropy": CalibrationMethod.Entropy}[args.calibrate]
@@ -84,12 +109,13 @@ def main() -> int:
         quant_format=QuantFormat.QDQ,
         activation_type=QuantType.QUInt8,
         weight_type=QuantType.QInt8,
-        per_channel=False,
+        per_channel=not args.per_tensor,
         calibrate_method=method,
         extra_options={"ActivationSymmetric": False, "WeightSymmetric": True},
     )
     print("fp32 MB", round(os.path.getsize(args.model) / 1e6, 1),
-          "qdq MB", round(os.path.getsize(args.out) / 1e6, 1))
+          "qdq MB", round(os.path.getsize(args.out) / 1e6, 1),
+          "per_channel", not args.per_tensor, "augment", args.augment)
 
     # Which operators does the quantised graph need? Anything outside this set is a red flag for
     # the Android build, so it is printed rather than assumed.
