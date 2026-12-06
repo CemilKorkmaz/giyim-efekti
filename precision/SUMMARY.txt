@@ -1,0 +1,18 @@
+PRECISION COMPARISON — disagreement metrics only, no accuracy claim
+(there are no hand-made reference masks for this photo set; see report.txt)
+
+model                       MB  median ms   worst mask IoU vs fp32
+fp16                     133.5       1105                   0.9987
+fp32                     266.9       1106                      nan
+int8_augmented            68.0        531                   0.0000
+int8_perchannel           68.0        525                   0.1880
+int8_perchannel12         67.2        521                   0.0000
+int8_pertensor            67.2        527                   0.0000
+int8_shipped              67.2        521                   0.0000
+
+Photos where a variant does not reproduce the FP32 mask (IoU < 0.5):
+  int8_augmented: 4/12 -> 2063070612.jpg 0.231, 8b45605140.jpg 0.000, adfe43bd2d.jpg 0.110, d240145327.jpg 0.000
+  int8_perchannel: 2/12 -> 2063070612.jpg 0.188, adfe43bd2d.jpg 0.403
+  int8_perchannel12: 4/12 -> 2063070612.jpg 0.063, 8b45605140.jpg 0.000, adfe43bd2d.jpg 0.088, d240145327.jpg 0.000
+  int8_pertensor: 4/12 -> 2063070612.jpg 0.063, 8b45605140.jpg 0.000, adfe43bd2d.jpg 0.088, d240145327.jpg 0.000
+  int8_shipped: 4/12 -> 2063070612.jpg 0.063, 8b45605140.jpg 0.000, adfe43bd2d.jpg 0.088, d240145327.jpg 0.000

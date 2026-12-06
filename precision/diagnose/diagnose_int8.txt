@@ -1,0 +1,49 @@
+INT8 vs FP32 — cause analysis
+============================================================
+photos: 12
+
+H3 arithmetic only (identical 473x473 tensor): class agreement min 0.96144 / mean 0.98324 / max 0.99760
+   mean |logit delta| across photos: 0.1768
+
+H1 crop feedback: refined-mask IoU with own crops mean 0.7926, with the FP32 crop box forced on INT8 mean 0.8007
+   IoU gain from removing the crop feedback: mean +0.0081, max +0.0695 (2063070612.jpg)
+
+H4 brightness correlation with same-box IoU: -0.007 (n=12; no causal claim on such a small n)
+
+Per-photo table (all values measured):
+  0c4c4afd34.jpg     bright 123.7 tensor 0.98658 own-crop IoU 0.6396 same-box IoU 0.6664 px fp32  10084 int8  15503
+      flips: background→coat 66, dress→upper-clothes 53, skirt→upper-clothes 9, right-leg→background 9, skirt→background 8, left-arm→background 8
+      largest logit deltas: pants +0.341, upper-clothes +0.332, dress -0.280, skirt -0.170, background -0.166
+  1176417b87.jpg     bright 127.1 tensor 0.98983 own-crop IoU 0.8966 same-box IoU 0.8849 px fp32  37104 int8  34083
+      flips: upper-clothes→background 73, coat→hair 37, coat→background 13, coat→upper-clothes 5, hair→background 4, hair→face 4
+      largest logit deltas: coat -0.307, pants +0.180, dress -0.170, hair -0.139, right-shoe +0.123
+  2063070612.jpg     bright 155.8 tensor 0.99548 own-crop IoU 0.1880 same-box IoU 0.2575 px fp32   1560 int8   4943
+      flips: upper-clothes→left-arm 16, upper-clothes→background 8, background→left-arm 6, coat→background 5, coat→upper-clothes 4, left-arm→background 4
+      largest logit deltas: coat -0.487, pants +0.452, upper-clothes +0.363, background -0.312, skirt -0.248
+  3a896173f5.jpg     bright 191.3 tensor 0.96144 own-crop IoU 0.9934 same-box IoU 0.9972 px fp32 104743 int8 104643
+      flips: upper-clothes→background 462, left-arm→background 45, background→right-arm 15, right-arm→background 12, upper-clothes→right-arm 6, face→background 3
+      largest logit deltas: upper-clothes -0.379, pants +0.335, dress -0.300, coat -0.263, right-shoe +0.138
+  492dd2a8a6.jpg     bright 104.4 tensor 0.98729 own-crop IoU 0.8573 same-box IoU 0.8533 px fp32  30634 int8  34235
+      flips: background→hair 47, background→left-arm 40, upper-clothes→hair 19, left-arm→background 19, upper-clothes→background 18, left-leg→left-arm 13
+      largest logit deltas: dress -0.241, hair +0.222, skirt -0.183, upper-clothes +0.178, face +0.173
+  644f769a2d.jpg     bright  93.2 tensor 0.99259 own-crop IoU 0.9751 same-box IoU 0.9751 px fp32  38095 int8  37886
+      flips: upper-clothes→background 40, pants→background 16, background→upper-clothes 11, right-arm→background 11, background→face 9, background→hair 4
+      largest logit deltas: background -0.157, jumpsuits +0.067, sunglasses +0.065, pants -0.064, coat -0.055
+  66975580f0.jpg     bright 109.1 tensor 0.98475 own-crop IoU 0.9655 same-box IoU 0.9655 px fp32 231351 int8 238344
+      flips: background→upper-clothes 174, hair→background 12, right-arm→background 6, background→hair 5, background→right-arm 2, hair→upper-clothes 2
+      largest logit deltas: dress -0.201, coat -0.166, pants +0.098, right-leg +0.081, background -0.077
+  8b45605140.jpg     bright  88.7 tensor 0.97274 own-crop IoU 1.0000 same-box IoU 1.0000 px fp32      0 int8      0
+      flips: coat→upper-clothes 241, coat→background 37, pants→background 30, background→hair 25, right-shoe→background 18, background→upper-clothes 12
+      largest logit deltas: upper-clothes +0.191, hair +0.189, dress -0.122, face +0.084, jumpsuits +0.084
+  adfe43bd2d.jpg     bright  71.6 tensor 0.99760 own-crop IoU 0.4033 same-box IoU 0.4033 px fp32    121 int8    300
+      flips: coat→background 9, coat→right-arm 8, background→left-leg 6, background→right-arm 4, hair→background 3, background→coat 2
+      largest logit deltas: coat -0.265, skirt -0.247, upper-clothes +0.170, right-leg +0.134, background -0.127
+  cb307baa91.jpg     bright 140.0 tensor 0.97161 own-crop IoU 0.8072 same-box IoU 0.7998 px fp32  91093 int8  73790
+      flips: upper-clothes→background 186, background→left-arm 44, background→right-arm 36, background→hair 29, background→upper-clothes 28, background→face 24
+      largest logit deltas: pants +0.229, hair -0.187, dress -0.172, coat -0.171, face +0.164
+  d240145327.jpg     bright 115.9 tensor 0.97133 own-crop IoU 1.0000 same-box IoU 1.0000 px fp32      0 int8      0
+      flips: background→right-arm 199, background→left-arm 79, background→hair 59, background→face 31, right-leg→right-arm 12, background→upper-clothes 9
+      largest logit deltas: background -0.355, dress -0.256, upper-clothes +0.245, face +0.214, pants -0.141
+  d32a83f75b.jpg     bright  82.9 tensor 0.98764 own-crop IoU 0.7848 same-box IoU 0.8048 px fp32  24743 int8  26873
+      flips: coat→background 73, pants→background 56, skirt→background 19, upper-clothes→coat 6, background→pants 5, skirt→pants 4
+      largest logit deltas: dress -0.236, coat -0.234, pants +0.176, hair +0.161, skirt -0.143

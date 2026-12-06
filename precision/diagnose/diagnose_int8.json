@@ -1,0 +1,470 @@
+[
+  {
+    "image": "0c4c4afd34.jpg",
+    "mean_brightness": 123.7,
+    "contrast": 61.4,
+    "tensor_mean_abs_logit_delta": 0.1944,
+    "tensor_class_agreement": 0.98658,
+    "mask_iou_own_crops": 0.6396,
+    "mask_iou_same_crop_box": 0.6664,
+    "mask_pixels_fp32": 10084,
+    "mask_pixels_int8_own_crop": 15503,
+    "mask_pixels_int8_same_box": 14812,
+    "crop_fp32": [
+      241,
+      35,
+      768,
+      933
+    ],
+    "crop_int8": [
+      242,
+      33,
+      768,
+      933
+    ],
+    "largest_class_deltas": {
+      "pants": 0.341,
+      "upper-clothes": 0.332,
+      "dress": -0.2797,
+      "skirt": -0.1702,
+      "background": -0.1658
+    },
+    "top_confusions": {
+      "background→coat": 66,
+      "dress→upper-clothes": 53,
+      "skirt→upper-clothes": 9,
+      "right-leg→background": 9,
+      "skirt→background": 8,
+      "left-arm→background": 8
+    }
+  },
+  {
+    "image": "1176417b87.jpg",
+    "mean_brightness": 127.1,
+    "contrast": 71.7,
+    "tensor_mean_abs_logit_delta": 0.162,
+    "tensor_class_agreement": 0.98983,
+    "mask_iou_own_crops": 0.8966,
+    "mask_iou_same_crop_box": 0.8849,
+    "mask_pixels_fp32": 37104,
+    "mask_pixels_int8_own_crop": 34083,
+    "mask_pixels_int8_same_box": 33343,
+    "crop_fp32": [
+      163,
+      112,
+      907,
+      1024
+    ],
+    "crop_int8": [
+      164,
+      112,
+      907,
+      1024
+    ],
+    "largest_class_deltas": {
+      "coat": -0.3074,
+      "pants": 0.1797,
+      "dress": -0.1695,
+      "hair": -0.1387,
+      "right-shoe": 0.1226
+    },
+    "top_confusions": {
+      "upper-clothes→background": 73,
+      "coat→hair": 37,
+      "coat→background": 13,
+      "coat→upper-clothes": 5,
+      "hair→background": 4,
+      "hair→face": 4
+    }
+  },
+  {
+    "image": "2063070612.jpg",
+    "mean_brightness": 155.8,
+    "contrast": 72.7,
+    "tensor_mean_abs_logit_delta": 0.253,
+    "tensor_class_agreement": 0.99548,
+    "mask_iou_own_crops": 0.188,
+    "mask_iou_same_crop_box": 0.2575,
+    "mask_pixels_fp32": 1560,
+    "mask_pixels_int8_own_crop": 4943,
+    "mask_pixels_int8_same_box": 5833,
+    "crop_fp32": [
+      294,
+      184,
+      516,
+      947
+    ],
+    "crop_int8": [
+      295,
+      183,
+      516,
+      948
+    ],
+    "largest_class_deltas": {
+      "coat": -0.4871,
+      "pants": 0.4523,
+      "upper-clothes": 0.3626,
+      "background": -0.3122,
+      "skirt": -0.2479
+    },
+    "top_confusions": {
+      "upper-clothes→left-arm": 16,
+      "upper-clothes→background": 8,
+      "background→left-arm": 6,
+      "coat→background": 5,
+      "coat→upper-clothes": 4,
+      "left-arm→background": 4
+    }
+  },
+  {
+    "image": "3a896173f5.jpg",
+    "mean_brightness": 191.3,
+    "contrast": 32.8,
+    "tensor_mean_abs_logit_delta": 0.1963,
+    "tensor_class_agreement": 0.96144,
+    "mask_iou_own_crops": 0.9934,
+    "mask_iou_same_crop_box": 0.9972,
+    "mask_pixels_fp32": 104743,
+    "mask_pixels_int8_own_crop": 104643,
+    "mask_pixels_int8_same_box": 104657,
+    "crop_fp32": [
+      0,
+      0,
+      845,
+      683
+    ],
+    "crop_int8": [
+      0,
+      0,
+      736,
+      683
+    ],
+    "largest_class_deltas": {
+      "upper-clothes": -0.3785,
+      "pants": 0.3352,
+      "dress": -0.3,
+      "coat": -0.2626,
+      "right-shoe": 0.1375
+    },
+    "top_confusions": {
+      "upper-clothes→background": 462,
+      "left-arm→background": 45,
+      "background→right-arm": 15,
+      "right-arm→background": 12,
+      "upper-clothes→right-arm": 6,
+      "face→background": 3
+    }
+  },
+  {
+    "image": "492dd2a8a6.jpg",
+    "mean_brightness": 104.4,
+    "contrast": 70.6,
+    "tensor_mean_abs_logit_delta": 0.1921,
+    "tensor_class_agreement": 0.98729,
+    "mask_iou_own_crops": 0.8573,
+    "mask_iou_same_crop_box": 0.8533,
+    "mask_pixels_fp32": 30634,
+    "mask_pixels_int8_own_crop": 34235,
+    "mask_pixels_int8_same_box": 34739,
+    "crop_fp32": [
+      288,
+      0,
+      986,
+      607
+    ],
+    "crop_int8": [
+      287,
+      0,
+      996,
+      607
+    ],
+    "largest_class_deltas": {
+      "dress": -0.2414,
+      "hair": 0.2224,
+      "skirt": -0.1827,
+      "upper-clothes": 0.178,
+      "face": 0.1726
+    },
+    "top_confusions": {
+      "background→hair": 47,
+      "background→left-arm": 40,
+      "upper-clothes→hair": 19,
+      "left-arm→background": 19,
+      "upper-clothes→background": 18,
+      "left-leg→left-arm": 13
+    }
+  },
+  {
+    "image": "644f769a2d.jpg",
+    "mean_brightness": 93.2,
+    "contrast": 66.8,
+    "tensor_mean_abs_logit_delta": 0.1106,
+    "tensor_class_agreement": 0.99259,
+    "mask_iou_own_crops": 0.9751,
+    "mask_iou_same_crop_box": 0.9751,
+    "mask_pixels_fp32": 38095,
+    "mask_pixels_int8_own_crop": 37886,
+    "mask_pixels_int8_same_box": 37886,
+    "crop_fp32": [
+      130,
+      0,
+      664,
+      681
+    ],
+    "crop_int8": [
+      130,
+      0,
+      664,
+      681
+    ],
+    "largest_class_deltas": {
+      "background": -0.157,
+      "jumpsuits": 0.0668,
+      "sunglasses": 0.065,
+      "pants": -0.0638,
+      "coat": -0.0551
+    },
+    "top_confusions": {
+      "upper-clothes→background": 40,
+      "pants→background": 16,
+      "background→upper-clothes": 11,
+      "right-arm→background": 11,
+      "background→face": 9,
+      "background→hair": 4
+    }
+  },
+  {
+    "image": "66975580f0.jpg",
+    "mean_brightness": 109.1,
+    "contrast": 71.3,
+    "tensor_mean_abs_logit_delta": 0.1503,
+    "tensor_class_agreement": 0.98475,
+    "mask_iou_own_crops": 0.9655,
+    "mask_iou_same_crop_box": 0.9655,
+    "mask_pixels_fp32": 231351,
+    "mask_pixels_int8_own_crop": 238344,
+    "mask_pixels_int8_same_box": 238344,
+    "crop_fp32": [
+      0,
+      0,
+      653,
+      1024
+    ],
+    "crop_int8": [
+      0,
+      0,
+      653,
+      1024
+    ],
+    "largest_class_deltas": {
+      "dress": -0.2012,
+      "coat": -0.1659,
+      "pants": 0.0983,
+      "right-leg": 0.0811,
+      "background": -0.0769
+    },
+    "top_confusions": {
+      "background→upper-clothes": 174,
+      "hair→background": 12,
+      "right-arm→background": 6,
+      "background→hair": 5,
+      "background→right-arm": 2,
+      "hair→upper-clothes": 2
+    }
+  },
+  {
+    "image": "8b45605140.jpg",
+    "mean_brightness": 88.7,
+    "contrast": 67.8,
+    "tensor_mean_abs_logit_delta": 0.1637,
+    "tensor_class_agreement": 0.97274,
+    "mask_iou_own_crops": 1.0,
+    "mask_iou_same_crop_box": 1.0,
+    "mask_pixels_fp32": 0,
+    "mask_pixels_int8_own_crop": 0,
+    "mask_pixels_int8_same_box": 0,
+    "crop_fp32": [
+      475,
+      49,
+      768,
+      655
+    ],
+    "crop_int8": [
+      473,
+      49,
+      762,
+      654
+    ],
+    "largest_class_deltas": {
+      "upper-clothes": 0.1913,
+      "hair": 0.1886,
+      "dress": -0.1225,
+      "face": 0.0837,
+      "jumpsuits": 0.0835
+    },
+    "top_confusions": {
+      "coat→upper-clothes": 241,
+      "coat→background": 37,
+      "pants→background": 30,
+      "background→hair": 25,
+      "right-shoe→background": 18,
+      "background→upper-clothes": 12
+    }
+  },
+  {
+    "image": "adfe43bd2d.jpg",
+    "mean_brightness": 71.6,
+    "contrast": 62.1,
+    "tensor_mean_abs_logit_delta": 0.1736,
+    "tensor_class_agreement": 0.9976,
+    "mask_iou_own_crops": 0.4033,
+    "mask_iou_same_crop_box": 0.4033,
+    "mask_pixels_fp32": 121,
+    "mask_pixels_int8_own_crop": 300,
+    "mask_pixels_int8_same_box": 300,
+    "crop_fp32": [
+      100,
+      95,
+      1024,
+      570
+    ],
+    "crop_int8": [
+      100,
+      95,
+      1024,
+      570
+    ],
+    "largest_class_deltas": {
+      "coat": -0.2653,
+      "skirt": -0.2473,
+      "upper-clothes": 0.1703,
+      "right-leg": 0.1338,
+      "background": -0.1273
+    },
+    "top_confusions": {
+      "coat→background": 9,
+      "coat→right-arm": 8,
+      "background→left-leg": 6,
+      "background→right-arm": 4,
+      "hair→background": 3,
+      "background→coat": 2
+    }
+  },
+  {
+    "image": "cb307baa91.jpg",
+    "mean_brightness": 140.0,
+    "contrast": 79.8,
+    "tensor_mean_abs_logit_delta": 0.195,
+    "tensor_class_agreement": 0.97161,
+    "mask_iou_own_crops": 0.8072,
+    "mask_iou_same_crop_box": 0.7998,
+    "mask_pixels_fp32": 91093,
+    "mask_pixels_int8_own_crop": 73790,
+    "mask_pixels_int8_same_box": 72973,
+    "crop_fp32": [
+      263,
+      0,
+      943,
+      679
+    ],
+    "crop_int8": [
+      287,
+      0,
+      941,
+      679
+    ],
+    "largest_class_deltas": {
+      "pants": 0.229,
+      "hair": -0.1869,
+      "dress": -0.172,
+      "coat": -0.1713,
+      "face": 0.1644
+    },
+    "top_confusions": {
+      "upper-clothes→background": 186,
+      "background→left-arm": 44,
+      "background→right-arm": 36,
+      "background→hair": 29,
+      "background→upper-clothes": 28,
+      "background→face": 24
+    }
+  },
+  {
+    "image": "d240145327.jpg",
+    "mean_brightness": 115.9,
+    "contrast": 65.5,
+    "tensor_mean_abs_logit_delta": 0.1672,
+    "tensor_class_agreement": 0.97133,
+    "mask_iou_own_crops": 1.0,
+    "mask_iou_same_crop_box": 1.0,
+    "mask_pixels_fp32": 0,
+    "mask_pixels_int8_own_crop": 0,
+    "mask_pixels_int8_same_box": 0,
+    "crop_fp32": [
+      0,
+      0,
+      943,
+      518
+    ],
+    "crop_int8": [
+      0,
+      0,
+      1023,
+      565
+    ],
+    "largest_class_deltas": {
+      "background": -0.3547,
+      "dress": -0.2561,
+      "upper-clothes": 0.2454,
+      "face": 0.214,
+      "pants": -0.1412
+    },
+    "top_confusions": {
+      "background→right-arm": 199,
+      "background→left-arm": 79,
+      "background→hair": 59,
+      "background→face": 31,
+      "right-leg→right-arm": 12,
+      "background→upper-clothes": 9
+    }
+  },
+  {
+    "image": "d32a83f75b.jpg",
+    "mean_brightness": 82.9,
+    "contrast": 73.1,
+    "tensor_mean_abs_logit_delta": 0.1635,
+    "tensor_class_agreement": 0.98764,
+    "mask_iou_own_crops": 0.7848,
+    "mask_iou_same_crop_box": 0.8048,
+    "mask_pixels_fp32": 24743,
+    "mask_pixels_int8_own_crop": 26873,
+    "mask_pixels_int8_same_box": 26159,
+    "crop_fp32": [
+      179,
+      0,
+      676,
+      681
+    ],
+    "crop_int8": [
+      180,
+      0,
+      675,
+      681
+    ],
+    "largest_class_deltas": {
+      "dress": -0.2357,
+      "coat": -0.2342,
+      "pants": 0.1765,
+      "hair": 0.1611,
+      "skirt": -0.1426
+    },
+    "top_confusions": {
+      "coat→background": 73,
+      "pants→background": 56,
+      "skirt→background": 19,
+      "upper-clothes→coat": 6,
+      "background→pants": 5,
+      "skirt→pants": 4
+    }
+  }
+]

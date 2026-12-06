@@ -1,0 +1,11 @@
+Weight licence status (unchanged by these measurements)
+======================================================
+* SCHP source code: MIT (GoGoDuck912/Self-Correction-Human-Parsing).
+* Trained weights: published by the authors without a separate weights licence; the
+  HuggingFace mirrors assert apache-2.0, which is not more authoritative than upstream.
+* LIP (the training dataset): academic research use.
+=> Commercial redistribution of these weights is NOT verified. Public APK downloads that
+   bundle them are therefore a known, documented risk (see TShirtLab/docs/model-verification.md),
+   and commercial use is not claimed anywhere in the app or the release notes.
+* What this workflow produces (ONNX variants) carries exactly the same status. They are
+  uploaded as workflow artifacts for testing, not as a redistributable model release.

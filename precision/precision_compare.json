@@ -1,0 +1,3334 @@
+[
+  {
+    "image": "0c4c4afd34.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1153.1,
+          1170.1,
+          1105.5
+        ],
+        "median_ms": 1153.1,
+        "first_run_ms": 1153.1,
+        "mask_pixels": 10084,
+        "edge_quality": 111.59,
+        "peak_rss_mb": 1134.9,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "left-shoe",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          570.3,
+          550.9,
+          553.0
+        ],
+        "median_ms": 553.0,
+        "first_run_ms": 570.3,
+        "mask_pixels": 8237,
+        "edge_quality": 103.98,
+        "peak_rss_mb": 1134.9,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "left-shoe",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          555.4,
+          546.8,
+          552.3
+        ],
+        "median_ms": 552.3,
+        "first_run_ms": 555.4,
+        "mask_pixels": 8237,
+        "edge_quality": 103.98,
+        "peak_rss_mb": 1134.9,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "left-shoe",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          557.0,
+          546.2,
+          544.1
+        ],
+        "median_ms": 546.2,
+        "first_run_ms": 557.0,
+        "mask_pixels": 8237,
+        "edge_quality": 103.98,
+        "peak_rss_mb": 1134.9,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "left-shoe",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          561.4,
+          551.0,
+          556.3
+        ],
+        "median_ms": 556.3,
+        "first_run_ms": 561.4,
+        "mask_pixels": 15503,
+        "edge_quality": 100.6,
+        "peak_rss_mb": 1134.9,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "left-shoe",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          575.3,
+          561.2,
+          558.9
+        ],
+        "median_ms": 561.2,
+        "first_run_ms": 575.3,
+        "mask_pixels": 14942,
+        "edge_quality": 102.95,
+        "peak_rss_mb": 1134.9,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "left-shoe",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1180.5,
+          1153.3,
+          1125.1
+        ],
+        "median_ms": 1153.3,
+        "first_run_ms": 1180.5,
+        "mask_pixels": 10084,
+        "edge_quality": 111.59,
+        "peak_rss_mb": 1340.9,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "left-shoe",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.7681,
+        "class_agreement": 0.9434,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.7681,
+        "class_agreement": 0.9434,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.7681,
+        "class_agreement": 0.9434,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.6396,
+        "class_agreement": 0.9555,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.6691,
+        "class_agreement": 0.9511,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.5091,
+        "class_agreement": 0.9599,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.5323,
+        "class_agreement": 0.9639,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.7681,
+        "class_agreement": 0.9433,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.5091,
+        "class_agreement": 0.9599,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.5323,
+        "class_agreement": 0.9639,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.7681,
+        "class_agreement": 0.9433,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.5091,
+        "class_agreement": 0.9599,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.5323,
+        "class_agreement": 0.9639,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.7681,
+        "class_agreement": 0.9433,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.9229,
+        "class_agreement": 0.9808,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.6396,
+        "class_agreement": 0.9555,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.6691,
+        "class_agreement": 0.951,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "1176417b87.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1270.1,
+          1216.6,
+          1208.7
+        ],
+        "median_ms": 1216.6,
+        "first_run_ms": 1270.1,
+        "mask_pixels": 37104,
+        "edge_quality": 112.28,
+        "peak_rss_mb": 1678.1,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          650.3,
+          632.4,
+          631.4
+        ],
+        "median_ms": 632.4,
+        "first_run_ms": 650.3,
+        "mask_pixels": 32491,
+        "edge_quality": 97.84,
+        "peak_rss_mb": 1678.1,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          650.6,
+          640.8,
+          649.0
+        ],
+        "median_ms": 649.0,
+        "first_run_ms": 650.6,
+        "mask_pixels": 32491,
+        "edge_quality": 97.84,
+        "peak_rss_mb": 1678.1,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          646.4,
+          646.3,
+          644.1
+        ],
+        "median_ms": 646.3,
+        "first_run_ms": 646.4,
+        "mask_pixels": 32491,
+        "edge_quality": 97.84,
+        "peak_rss_mb": 1678.1,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          647.5,
+          643.8,
+          636.5
+        ],
+        "median_ms": 643.8,
+        "first_run_ms": 647.5,
+        "mask_pixels": 34083,
+        "edge_quality": 105.51,
+        "peak_rss_mb": 1678.1,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          652.8,
+          650.5,
+          640.9
+        ],
+        "median_ms": 650.5,
+        "first_run_ms": 652.8,
+        "mask_pixels": 35081,
+        "edge_quality": 109.27,
+        "peak_rss_mb": 1678.1,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1270.5,
+          1198.8,
+          1203.7
+        ],
+        "median_ms": 1203.7,
+        "first_run_ms": 1270.5,
+        "mask_pixels": 37107,
+        "edge_quality": 112.26,
+        "peak_rss_mb": 1678.1,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.8738,
+        "class_agreement": 0.9906,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.8738,
+        "class_agreement": 0.9906,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.8738,
+        "class_agreement": 0.9906,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.8966,
+        "class_agreement": 0.9914,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.9305,
+        "class_agreement": 0.9919,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 0.9997,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.9365,
+        "class_agreement": 0.9951,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.8853,
+        "class_agreement": 0.9943,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.8737,
+        "class_agreement": 0.9907,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.9365,
+        "class_agreement": 0.9951,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.8853,
+        "class_agreement": 0.9943,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.8737,
+        "class_agreement": 0.9907,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.9365,
+        "class_agreement": 0.9951,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.8853,
+        "class_agreement": 0.9943,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.8737,
+        "class_agreement": 0.9907,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.9206,
+        "class_agreement": 0.996,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.8966,
+        "class_agreement": 0.9914,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.9305,
+        "class_agreement": 0.9919,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "2063070612.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1095.9,
+          1044.9,
+          1053.2
+        ],
+        "median_ms": 1053.2,
+        "first_run_ms": 1095.9,
+        "mask_pixels": 1560,
+        "edge_quality": 11.26,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hat",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          489.7,
+          482.9,
+          480.2
+        ],
+        "median_ms": 482.9,
+        "first_run_ms": 489.7,
+        "mask_pixels": 3818,
+        "edge_quality": 57.16,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          492.3,
+          492.5,
+          492.1
+        ],
+        "median_ms": 492.3,
+        "first_run_ms": 492.3,
+        "mask_pixels": 3818,
+        "edge_quality": 57.16,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          486.7,
+          488.2,
+          489.5
+        ],
+        "median_ms": 488.2,
+        "first_run_ms": 486.7,
+        "mask_pixels": 3818,
+        "edge_quality": 57.16,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          496.9,
+          488.4,
+          482.6
+        ],
+        "median_ms": 488.4,
+        "first_run_ms": 496.9,
+        "mask_pixels": 4943,
+        "edge_quality": 45.4,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "scarf",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          502.4,
+          491.0,
+          489.1
+        ],
+        "median_ms": 491.0,
+        "first_run_ms": 502.4,
+        "mask_pixels": 6751,
+        "edge_quality": 44.74,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1108.3,
+          1049.4,
+          1060.7
+        ],
+        "median_ms": 1060.7,
+        "first_run_ms": 1108.3,
+        "mask_pixels": 1560,
+        "edge_quality": 11.27,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hat",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "skirt",
+          "socks",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.0628,
+        "class_agreement": 0.9763,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.0628,
+        "class_agreement": 0.9763,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.0628,
+        "class_agreement": 0.9763,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.188,
+        "class_agreement": 0.9841,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.2305,
+        "class_agreement": 0.9802,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 0.9987,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.6796,
+        "class_agreement": 0.9876,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.5289,
+        "class_agreement": 0.9868,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.0628,
+        "class_agreement": 0.9763,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.6796,
+        "class_agreement": 0.9876,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.5289,
+        "class_agreement": 0.9868,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.0628,
+        "class_agreement": 0.9763,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.6796,
+        "class_agreement": 0.9876,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.5289,
+        "class_agreement": 0.9868,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.0628,
+        "class_agreement": 0.9763,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.6787,
+        "class_agreement": 0.9888,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.1878,
+        "class_agreement": 0.9841,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.2305,
+        "class_agreement": 0.9802,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "3a896173f5.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1212.1,
+          1113.5,
+          1130.0
+        ],
+        "median_ms": 1130.0,
+        "first_run_ms": 1212.1,
+        "mask_pixels": 104743,
+        "edge_quality": 85.05,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          546.5,
+          540.9,
+          529.6
+        ],
+        "median_ms": 540.9,
+        "first_run_ms": 546.5,
+        "mask_pixels": 104600,
+        "edge_quality": 87.25,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          553.5,
+          545.9,
+          538.2
+        ],
+        "median_ms": 545.9,
+        "first_run_ms": 553.5,
+        "mask_pixels": 104600,
+        "edge_quality": 87.25,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          558.2,
+          548.1,
+          555.9
+        ],
+        "median_ms": 555.9,
+        "first_run_ms": 558.2,
+        "mask_pixels": 104600,
+        "edge_quality": 87.25,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          569.7,
+          552.0,
+          549.3
+        ],
+        "median_ms": 552.0,
+        "first_run_ms": 569.7,
+        "mask_pixels": 104643,
+        "edge_quality": 85.5,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          554.2,
+          547.8,
+          550.0
+        ],
+        "median_ms": 550.0,
+        "first_run_ms": 554.2,
+        "mask_pixels": 104325,
+        "edge_quality": 85.95,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1186.8,
+          1132.0,
+          1125.0
+        ],
+        "median_ms": 1132.0,
+        "first_run_ms": 1186.8,
+        "mask_pixels": 104742,
+        "edge_quality": 84.98,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.9916,
+        "class_agreement": 0.9797,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.9916,
+        "class_agreement": 0.9797,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.9916,
+        "class_agreement": 0.9797,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.9934,
+        "class_agreement": 0.9806,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.9913,
+        "class_agreement": 0.9798,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.9953,
+        "class_agreement": 0.9976,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.9945,
+        "class_agreement": 0.9974,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.9916,
+        "class_agreement": 0.9797,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.9953,
+        "class_agreement": 0.9976,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.9945,
+        "class_agreement": 0.9974,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.9916,
+        "class_agreement": 0.9797,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.9953,
+        "class_agreement": 0.9976,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.9945,
+        "class_agreement": 0.9974,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.9916,
+        "class_agreement": 0.9797,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.9949,
+        "class_agreement": 0.9975,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.9934,
+        "class_agreement": 0.9806,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.9913,
+        "class_agreement": 0.9798,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "492dd2a8a6.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1136.9,
+          1091.8,
+          1097.0
+        ],
+        "median_ms": 1097.0,
+        "first_run_ms": 1136.9,
+        "mask_pixels": 30634,
+        "edge_quality": 95.15,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "scarf",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          545.2,
+          521.6,
+          519.5
+        ],
+        "median_ms": 521.6,
+        "first_run_ms": 545.2,
+        "mask_pixels": 34379,
+        "edge_quality": 96.92,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "scarf",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          550.6,
+          528.3,
+          525.4
+        ],
+        "median_ms": 528.3,
+        "first_run_ms": 550.6,
+        "mask_pixels": 34379,
+        "edge_quality": 96.92,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "scarf",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          546.0,
+          531.0,
+          534.9
+        ],
+        "median_ms": 534.9,
+        "first_run_ms": 546.0,
+        "mask_pixels": 34379,
+        "edge_quality": 96.92,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "scarf",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          538.0,
+          512.3,
+          514.5
+        ],
+        "median_ms": 514.5,
+        "first_run_ms": 538.0,
+        "mask_pixels": 34235,
+        "edge_quality": 98.45,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "right-arm",
+          "scarf",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          538.6,
+          720.6,
+          782.4
+        ],
+        "median_ms": 720.6,
+        "first_run_ms": 538.6,
+        "mask_pixels": 34309,
+        "edge_quality": 98.35,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "right-arm",
+          "scarf",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1150.3,
+          1088.5,
+          1091.8
+        ],
+        "median_ms": 1091.8,
+        "first_run_ms": 1150.3,
+        "mask_pixels": 30633,
+        "edge_quality": 95.21,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "scarf",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.8427,
+        "class_agreement": 0.9784,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.8427,
+        "class_agreement": 0.9784,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.8427,
+        "class_agreement": 0.9784,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.8573,
+        "class_agreement": 0.9804,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.8523,
+        "class_agreement": 0.9786,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 0.9998,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.9763,
+        "class_agreement": 0.9948,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.9704,
+        "class_agreement": 0.9953,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.8427,
+        "class_agreement": 0.9783,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.9763,
+        "class_agreement": 0.9948,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.9704,
+        "class_agreement": 0.9953,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.8427,
+        "class_agreement": 0.9783,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.9763,
+        "class_agreement": 0.9948,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.9704,
+        "class_agreement": 0.9953,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.8427,
+        "class_agreement": 0.9783,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.9816,
+        "class_agreement": 0.9938,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.8572,
+        "class_agreement": 0.9804,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.8523,
+        "class_agreement": 0.9786,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "644f769a2d.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1115.1,
+          1063.8,
+          1067.5
+        ],
+        "median_ms": 1067.5,
+        "first_run_ms": 1115.1,
+        "mask_pixels": 38095,
+        "edge_quality": 197.83,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hat",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          518.7,
+          498.1,
+          494.6
+        ],
+        "median_ms": 498.1,
+        "first_run_ms": 518.7,
+        "mask_pixels": 42029,
+        "edge_quality": 204.39,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hat",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          522.8,
+          514.9,
+          519.8
+        ],
+        "median_ms": 519.8,
+        "first_run_ms": 522.8,
+        "mask_pixels": 42029,
+        "edge_quality": 204.39,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hat",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          522.4,
+          506.6,
+          511.6
+        ],
+        "median_ms": 511.6,
+        "first_run_ms": 522.4,
+        "mask_pixels": 42029,
+        "edge_quality": 204.39,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hat",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          522.1,
+          515.5,
+          515.4
+        ],
+        "median_ms": 515.5,
+        "first_run_ms": 522.1,
+        "mask_pixels": 37886,
+        "edge_quality": 197.78,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hat",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          529.1,
+          515.3,
+          516.1
+        ],
+        "median_ms": 516.1,
+        "first_run_ms": 529.1,
+        "mask_pixels": 35825,
+        "edge_quality": 190.8,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "glove",
+          "hat",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1126.0,
+          1083.1,
+          1073.6
+        ],
+        "median_ms": 1083.1,
+        "first_run_ms": 1126.0,
+        "mask_pixels": 38105,
+        "edge_quality": 197.69,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hat",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.8648,
+        "class_agreement": 0.9833,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.8648,
+        "class_agreement": 0.9833,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.8648,
+        "class_agreement": 0.9833,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.9751,
+        "class_agreement": 0.9939,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.9323,
+        "class_agreement": 0.9911,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 0.9996,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.8596,
+        "class_agreement": 0.9812,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.8218,
+        "class_agreement": 0.9811,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.8651,
+        "class_agreement": 0.9833,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.8596,
+        "class_agreement": 0.9812,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.8218,
+        "class_agreement": 0.9811,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.8651,
+        "class_agreement": 0.9833,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.8596,
+        "class_agreement": 0.9812,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.8218,
+        "class_agreement": 0.9811,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.8651,
+        "class_agreement": 0.9833,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.9343,
+        "class_agreement": 0.9901,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.9753,
+        "class_agreement": 0.9939,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.9322,
+        "class_agreement": 0.9911,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "66975580f0.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1197.5,
+          1160.6,
+          1154.5
+        ],
+        "median_ms": 1160.6,
+        "first_run_ms": 1197.5,
+        "mask_pixels": 231351,
+        "edge_quality": 66.69,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          616.2,
+          596.4,
+          597.0
+        ],
+        "median_ms": 597.0,
+        "first_run_ms": 616.2,
+        "mask_pixels": 231495,
+        "edge_quality": 66.31,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          606.4,
+          581.9,
+          582.8
+        ],
+        "median_ms": 582.8,
+        "first_run_ms": 606.4,
+        "mask_pixels": 231495,
+        "edge_quality": 66.31,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          612.3,
+          600.6,
+          607.2
+        ],
+        "median_ms": 607.2,
+        "first_run_ms": 612.3,
+        "mask_pixels": 231495,
+        "edge_quality": 66.31,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          623.6,
+          580.5,
+          580.9
+        ],
+        "median_ms": 580.9,
+        "first_run_ms": 623.6,
+        "mask_pixels": 238344,
+        "edge_quality": 72.16,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          610.1,
+          611.5,
+          604.7
+        ],
+        "median_ms": 610.1,
+        "first_run_ms": 610.1,
+        "mask_pixels": 231257,
+        "edge_quality": 66.18,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1228.1,
+          1170.4,
+          1169.4
+        ],
+        "median_ms": 1170.4,
+        "first_run_ms": 1228.1,
+        "mask_pixels": 231351,
+        "edge_quality": 66.69,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.9967,
+        "class_agreement": 0.9953,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.9967,
+        "class_agreement": 0.9953,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.9967,
+        "class_agreement": 0.9953,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.9655,
+        "class_agreement": 0.9966,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.9962,
+        "class_agreement": 0.9965,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.9645,
+        "class_agreement": 0.995,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.997,
+        "class_agreement": 0.9955,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.9967,
+        "class_agreement": 0.9952,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.9645,
+        "class_agreement": 0.995,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.997,
+        "class_agreement": 0.9955,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.9967,
+        "class_agreement": 0.9952,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.9645,
+        "class_agreement": 0.995,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.997,
+        "class_agreement": 0.9955,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.9967,
+        "class_agreement": 0.9952,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.9653,
+        "class_agreement": 0.9959,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.9655,
+        "class_agreement": 0.9966,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.9962,
+        "class_agreement": 0.9965,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "8b45605140.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1225.3,
+          1040.7,
+          1037.4
+        ],
+        "median_ms": 1040.7,
+        "first_run_ms": 1225.3,
+        "mask_pixels": 0,
+        "edge_quality": 0.0,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "hat",
+          "pants",
+          "right-arm",
+          "right-leg"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          488.7,
+          472.4,
+          469.9
+        ],
+        "median_ms": 472.4,
+        "first_run_ms": 488.7,
+        "mask_pixels": 3528,
+        "edge_quality": 71.92,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "hat",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          489.3,
+          479.0,
+          479.4
+        ],
+        "median_ms": 479.4,
+        "first_run_ms": 489.3,
+        "mask_pixels": 3528,
+        "edge_quality": 71.92,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "hat",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          489.7,
+          480.6,
+          478.4
+        ],
+        "median_ms": 480.6,
+        "first_run_ms": 489.7,
+        "mask_pixels": 3528,
+        "edge_quality": 71.92,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "hat",
+          "left-leg",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          479.2,
+          456.3,
+          457.1
+        ],
+        "median_ms": 457.1,
+        "first_run_ms": 479.2,
+        "mask_pixels": 0,
+        "edge_quality": 0.0,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "hat",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "right-shoe",
+          "scarf"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          487.5,
+          471.4,
+          476.3
+        ],
+        "median_ms": 476.3,
+        "first_run_ms": 487.5,
+        "mask_pixels": 688,
+        "edge_quality": 56.46,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "hat",
+          "pants",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1088.5,
+          1034.0,
+          1034.7
+        ],
+        "median_ms": 1034.7,
+        "first_run_ms": 1088.5,
+        "mask_pixels": 0,
+        "edge_quality": 0.0,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "hat",
+          "pants",
+          "right-arm",
+          "right-leg"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.984,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.984,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.984,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9915,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9883,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9847,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.1893,
+        "class_agreement": 0.986,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.984,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9847,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.1893,
+        "class_agreement": 0.986,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.984,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9847,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.1893,
+        "class_agreement": 0.986,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.984,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9869,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9915,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9883,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "adfe43bd2d.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1131.0,
+          1105.6,
+          1086.8
+        ],
+        "median_ms": 1105.6,
+        "first_run_ms": 1131.0,
+        "mask_pixels": 121,
+        "edge_quality": 19.86,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          537.6,
+          519.6,
+          519.4
+        ],
+        "median_ms": 519.6,
+        "first_run_ms": 537.6,
+        "mask_pixels": 1368,
+        "edge_quality": 74.23,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "right-arm",
+          "scarf",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          516.9,
+          524.6,
+          522.5
+        ],
+        "median_ms": 522.5,
+        "first_run_ms": 516.9,
+        "mask_pixels": 1368,
+        "edge_quality": 74.23,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "right-arm",
+          "scarf",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          522.3,
+          513.8,
+          518.8
+        ],
+        "median_ms": 518.8,
+        "first_run_ms": 522.3,
+        "mask_pixels": 1368,
+        "edge_quality": 74.23,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "right-arm",
+          "scarf",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          538.8,
+          530.4,
+          534.9
+        ],
+        "median_ms": 534.9,
+        "first_run_ms": 538.8,
+        "mask_pixels": 300,
+        "edge_quality": 49.72,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-leg",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          543.6,
+          526.6,
+          527.9
+        ],
+        "median_ms": 527.9,
+        "first_run_ms": 543.6,
+        "mask_pixels": 1099,
+        "edge_quality": 51.7,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "left-leg",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1156.8,
+          1103.6,
+          1103.5
+        ],
+        "median_ms": 1103.6,
+        "first_run_ms": 1156.8,
+        "mask_pixels": 121,
+        "edge_quality": 19.86,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "skirt",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.0885,
+        "class_agreement": 0.9722,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.0885,
+        "class_agreement": 0.9722,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.0885,
+        "class_agreement": 0.9722,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.4033,
+        "class_agreement": 0.9865,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.1101,
+        "class_agreement": 0.981,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.2026,
+        "class_agreement": 0.9727,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.7774,
+        "class_agreement": 0.9846,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.0885,
+        "class_agreement": 0.9723,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.2026,
+        "class_agreement": 0.9727,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.7774,
+        "class_agreement": 0.9846,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.0885,
+        "class_agreement": 0.9723,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.2026,
+        "class_agreement": 0.9727,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.7774,
+        "class_agreement": 0.9846,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.0885,
+        "class_agreement": 0.9723,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.2558,
+        "class_agreement": 0.9846,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.4033,
+        "class_agreement": 0.9865,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.1101,
+        "class_agreement": 0.981,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "cb307baa91.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1133.6,
+          1097.9,
+          1115.4
+        ],
+        "median_ms": 1115.4,
+        "first_run_ms": 1133.6,
+        "mask_pixels": 91093,
+        "edge_quality": 87.57,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "sunglasses",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          537.7,
+          521.6,
+          515.0
+        ],
+        "median_ms": 521.6,
+        "first_run_ms": 537.7,
+        "mask_pixels": 71358,
+        "edge_quality": 58.51,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "sunglasses",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          529.7,
+          512.9,
+          514.2
+        ],
+        "median_ms": 514.2,
+        "first_run_ms": 529.7,
+        "mask_pixels": 71358,
+        "edge_quality": 58.51,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "sunglasses",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          539.2,
+          531.6,
+          534.8
+        ],
+        "median_ms": 534.8,
+        "first_run_ms": 539.2,
+        "mask_pixels": 71358,
+        "edge_quality": 58.51,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "sunglasses",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          527.2,
+          512.7,
+          510.5
+        ],
+        "median_ms": 512.7,
+        "first_run_ms": 527.2,
+        "mask_pixels": 73790,
+        "edge_quality": 67.58,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "sunglasses",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          538.2,
+          531.9,
+          533.3
+        ],
+        "median_ms": 533.3,
+        "first_run_ms": 538.2,
+        "mask_pixels": 69570,
+        "edge_quality": 56.39,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "sunglasses",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1146.8,
+          1098.1,
+          1106.3
+        ],
+        "median_ms": 1106.3,
+        "first_run_ms": 1146.8,
+        "mask_pixels": 91088,
+        "edge_quality": 87.51,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "sunglasses",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.7815,
+        "class_agreement": 0.9774,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.7815,
+        "class_agreement": 0.9774,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.7815,
+        "class_agreement": 0.9774,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.8072,
+        "class_agreement": 0.9835,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.7624,
+        "class_agreement": 0.973,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 0.9999,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.963,
+        "class_agreement": 0.9785,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.9676,
+        "class_agreement": 0.9736,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.7815,
+        "class_agreement": 0.9775,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.963,
+        "class_agreement": 0.9785,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.9676,
+        "class_agreement": 0.9736,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.7815,
+        "class_agreement": 0.9775,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.963,
+        "class_agreement": 0.9785,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.9676,
+        "class_agreement": 0.9736,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.7815,
+        "class_agreement": 0.9775,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.9397,
+        "class_agreement": 0.9758,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.8072,
+        "class_agreement": 0.9835,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.7624,
+        "class_agreement": 0.973,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "d240145327.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1147.5,
+          1102.1,
+          1105.6
+        ],
+        "median_ms": 1105.6,
+        "first_run_ms": 1147.5,
+        "mask_pixels": 0,
+        "edge_quality": 0.0,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "hair"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          296.4,
+          300.3,
+          288.3
+        ],
+        "median_ms": 296.4,
+        "first_run_ms": 296.4,
+        "mask_pixels": 268,
+        "edge_quality": 144.26,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "hair",
+          "hat",
+          "left-arm",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          279.4,
+          290.0,
+          289.5
+        ],
+        "median_ms": 289.5,
+        "first_run_ms": 279.4,
+        "mask_pixels": 268,
+        "edge_quality": 144.26,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "hair",
+          "hat",
+          "left-arm",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          287.9,
+          295.8,
+          289.4
+        ],
+        "median_ms": 289.4,
+        "first_run_ms": 287.9,
+        "mask_pixels": 268,
+        "edge_quality": 144.26,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "hair",
+          "hat",
+          "left-arm",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          564.5,
+          547.5,
+          555.4
+        ],
+        "median_ms": 555.4,
+        "first_run_ms": 564.5,
+        "mask_pixels": 0,
+        "edge_quality": 0.0,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          295.8,
+          311.6,
+          295.0
+        ],
+        "median_ms": 295.8,
+        "first_run_ms": 295.8,
+        "mask_pixels": 231,
+        "edge_quality": 105.91,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "hair",
+          "left-arm",
+          "right-arm",
+          "right-leg",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1171.1,
+          1215.7,
+          1111.9
+        ],
+        "median_ms": 1171.1,
+        "first_run_ms": 1171.1,
+        "mask_pixels": 0,
+        "edge_quality": 0.0,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "hair"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9246,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9246,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9246,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9674,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9244,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9407,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.3132,
+        "class_agreement": 0.9759,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9246,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9407,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.3132,
+        "class_agreement": 0.9759,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9246,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9407,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.3132,
+        "class_agreement": 0.9759,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9246,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9348,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 1.0,
+        "class_agreement": 0.9674,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.0,
+        "class_agreement": 0.9244,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  },
+  {
+    "image": "d32a83f75b.jpg",
+    "precisions": {
+      "fp32": {
+        "bytes": 266863411,
+        "times_ms": [
+          1114.6,
+          1056.5,
+          1064.0
+        ],
+        "median_ms": 1064.0,
+        "first_run_ms": 1114.6,
+        "mask_pixels": 24743,
+        "edge_quality": 106.53,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hair",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_shipped": {
+        "bytes": 67247236,
+        "times_ms": [
+          509.5,
+          507.8,
+          513.0
+        ],
+        "median_ms": 509.5,
+        "first_run_ms": 509.5,
+        "mask_pixels": 33288,
+        "edge_quality": 116.77,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "glove",
+          "hair",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel12": {
+        "bytes": 67247236,
+        "times_ms": [
+          512.3,
+          495.7,
+          494.1
+        ],
+        "median_ms": 495.7,
+        "first_run_ms": 512.3,
+        "mask_pixels": 33288,
+        "edge_quality": 116.77,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "glove",
+          "hair",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_pertensor": {
+        "bytes": 67247236,
+        "times_ms": [
+          520.3,
+          508.4,
+          507.2
+        ],
+        "median_ms": 508.4,
+        "first_run_ms": 520.3,
+        "mask_pixels": 33288,
+        "edge_quality": 116.77,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "glove",
+          "hair",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_perchannel": {
+        "bytes": 67996372,
+        "times_ms": [
+          517.0,
+          501.5,
+          496.2
+        ],
+        "median_ms": 501.5,
+        "first_run_ms": 517.0,
+        "mask_pixels": 26873,
+        "edge_quality": 109.45,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "glove",
+          "hair",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "int8_augmented": {
+        "bytes": 67996372,
+        "times_ms": [
+          517.1,
+          514.5,
+          510.7
+        ],
+        "median_ms": 514.5,
+        "first_run_ms": 517.1,
+        "mask_pixels": 33322,
+        "edge_quality": 112.09,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "dress",
+          "face",
+          "glove",
+          "hair",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      },
+      "fp16": {
+        "bytes": 133530735,
+        "times_ms": [
+          1122.2,
+          1080.3,
+          1071.9
+        ],
+        "median_ms": 1080.3,
+        "first_run_ms": 1122.2,
+        "mask_pixels": 24764,
+        "edge_quality": 106.64,
+        "peak_rss_mb": 1696.7,
+        "classes_present": [
+          "background",
+          "coat",
+          "face",
+          "glove",
+          "hair",
+          "left-arm",
+          "pants",
+          "right-arm",
+          "upper-clothes"
+        ]
+      }
+    },
+    "pairwise_disagreement": {
+      "fp32_vs_int8_shipped": {
+        "mask_iou": 0.7267,
+        "class_agreement": 0.9806,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel12": {
+        "mask_iou": 0.7267,
+        "class_agreement": 0.9806,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_pertensor": {
+        "mask_iou": 0.7267,
+        "class_agreement": 0.9806,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_perchannel": {
+        "mask_iou": 0.7848,
+        "class_agreement": 0.9862,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_int8_augmented": {
+        "mask_iou": 0.7243,
+        "class_agreement": 0.9793,
+        "label": "disagreement metric, not accuracy"
+      },
+      "fp32_vs_fp16": {
+        "mask_iou": 0.9992,
+        "class_agreement": 0.9999,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel12": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_perchannel": {
+        "mask_iou": 0.7783,
+        "class_agreement": 0.9885,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_int8_augmented": {
+        "mask_iou": 0.9584,
+        "class_agreement": 0.9933,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_shipped_vs_fp16": {
+        "mask_iou": 0.7273,
+        "class_agreement": 0.9807,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_pertensor": {
+        "mask_iou": 1.0,
+        "class_agreement": 1.0,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_perchannel": {
+        "mask_iou": 0.7783,
+        "class_agreement": 0.9885,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_int8_augmented": {
+        "mask_iou": 0.9584,
+        "class_agreement": 0.9933,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel12_vs_fp16": {
+        "mask_iou": 0.7273,
+        "class_agreement": 0.9807,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_perchannel": {
+        "mask_iou": 0.7783,
+        "class_agreement": 0.9885,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_int8_augmented": {
+        "mask_iou": 0.9584,
+        "class_agreement": 0.9933,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_pertensor_vs_fp16": {
+        "mask_iou": 0.7273,
+        "class_agreement": 0.9807,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_int8_augmented": {
+        "mask_iou": 0.7916,
+        "class_agreement": 0.9881,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_perchannel_vs_fp16": {
+        "mask_iou": 0.7855,
+        "class_agreement": 0.9863,
+        "label": "disagreement metric, not accuracy"
+      },
+      "int8_augmented_vs_fp16": {
+        "mask_iou": 0.725,
+        "class_agreement": 0.9794,
+        "label": "disagreement metric, not accuracy"
+      }
+    }
+  }
+]

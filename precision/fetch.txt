@@ -1,0 +1,26 @@
+openverse 'man wearing white t-shirt': 12 results
+  skip licence 'by 2.0'
+  skip licence 'by 2.0'
+  skip licence 'by 2.0'
+saved d32a83f75b.jpg  licence=by-sa 2.0
+saved 8b45605140.jpg  licence=by-sa 2.0
+saved 492dd2a8a6.jpg  licence=by-sa 2.0
+openverse 'man wearing blue t-shirt': 6 results
+  skip licence 'by 2.0'
+  skip licence 'by 2.0'
+  skip licence 'by 2.0'
+saved 644f769a2d.jpg  licence=by-sa 2.0
+openverse 'woman wearing t-shirt': 20 results
+saved 3a896173f5.jpg  licence=cc0 1.0
+saved d240145327.jpg  licence=by-sa 2.0
+saved adfe43bd2d.jpg  licence=by-sa 2.0
+saved cb307baa91.jpg  licence=cc0 1.0
+saved 0c4c4afd34.jpg  licence=cc0 1.0
+saved 1176417b87.jpg  licence=cc0 1.0
+openverse 'black t-shirt model': 10 results
+saved 66975580f0.jpg  licence=cc0 1.0
+saved 2063070612.jpg  licence=cc0 1.0
+-- openverse: total saved so far 12
+-- commons: total saved so far 12
+
+12 images saved to photos

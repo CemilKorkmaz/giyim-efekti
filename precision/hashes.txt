@@ -1,0 +1,7 @@
+8436e1dae96e2601c373d1ace29c8f0978b16357d9038c17a8ba756cca376dbc  raw/parsing_lip.onnx
+3edc6f37e70692cb3c5cf69fdc099e6dba7f19cc7de5e4602ddbe690560763e0  raw/parsing_lip_qdq.onnx
+-rw-r--r-- 1 runner runner  67247236 Dec  6 12:27 raw/int8_perchannel_12.onnx
+-rw-r--r-- 1 runner runner  67996372 Dec  6 12:28 raw/int8_perchannel_aug.onnx
+-rw-r--r-- 1 runner runner 266863411 Dec  6 12:26 raw/parsing_lip.onnx
+-rw-r--r-- 1 runner runner 266801846 Dec  6 12:27 raw/parsing_lip_pre.onnx
+-rw-r--r-- 1 runner runner  67247236 Dec  6 12:26 raw/parsing_lip_qdq.onnx

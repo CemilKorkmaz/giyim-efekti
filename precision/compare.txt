@@ -1,0 +1,374 @@
+[0;93m2026-12-06 12:28:56.003198316 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+fp32     266.9 MB  ops=13
+int8_shipped    67.2 MB  ops=11
+int8_perchannel12    67.2 MB  ops=11
+int8_pertensor    67.2 MB  ops=11
+int8_perchannel    68.0 MB  ops=11
+int8_augmented    68.0 MB  ops=11
+fp16     133.5 MB  ops=14
+  fp32: 1153.1 ms, mask 10084 px, edge 111.59
+  int8_shipped: 553.0 ms, mask 8237 px, edge 103.98
+  int8_perchannel12: 552.3 ms, mask 8237 px, edge 103.98
+  int8_pertensor: 546.2 ms, mask 8237 px, edge 103.98
+  int8_perchannel: 556.3 ms, mask 15503 px, edge 100.6
+  int8_augmented: 561.2 ms, mask 14942 px, edge 102.95
+  fp16: 1153.3 ms, mask 10084 px, edge 111.59
+  fp32_vs_int8_shipped: mask IoU 0.7681, class agreement 0.9434
+  fp32_vs_int8_perchannel12: mask IoU 0.7681, class agreement 0.9434
+  fp32_vs_int8_pertensor: mask IoU 0.7681, class agreement 0.9434
+  fp32_vs_int8_perchannel: mask IoU 0.6396, class agreement 0.9555
+  fp32_vs_int8_augmented: mask IoU 0.6691, class agreement 0.9511
+  fp32_vs_fp16: mask IoU 1.0, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.5091, class agreement 0.9599
+  int8_shipped_vs_int8_augmented: mask IoU 0.5323, class agreement 0.9639
+  int8_shipped_vs_fp16: mask IoU 0.7681, class agreement 0.9433
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.5091, class agreement 0.9599
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.5323, class agreement 0.9639
+  int8_perchannel12_vs_fp16: mask IoU 0.7681, class agreement 0.9433
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.5091, class agreement 0.9599
+  int8_pertensor_vs_int8_augmented: mask IoU 0.5323, class agreement 0.9639
+  int8_pertensor_vs_fp16: mask IoU 0.7681, class agreement 0.9433
+  int8_perchannel_vs_int8_augmented: mask IoU 0.9229, class agreement 0.9808
+  int8_perchannel_vs_fp16: mask IoU 0.6396, class agreement 0.9555
+  int8_augmented_vs_fp16: mask IoU 0.6691, class agreement 0.951
+  fp32: 1216.6 ms, mask 37104 px, edge 112.28
+  int8_shipped: 632.4 ms, mask 32491 px, edge 97.84
+  int8_perchannel12: 649.0 ms, mask 32491 px, edge 97.84
+  int8_pertensor: 646.3 ms, mask 32491 px, edge 97.84
+  int8_perchannel: 643.8 ms, mask 34083 px, edge 105.51
+  int8_augmented: 650.5 ms, mask 35081 px, edge 109.27
+  fp16: 1203.7 ms, mask 37107 px, edge 112.26
+  fp32_vs_int8_shipped: mask IoU 0.8738, class agreement 0.9906
+  fp32_vs_int8_perchannel12: mask IoU 0.8738, class agreement 0.9906
+  fp32_vs_int8_pertensor: mask IoU 0.8738, class agreement 0.9906
+  fp32_vs_int8_perchannel: mask IoU 0.8966, class agreement 0.9914
+  fp32_vs_int8_augmented: mask IoU 0.9305, class agreement 0.9919
+  fp32_vs_fp16: mask IoU 0.9997, class agreement 1.0
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.9365, class agreement 0.9951
+  int8_shipped_vs_int8_augmented: mask IoU 0.8853, class agreement 0.9943
+  int8_shipped_vs_fp16: mask IoU 0.8737, class agreement 0.9907
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.9365, class agreement 0.9951
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.8853, class agreement 0.9943
+  int8_perchannel12_vs_fp16: mask IoU 0.8737, class agreement 0.9907
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.9365, class agreement 0.9951
+  int8_pertensor_vs_int8_augmented: mask IoU 0.8853, class agreement 0.9943
+  int8_pertensor_vs_fp16: mask IoU 0.8737, class agreement 0.9907
+  int8_perchannel_vs_int8_augmented: mask IoU 0.9206, class agreement 0.996
+  int8_perchannel_vs_fp16: mask IoU 0.8966, class agreement 0.9914
+  int8_augmented_vs_fp16: mask IoU 0.9305, class agreement 0.9919
+  fp32: 1053.2 ms, mask 1560 px, edge 11.26
+  int8_shipped: 482.9 ms, mask 3818 px, edge 57.16
+  int8_perchannel12: 492.3 ms, mask 3818 px, edge 57.16
+  int8_pertensor: 488.2 ms, mask 3818 px, edge 57.16
+  int8_perchannel: 488.4 ms, mask 4943 px, edge 45.4
+  int8_augmented: 491.0 ms, mask 6751 px, edge 44.74
+  fp16: 1060.7 ms, mask 1560 px, edge 11.27
+  fp32_vs_int8_shipped: mask IoU 0.0628, class agreement 0.9763
+  fp32_vs_int8_perchannel12: mask IoU 0.0628, class agreement 0.9763
+  fp32_vs_int8_pertensor: mask IoU 0.0628, class agreement 0.9763
+  fp32_vs_int8_perchannel: mask IoU 0.188, class agreement 0.9841
+  fp32_vs_int8_augmented: mask IoU 0.2305, class agreement 0.9802
+  fp32_vs_fp16: mask IoU 0.9987, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.6796, class agreement 0.9876
+  int8_shipped_vs_int8_augmented: mask IoU 0.5289, class agreement 0.9868
+  int8_shipped_vs_fp16: mask IoU 0.0628, class agreement 0.9763
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.6796, class agreement 0.9876
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.5289, class agreement 0.9868
+  int8_perchannel12_vs_fp16: mask IoU 0.0628, class agreement 0.9763
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.6796, class agreement 0.9876
+  int8_pertensor_vs_int8_augmented: mask IoU 0.5289, class agreement 0.9868
+  int8_pertensor_vs_fp16: mask IoU 0.0628, class agreement 0.9763
+  int8_perchannel_vs_int8_augmented: mask IoU 0.6787, class agreement 0.9888
+  int8_perchannel_vs_fp16: mask IoU 0.1878, class agreement 0.9841
+  int8_augmented_vs_fp16: mask IoU 0.2305, class agreement 0.9802
+  fp32: 1130.0 ms, mask 104743 px, edge 85.05
+  int8_shipped: 540.9 ms, mask 104600 px, edge 87.25
+  int8_perchannel12: 545.9 ms, mask 104600 px, edge 87.25
+  int8_pertensor: 555.9 ms, mask 104600 px, edge 87.25
+  int8_perchannel: 552.0 ms, mask 104643 px, edge 85.5
+  int8_augmented: 550.0 ms, mask 104325 px, edge 85.95
+  fp16: 1132.0 ms, mask 104742 px, edge 84.98
+  fp32_vs_int8_shipped: mask IoU 0.9916, class agreement 0.9797
+  fp32_vs_int8_perchannel12: mask IoU 0.9916, class agreement 0.9797
+  fp32_vs_int8_pertensor: mask IoU 0.9916, class agreement 0.9797
+  fp32_vs_int8_perchannel: mask IoU 0.9934, class agreement 0.9806
+  fp32_vs_int8_augmented: mask IoU 0.9913, class agreement 0.9798
+  fp32_vs_fp16: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.9953, class agreement 0.9976
+  int8_shipped_vs_int8_augmented: mask IoU 0.9945, class agreement 0.9974
+  int8_shipped_vs_fp16: mask IoU 0.9916, class agreement 0.9797
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.9953, class agreement 0.9976
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.9945, class agreement 0.9974
+  int8_perchannel12_vs_fp16: mask IoU 0.9916, class agreement 0.9797
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.9953, class agreement 0.9976
+  int8_pertensor_vs_int8_augmented: mask IoU 0.9945, class agreement 0.9974
+  int8_pertensor_vs_fp16: mask IoU 0.9916, class agreement 0.9797
+  int8_perchannel_vs_int8_augmented: mask IoU 0.9949, class agreement 0.9975
+  int8_perchannel_vs_fp16: mask IoU 0.9934, class agreement 0.9806
+  int8_augmented_vs_fp16: mask IoU 0.9913, class agreement 0.9798
+  fp32: 1097.0 ms, mask 30634 px, edge 95.15
+  int8_shipped: 521.6 ms, mask 34379 px, edge 96.92
+  int8_perchannel12: 528.3 ms, mask 34379 px, edge 96.92
+  int8_pertensor: 534.9 ms, mask 34379 px, edge 96.92
+  int8_perchannel: 514.5 ms, mask 34235 px, edge 98.45
+  int8_augmented: 720.6 ms, mask 34309 px, edge 98.35
+  fp16: 1091.8 ms, mask 30633 px, edge 95.21
+  fp32_vs_int8_shipped: mask IoU 0.8427, class agreement 0.9784
+  fp32_vs_int8_perchannel12: mask IoU 0.8427, class agreement 0.9784
+  fp32_vs_int8_pertensor: mask IoU 0.8427, class agreement 0.9784
+  fp32_vs_int8_perchannel: mask IoU 0.8573, class agreement 0.9804
+  fp32_vs_int8_augmented: mask IoU 0.8523, class agreement 0.9786
+  fp32_vs_fp16: mask IoU 0.9998, class agreement 1.0
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.9763, class agreement 0.9948
+  int8_shipped_vs_int8_augmented: mask IoU 0.9704, class agreement 0.9953
+  int8_shipped_vs_fp16: mask IoU 0.8427, class agreement 0.9783
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.9763, class agreement 0.9948
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.9704, class agreement 0.9953
+  int8_perchannel12_vs_fp16: mask IoU 0.8427, class agreement 0.9783
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.9763, class agreement 0.9948
+  int8_pertensor_vs_int8_augmented: mask IoU 0.9704, class agreement 0.9953
+  int8_pertensor_vs_fp16: mask IoU 0.8427, class agreement 0.9783
+  int8_perchannel_vs_int8_augmented: mask IoU 0.9816, class agreement 0.9938
+  int8_perchannel_vs_fp16: mask IoU 0.8572, class agreement 0.9804
+  int8_augmented_vs_fp16: mask IoU 0.8523, class agreement 0.9786
+  fp32: 1067.5 ms, mask 38095 px, edge 197.83
+  int8_shipped: 498.1 ms, mask 42029 px, edge 204.39
+  int8_perchannel12: 519.8 ms, mask 42029 px, edge 204.39
+  int8_pertensor: 511.6 ms, mask 42029 px, edge 204.39
+  int8_perchannel: 515.5 ms, mask 37886 px, edge 197.78
+  int8_augmented: 516.1 ms, mask 35825 px, edge 190.8
+  fp16: 1083.1 ms, mask 38105 px, edge 197.69
+  fp32_vs_int8_shipped: mask IoU 0.8648, class agreement 0.9833
+  fp32_vs_int8_perchannel12: mask IoU 0.8648, class agreement 0.9833
+  fp32_vs_int8_pertensor: mask IoU 0.8648, class agreement 0.9833
+  fp32_vs_int8_perchannel: mask IoU 0.9751, class agreement 0.9939
+  fp32_vs_int8_augmented: mask IoU 0.9323, class agreement 0.9911
+  fp32_vs_fp16: mask IoU 0.9996, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.8596, class agreement 0.9812
+  int8_shipped_vs_int8_augmented: mask IoU 0.8218, class agreement 0.9811
+  int8_shipped_vs_fp16: mask IoU 0.8651, class agreement 0.9833
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.8596, class agreement 0.9812
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.8218, class agreement 0.9811
+  int8_perchannel12_vs_fp16: mask IoU 0.8651, class agreement 0.9833
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.8596, class agreement 0.9812
+  int8_pertensor_vs_int8_augmented: mask IoU 0.8218, class agreement 0.9811
+  int8_pertensor_vs_fp16: mask IoU 0.8651, class agreement 0.9833
+  int8_perchannel_vs_int8_augmented: mask IoU 0.9343, class agreement 0.9901
+  int8_perchannel_vs_fp16: mask IoU 0.9753, class agreement 0.9939
+  int8_augmented_vs_fp16: mask IoU 0.9322, class agreement 0.9911
+  fp32: 1160.6 ms, mask 231351 px, edge 66.69
+  int8_shipped: 597.0 ms, mask 231495 px, edge 66.31
+  int8_perchannel12: 582.8 ms, mask 231495 px, edge 66.31
+  int8_pertensor: 607.2 ms, mask 231495 px, edge 66.31
+  int8_perchannel: 580.9 ms, mask 238344 px, edge 72.16
+  int8_augmented: 610.1 ms, mask 231257 px, edge 66.18
+  fp16: 1170.4 ms, mask 231351 px, edge 66.69
+  fp32_vs_int8_shipped: mask IoU 0.9967, class agreement 0.9953
+  fp32_vs_int8_perchannel12: mask IoU 0.9967, class agreement 0.9953
+  fp32_vs_int8_pertensor: mask IoU 0.9967, class agreement 0.9953
+  fp32_vs_int8_perchannel: mask IoU 0.9655, class agreement 0.9966
+  fp32_vs_int8_augmented: mask IoU 0.9962, class agreement 0.9965
+  fp32_vs_fp16: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.9645, class agreement 0.995
+  int8_shipped_vs_int8_augmented: mask IoU 0.997, class agreement 0.9955
+  int8_shipped_vs_fp16: mask IoU 0.9967, class agreement 0.9952
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.9645, class agreement 0.995
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.997, class agreement 0.9955
+  int8_perchannel12_vs_fp16: mask IoU 0.9967, class agreement 0.9952
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.9645, class agreement 0.995
+  int8_pertensor_vs_int8_augmented: mask IoU 0.997, class agreement 0.9955
+  int8_pertensor_vs_fp16: mask IoU 0.9967, class agreement 0.9952
+  int8_perchannel_vs_int8_augmented: mask IoU 0.9653, class agreement 0.9959
+  int8_perchannel_vs_fp16: mask IoU 0.9655, class agreement 0.9966
+  int8_augmented_vs_fp16: mask IoU 0.9962, class agreement 0.9965
+  fp32: 1040.7 ms, mask 0 px, edge 0.0
+  int8_shipped: 472.4 ms, mask 3528 px, edge 71.92
+  int8_perchannel12: 479.4 ms, mask 3528 px, edge 71.92
+  int8_pertensor: 480.6 ms, mask 3528 px, edge 71.92
+  int8_perchannel: 457.1 ms, mask 0 px, edge 0.0
+  int8_augmented: 476.3 ms, mask 688 px, edge 56.46
+  fp16: 1034.7 ms, mask 0 px, edge 0.0
+  fp32_vs_int8_shipped: mask IoU 0.0, class agreement 0.984
+  fp32_vs_int8_perchannel12: mask IoU 0.0, class agreement 0.984
+  fp32_vs_int8_pertensor: mask IoU 0.0, class agreement 0.984
+  fp32_vs_int8_perchannel: mask IoU 1.0, class agreement 0.9915
+  fp32_vs_int8_augmented: mask IoU 0.0, class agreement 0.9883
+  fp32_vs_fp16: mask IoU 1.0, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.0, class agreement 0.9847
+  int8_shipped_vs_int8_augmented: mask IoU 0.1893, class agreement 0.986
+  int8_shipped_vs_fp16: mask IoU 0.0, class agreement 0.984
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.0, class agreement 0.9847
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.1893, class agreement 0.986
+  int8_perchannel12_vs_fp16: mask IoU 0.0, class agreement 0.984
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.0, class agreement 0.9847
+  int8_pertensor_vs_int8_augmented: mask IoU 0.1893, class agreement 0.986
+  int8_pertensor_vs_fp16: mask IoU 0.0, class agreement 0.984
+  int8_perchannel_vs_int8_augmented: mask IoU 0.0, class agreement 0.9869
+  int8_perchannel_vs_fp16: mask IoU 1.0, class agreement 0.9915
+  int8_augmented_vs_fp16: mask IoU 0.0, class agreement 0.9883
+  fp32: 1105.6 ms, mask 121 px, edge 19.86
+  int8_shipped: 519.6 ms, mask 1368 px, edge 74.23
+  int8_perchannel12: 522.5 ms, mask 1368 px, edge 74.23
+  int8_pertensor: 518.8 ms, mask 1368 px, edge 74.23
+  int8_perchannel: 534.9 ms, mask 300 px, edge 49.72
+  int8_augmented: 527.9 ms, mask 1099 px, edge 51.7
+  fp16: 1103.6 ms, mask 121 px, edge 19.86
+  fp32_vs_int8_shipped: mask IoU 0.0885, class agreement 0.9722
+  fp32_vs_int8_perchannel12: mask IoU 0.0885, class agreement 0.9722
+  fp32_vs_int8_pertensor: mask IoU 0.0885, class agreement 0.9722
+  fp32_vs_int8_perchannel: mask IoU 0.4033, class agreement 0.9865
+  fp32_vs_int8_augmented: mask IoU 0.1101, class agreement 0.981
+  fp32_vs_fp16: mask IoU 1.0, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.2026, class agreement 0.9727
+  int8_shipped_vs_int8_augmented: mask IoU 0.7774, class agreement 0.9846
+  int8_shipped_vs_fp16: mask IoU 0.0885, class agreement 0.9723
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.2026, class agreement 0.9727
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.7774, class agreement 0.9846
+  int8_perchannel12_vs_fp16: mask IoU 0.0885, class agreement 0.9723
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.2026, class agreement 0.9727
+  int8_pertensor_vs_int8_augmented: mask IoU 0.7774, class agreement 0.9846
+  int8_pertensor_vs_fp16: mask IoU 0.0885, class agreement 0.9723
+  int8_perchannel_vs_int8_augmented: mask IoU 0.2558, class agreement 0.9846
+  int8_perchannel_vs_fp16: mask IoU 0.4033, class agreement 0.9865
+  int8_augmented_vs_fp16: mask IoU 0.1101, class agreement 0.981
+  fp32: 1115.4 ms, mask 91093 px, edge 87.57
+  int8_shipped: 521.6 ms, mask 71358 px, edge 58.51
+  int8_perchannel12: 514.2 ms, mask 71358 px, edge 58.51
+  int8_pertensor: 534.8 ms, mask 71358 px, edge 58.51
+  int8_perchannel: 512.7 ms, mask 73790 px, edge 67.58
+  int8_augmented: 533.3 ms, mask 69570 px, edge 56.39
+  fp16: 1106.3 ms, mask 91088 px, edge 87.51
+  fp32_vs_int8_shipped: mask IoU 0.7815, class agreement 0.9774
+  fp32_vs_int8_perchannel12: mask IoU 0.7815, class agreement 0.9774
+  fp32_vs_int8_pertensor: mask IoU 0.7815, class agreement 0.9774
+  fp32_vs_int8_perchannel: mask IoU 0.8072, class agreement 0.9835
+  fp32_vs_int8_augmented: mask IoU 0.7624, class agreement 0.973
+  fp32_vs_fp16: mask IoU 0.9999, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.963, class agreement 0.9785
+  int8_shipped_vs_int8_augmented: mask IoU 0.9676, class agreement 0.9736
+  int8_shipped_vs_fp16: mask IoU 0.7815, class agreement 0.9775
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.963, class agreement 0.9785
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.9676, class agreement 0.9736
+  int8_perchannel12_vs_fp16: mask IoU 0.7815, class agreement 0.9775
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.963, class agreement 0.9785
+  int8_pertensor_vs_int8_augmented: mask IoU 0.9676, class agreement 0.9736
+  int8_pertensor_vs_fp16: mask IoU 0.7815, class agreement 0.9775
+  int8_perchannel_vs_int8_augmented: mask IoU 0.9397, class agreement 0.9758
+  int8_perchannel_vs_fp16: mask IoU 0.8072, class agreement 0.9835
+  int8_augmented_vs_fp16: mask IoU 0.7624, class agreement 0.973
+  fp32: 1105.6 ms, mask 0 px, edge 0.0
+  int8_shipped: 296.4 ms, mask 268 px, edge 144.26
+  int8_perchannel12: 289.5 ms, mask 268 px, edge 144.26
+  int8_pertensor: 289.4 ms, mask 268 px, edge 144.26
+  int8_perchannel: 555.4 ms, mask 0 px, edge 0.0
+  int8_augmented: 295.8 ms, mask 231 px, edge 105.91
+  fp16: 1171.1 ms, mask 0 px, edge 0.0
+  fp32_vs_int8_shipped: mask IoU 0.0, class agreement 0.9246
+  fp32_vs_int8_perchannel12: mask IoU 0.0, class agreement 0.9246
+  fp32_vs_int8_pertensor: mask IoU 0.0, class agreement 0.9246
+  fp32_vs_int8_perchannel: mask IoU 1.0, class agreement 0.9674
+  fp32_vs_int8_augmented: mask IoU 0.0, class agreement 0.9244
+  fp32_vs_fp16: mask IoU 1.0, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.0, class agreement 0.9407
+  int8_shipped_vs_int8_augmented: mask IoU 0.3132, class agreement 0.9759
+  int8_shipped_vs_fp16: mask IoU 0.0, class agreement 0.9246
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.0, class agreement 0.9407
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.3132, class agreement 0.9759
+  int8_perchannel12_vs_fp16: mask IoU 0.0, class agreement 0.9246
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.0, class agreement 0.9407
+  int8_pertensor_vs_int8_augmented: mask IoU 0.3132, class agreement 0.9759
+  int8_pertensor_vs_fp16: mask IoU 0.0, class agreement 0.9246
+  int8_perchannel_vs_int8_augmented: mask IoU 0.0, class agreement 0.9348
+  int8_perchannel_vs_fp16: mask IoU 1.0, class agreement 0.9674
+  int8_augmented_vs_fp16: mask IoU 0.0, class agreement 0.9244
+  fp32: 1064.0 ms, mask 24743 px, edge 106.53
+  int8_shipped: 509.5 ms, mask 33288 px, edge 116.77
+  int8_perchannel12: 495.7 ms, mask 33288 px, edge 116.77
+  int8_pertensor: 508.4 ms, mask 33288 px, edge 116.77
+  int8_perchannel: 501.5 ms, mask 26873 px, edge 109.45
+  int8_augmented: 514.5 ms, mask 33322 px, edge 112.09
+  fp16: 1080.3 ms, mask 24764 px, edge 106.64
+  fp32_vs_int8_shipped: mask IoU 0.7267, class agreement 0.9806
+  fp32_vs_int8_perchannel12: mask IoU 0.7267, class agreement 0.9806
+  fp32_vs_int8_pertensor: mask IoU 0.7267, class agreement 0.9806
+  fp32_vs_int8_perchannel: mask IoU 0.7848, class agreement 0.9862
+  fp32_vs_int8_augmented: mask IoU 0.7243, class agreement 0.9793
+  fp32_vs_fp16: mask IoU 0.9992, class agreement 0.9999
+  int8_shipped_vs_int8_perchannel12: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_shipped_vs_int8_perchannel: mask IoU 0.7783, class agreement 0.9885
+  int8_shipped_vs_int8_augmented: mask IoU 0.9584, class agreement 0.9933
+  int8_shipped_vs_fp16: mask IoU 0.7273, class agreement 0.9807
+  int8_perchannel12_vs_int8_pertensor: mask IoU 1.0, class agreement 1.0
+  int8_perchannel12_vs_int8_perchannel: mask IoU 0.7783, class agreement 0.9885
+  int8_perchannel12_vs_int8_augmented: mask IoU 0.9584, class agreement 0.9933
+  int8_perchannel12_vs_fp16: mask IoU 0.7273, class agreement 0.9807
+  int8_pertensor_vs_int8_perchannel: mask IoU 0.7783, class agreement 0.9885
+  int8_pertensor_vs_int8_augmented: mask IoU 0.9584, class agreement 0.9933
+  int8_pertensor_vs_fp16: mask IoU 0.7273, class agreement 0.9807
+  int8_perchannel_vs_int8_augmented: mask IoU 0.7916, class agreement 0.9881
+  int8_perchannel_vs_fp16: mask IoU 0.7855, class agreement 0.9863
+  int8_augmented_vs_fp16: mask IoU 0.725, class agreement 0.9794
+
+SUMMARY (no accuracy claim: these are disagreement metrics)
+  fp32   median 1106 ms  size 266.9 MB
+  int8_shipped median 521 ms  size 67.2 MB
+  int8_perchannel12 median 521 ms  size 67.2 MB
+  int8_pertensor median 527 ms  size 67.2 MB
+  int8_perchannel median 525 ms  size 68.0 MB
+  int8_augmented median 531 ms  size 68.0 MB
+  fp16   median 1105 ms  size 133.5 MB
+  fp32_vs_int8_shipped: mean mask IoU 0.5831, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  fp32_vs_int8_perchannel12: mean mask IoU 0.5831, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  fp32_vs_int8_pertensor: mean mask IoU 0.5831, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  fp32_vs_int8_perchannel: mean mask IoU 0.7926, worst 0.1880, <0.5 on 2/12 photos ['2063070612.jpg', 'adfe43bd2d.jpg']
+  fp32_vs_int8_augmented: mean mask IoU 0.5999, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  fp32_vs_fp16: mean mask IoU 0.9997, worst 0.9987, <0.5 on 0/12 photos []
+  int8_shipped_vs_int8_perchannel12: mean mask IoU 1.0000, worst 1.0000, <0.5 on 0/12 photos []
+  int8_shipped_vs_int8_pertensor: mean mask IoU 1.0000, worst 1.0000, <0.5 on 0/12 photos []
+  int8_shipped_vs_int8_perchannel: mean mask IoU 0.6554, worst 0.0000, <0.5 on 3/12 photos ['8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  int8_shipped_vs_int8_augmented: mean mask IoU 0.7447, worst 0.1893, <0.5 on 2/12 photos ['8b45605140.jpg', 'd240145327.jpg']
+  int8_shipped_vs_fp16: mean mask IoU 0.5832, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  int8_perchannel12_vs_int8_pertensor: mean mask IoU 1.0000, worst 1.0000, <0.5 on 0/12 photos []
+  int8_perchannel12_vs_int8_perchannel: mean mask IoU 0.6554, worst 0.0000, <0.5 on 3/12 photos ['8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  int8_perchannel12_vs_int8_augmented: mean mask IoU 0.7447, worst 0.1893, <0.5 on 2/12 photos ['8b45605140.jpg', 'd240145327.jpg']
+  int8_perchannel12_vs_fp16: mean mask IoU 0.5832, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  int8_pertensor_vs_int8_perchannel: mean mask IoU 0.6554, worst 0.0000, <0.5 on 3/12 photos ['8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  int8_pertensor_vs_int8_augmented: mean mask IoU 0.7447, worst 0.1893, <0.5 on 2/12 photos ['8b45605140.jpg', 'd240145327.jpg']
+  int8_pertensor_vs_fp16: mean mask IoU 0.5832, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  int8_perchannel_vs_int8_augmented: mean mask IoU 0.6988, worst 0.0000, <0.5 on 3/12 photos ['8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']
+  int8_perchannel_vs_fp16: mean mask IoU 0.7926, worst 0.1878, <0.5 on 2/12 photos ['2063070612.jpg', 'adfe43bd2d.jpg']
+  int8_augmented_vs_fp16: mean mask IoU 0.6000, worst 0.0000, <0.5 on 4/12 photos ['2063070612.jpg', '8b45605140.jpg', 'adfe43bd2d.jpg', 'd240145327.jpg']

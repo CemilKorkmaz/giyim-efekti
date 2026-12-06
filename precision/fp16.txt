@@ -1,0 +1,414 @@
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 4.90402125375225e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -7.79174173234443e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.5691537786087792e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.264263804756638e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.2066353587062952e-16 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.048661224806762e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.1829617285741278e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.623221630027836e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.541473060918998e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.4195770659550817e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.0878908319209586e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 4.452133919776585e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.913234991984293e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.297781686091184e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.8740559912288138e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.667132957291345e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -7.092502141148316e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.270567767007417e-13 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.90866092632747e-13 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 7.139579183933209e-13 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.1865312566180656e-13 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 4.008458062004783e-15 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.723694172228959e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.174625255539468e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.863474648368003e-12 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.5288347182669e-13 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.2132643847917457e-11 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.2647337130643486e-11 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.93940857867431e-15 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.816352150610316e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.184365577306835e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.115483106482593e-15 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -5.227748860566666e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.637436352121881e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 4.892150595216249e-13 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.723149075684438e-12 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.690075230049187e-15 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.079094271568662e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.512154371307588e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.845285072965614e-13 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.1294271062482235e-13 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.134596952470447e-15 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.610653816807965e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.356376758276383e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.3615489232620586e-15 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.0949921089390908e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.353887194165964e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.504894279474316e-12 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.4708202024252843e-12 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 7.006572388945642e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.951100424615106e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.111540581336256e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.8050680200386417e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.517626604032102e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.915322589386096e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.3791711793264576e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.888137456442564e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.0471761261940382e-12 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.775013512908541e-12 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.6793187933988873e-12 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -5.904817785987518e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.7362835048071474e-10 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.6463959062333897e-12 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.362901672218868e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.2178418273833813e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.9130903911323003e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.341876002124991e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.4512105371024785e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.219813735527694e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.605834647009033e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.1822838268447178e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.7573101425384288e-15 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.6053404645363116e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.487226783380204e-12 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.343972222544458e-12 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.102932412067048e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.5340816117426215e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.146227275701007e-14 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.46697115631373e-14 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -9.772843867494885e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.6839790806532093e-11 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.3503967041805787e-11 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.188633002082497e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.1901987657411155e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.450279132897414e-12 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.3779682610118877e-12 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.7768252147387642e-10 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.188308919798715e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.0522485105468604e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.8012513076400865e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.430980739937421e-12 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.6027493568437912e-11 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.489967161431686e-11 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.616777793398086e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 9.381189869372974e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.090262185561187e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.1400205085498882e-10 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.67877644750159e-11 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.105562613152756e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -7.356911746470018e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.834224729525886e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.1609067873674661e-10 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -7.263893653242093e-11 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.5091781985508987e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.3524510400486633e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.978060357847426e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.739658278017032e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.871725968134342e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.32283308938031e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.6952856896068624e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.6239802391737612e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.3018752298421532e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.6065171415391433e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.730536649181886e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.99486950186656e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.989263947483778e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -9.561676250768869e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 9.118027577414978e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.7148193026960143e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 7.491683362559343e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -7.084926068046116e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.294865370482512e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.4726593156619856e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.383397029210755e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.807533843769306e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 7.936018420195978e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.094058756569211e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.422322940125014e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.849984745040729e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.306123209587895e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.336278754315856e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 4.943277787106126e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.228388033629017e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.484011656951225e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.266038940350711e-10 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -5.842707651027013e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 7.23814466141448e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -9.559322222685296e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.058901493739995e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.6910665090463795e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 7.35777971883067e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.972244813776342e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.7439682526164688e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -7.550966785174751e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.748628766928277e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.769747681734657e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.2355909628780637e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.3041113905719612e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.486670756089552e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.2304189889178474e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.06680838899365e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.998676755325505e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.515639963007743e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.9908798165602093e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.962896816782745e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.94627075858989e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.811820027342037e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.0545017636864884e-10 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.683502805695298e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 9.369411202442279e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.113134531915421e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.197414955025124e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.865030606675646e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.4327702519144623e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.108187188327065e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.4585699759095405e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.66509780700153e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.621300231377745e-09 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.1933715127199207e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.998615896871343e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -5.529831170747457e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.323531209773137e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.3747480426550283e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -5.793397406250733e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 4.508673612235725e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.8948188552676584e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.388941939239885e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 6.746779135369252e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.1590856746623857e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.05991362540226e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 2.397579024204788e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.696844190301476e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.000058215884565e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 9.672135092841927e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.024606046319605e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.923480976363862e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -8.403804319101482e-10 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 7.37226457658835e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.006314130971077e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.5826651867409964e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -2.6181869117181122e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 1.063445687066178e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.8794196421367815e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.4206445797526612e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 3.7185689194529914e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -4.501541894796901e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.381171312521474e-09 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.1655759024620238e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 9.660760724727879e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -3.578212570687356e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -7.003355761980856e-08 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 5.266818647875482e-10 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -6.453775014403362e-11 will be truncated to -1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:52: UserWarning: the float32 number 8.662001960146881e-08 will be truncated to 1e-07
+  warnings.warn(
+/opt/hostedtoolcache/Python/3.11.18/x64/lib/python3.11/site-packages/onnxconverter_common/float16.py:70: UserWarning: the float32 number -1.5705296618762077e-08 will be truncated to -1e-07
+  warnings.warn(
+[0;93m2026-12-06 12:28:54.355517176 [W:onnxruntime:Default, device_discovery.cc:95 GetPciBusId] Skipping pci_bus_id for PCI path at "/sys/devices/LNXSYSTM:00/LNXSYBUS:00/ACPI0004:00/MSFT1000:00/5620e0c7-8062-4dce-aeb7-520c7ef76171" because filename "5620e0c7-8062-4dce-aeb7-520c7ef76171" did not match expected pattern of [0-9a-f]+:[0-9a-f]+:[0-9a-f]+[.][0-9a-f]+[m
+FP16: wrote raw/parsing_lip_fp16.onnx (133.5 MB, was 266.9 MB)
+FP16: CPU EP ran it, output (1, 20, 119, 119) float32
+FP16: NOTE — running does not prove the kernels are FP16; ORT may up-cast per node.
