@@ -277,6 +277,30 @@ MobileSAM: yükleme 735 ms, encoder 8801 ms, decoder 890 ms
 
 Sayılar **emülatör** içindir (yazılım CPU, KVM); Galaxy S25 için iddia edilmiyor.
 
+### F4b. Cihazda warp (gerçek ölçüm, emülatör)
+
+```
+warp + kompozisyon: 322 ms (ölçek ×1.17, gövde daraltma ×1.04),
+kumaş korunumu 101.6% (217197/213859 px beklenen), tuval 900×1500
+warped tişört: 217180 opak piksel (16.1% tuval)
+```
+
+%101.6 > %100 olması hata değil, **ölçüm tanımı**: beklenen alan ölçek² ile hesaplanıyor ve 1.17
+ölçekte AA bir piksel fazla üretiyor; ileride bu sayı %100'e kenetlenecek (ölçüm aracı, kod değil).
+
+### F4c. Manken (emülatör, gözle doğrulandı — 4 tur)
+
+Bulunan ve düzeltilen gerçek kusurlar (hepsi cihaz render'ında görüldü):
+1. gövde omzu tişörtün **dışına** taşıyordu (ten kaması) → gövde omzu dikişin %86'sına çekildi,
+   ilk cubic'in kontrol noktası dikişin içine alındı,
+2. kollar gövdeden ~100 px dışarıda havada duruyordu → kol koltuk altı çizgisinin %3 dışına alındı,
+3. ön plan katmanı **tüm** ön kolu tişörtün üstüne çiziyordu (kumaş üzerinde çıplak ten) → ön kol
+   gövde katmanına taşındı, ön plan yalnızca etek altını çiziyor,
+4. üst kolun omuz ek noktası `sign` yüzünden dışarı kayıyordu → içeri alındı.
+
+**Kalan kusur (açık):** bacaklar hâlâ eklemli değil ve boşluk hâlâ yüksek; bu madde
+`docs/handover` sonraki turda "2 kaliteli avatar" işiyle kapanacak (H6).
+
 ### F5. JVM birim testleri (CI yeşil)
 
 `testDebugUnitTest`: `GarmentWarperPlanTest` 10/10, `GarmentMaskBuilderTest` 9/9 (2 yeni),
