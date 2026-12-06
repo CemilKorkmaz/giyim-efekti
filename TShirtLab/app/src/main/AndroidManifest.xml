@@ -43,6 +43,26 @@
             android:exported="true"
             android:label="TShirtLab self test"
             android:theme="@style/Theme.TShirtLab" />
+
+        <!-- v0.6.0 Segmentation Lab (developer screen). Not in the user-facing navigation: reached
+             from the developer menu or by adb. It writes its report to the app cache and only leaves
+             the device through the share sheet the user taps. -->
+        <activity
+            android:name=".dev.SegmentationLabActivity"
+            android:exported="true"
+            android:label="Segmentation Lab"
+            android:theme="@style/Theme.TShirtLab" />
+
+        <!-- FileProvider so the ZIP can be shared without exposing a file path. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

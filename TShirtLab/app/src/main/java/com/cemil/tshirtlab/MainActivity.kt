@@ -106,6 +106,7 @@ private fun AppRoot(
     onCutoutReady: (Bitmap, com.cemil.tshirtlab.mannequin.GarmentShape?) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val appContext = androidx.compose.ui.platform.LocalContext.current
     val fitViewModel: FitViewModel = viewModel()
     LaunchedEffect(pendingCutout) {
         // the seed comes from the editor, so the handles are already where the fabric is
@@ -119,6 +120,12 @@ private fun AppRoot(
             onBenchmark = { onNavigate(Screen.Benchmark) },
             onRefreshModels = viewModel::refreshModelAvailability,
             onShowMannequins = { onNavigate(Screen.Mannequins) },
+            onOpenLab = {
+                // the Lab is a separate activity: it needs its own picker + share intent
+                appContext.startActivity(
+                    android.content.Intent(appContext, com.cemil.tshirtlab.dev.SegmentationLabActivity::class.java),
+                )
+            },
         )
         Screen.Editor -> EditorScreen(
             viewModel = viewModel,

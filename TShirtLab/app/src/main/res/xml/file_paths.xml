@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  FileProvider paths for the v0.6.0 test report. The ZIP lives in the app cache; nothing else is
+  exposed, and only for as long as the share intent holds the read grant.
+-->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path
+        name="reports"
+        path="TShirtLab-Test-Report.zip" />
+    <cache-path
+        name="report_dir"
+        path="TShirtLab-Test-Report/" />
+</paths>
