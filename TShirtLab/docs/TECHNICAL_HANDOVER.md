@@ -416,3 +416,24 @@ python TShirtLab/research/precision_compare.py \
     --model fp32=parsing_lip.onnx --model int8=parsing_lip_qdq.onnx \
     --images TShirtLab/test_images --out out/precision
 ```
+
+### F5. Gerçek FP32 / INT8 / FP16 ölçümü (v0.6.0 turu)
+
+FP32 ilk kez gerçekten koşuldu (CI, GPU'suz CPU EP, 12 fotoğraf). Ayrıntılı rapor:
+`TShirtLab/docs/V0.6.0-TEKNIK-RAPOR.md`.
+
+| Model | MB | medyan ms | ort. IoU (FP32'ye göre) | en kötü |
+|---|---|---|---|---|
+| fp32 | 266.9 | 1106 | — | — |
+| fp16 (tüm grafik) | 133.5 | 1106 | 0.9997 | 0.9987 |
+| int8 per-channel | 68.0 | 535 | 0.7926 | 0.1880 |
+| int8 per-channel 4x kalibrasyon | 68.0 | 531 | 0.5999 | 0.0000 |
+| int8 per-tensor (APK'daki) | 67.2 | 531 | 0.5831 | 0.0000 |
+
+Neden bazı fotoğraflarda büyük: aynı tensörde sınıf uyumu 0.983 (saf aritmetik); kırpma geri
+beslemesini kaldırmak IoU'yu yalnızca +0.0081 artırıyor; en büyük kaymalar `upper-clothes`, `coat`,
+`pants`, `dress` logitlerinde ±0.15…0.49; parlaklıkla korelasyon -0.007. Kalibrasyonu 4 katına
+çıkarmak sonucu kötüleştirdi, per-channel ağırlık ölçeği ise en büyük tek kazanç. FP16 CPU'da hız
+kazancı vermiyor (düğüm bazında yukarı dönüşüm), yalnızca boyut ve FP32'ye sadakat sağlıyor.
+
+Hepsi **uyumsuzluk** metriği; doğruluk değil. Referans maske hâlâ yok.
