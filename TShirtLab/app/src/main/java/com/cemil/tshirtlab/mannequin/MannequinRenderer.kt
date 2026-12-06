@@ -166,9 +166,13 @@ object MannequinRenderer {
         }
         canvas.drawPath(torsoShade, shadePaint)
 
-        // upper arms (behind the sleeve), from the shoulder seam to the elbow
+        // arms (behind the garment): the upper arm and the forearm/hand are drawn here so a short
+        // sleeve has a natural arm coming out of it *under* the fabric; the foreground layer only
+        // redraws the part below the hem.
         drawUpperArm(canvas, mannequin, skin, line, left = true)
         drawUpperArm(canvas, mannequin, skin, line, left = false)
+        drawForearm(canvas, mannequin, skin, line, shadePaint, left = true)
+        drawForearm(canvas, mannequin, skin, line, shadePaint, left = false)
 
         // Legs and feet: filled shapes, not croquis lines. The brief asks for a drawn body, and a
         // one-pixel line reads as a stick figure next to a photograph of a real garment.
@@ -329,8 +333,16 @@ object MannequinRenderer {
         val shade = fill(SKIN_SHADE)
         val line = stroke(LINE, w * 0.0045f)
 
+        // A hanging arm is covered by the garment down to the hem and only emerges below it. The
+        // *body* layer draws the whole arm (so the tee can cover it), and this foreground layer only
+        // adds the part below the hem — anything above the hem would be painted on top of the shirt,
+        // which is what v0.6.0's emulator render showed as bare skin over the fabric.
+        val hemY = maxOf(mannequin.anchors.leftHem.y, mannequin.anchors.rightHem.y)
+        canvas.save()
+        canvas.clipRect(android.graphics.RectF(0f, hemY, w, h))
         drawForearm(canvas, mannequin, skin, line, shade, left = true)
         drawForearm(canvas, mannequin, skin, line, shade, left = false)
+        canvas.restore()
     }
 
     /**
