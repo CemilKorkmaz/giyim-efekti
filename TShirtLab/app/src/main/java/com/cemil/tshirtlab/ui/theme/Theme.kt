@@ -46,7 +46,15 @@ fun TShirtLabTheme(
     )
 }
 
-/** Checkerboard colour used behind transparent cut-outs so alpha is visible. */
-val CheckerLight = Color(0xFF2A2E38)
-val CheckerDark = Color(0xFF1F222A)
+/**
+ * Checkerboard colour behind transparent cut-outs. v0.6.0: these were two near-identical dark greys
+ * (0xFF2A2E38 / 0xFF1F222A), so on a dark theme the "transparency" the user must verify was
+ * invisible. They now follow the theme and keep a real contrast, which is the whole point of the
+ * checkerboard.
+ */
+val CheckerLight: Color
+    @Composable get() = if (isSystemInDarkTheme()) Color(0xFF4A505E) else Color(0xFFD8DBE2)
+
+val CheckerDark: Color
+    @Composable get() = if (isSystemInDarkTheme()) Color(0xFF23262E) else Color(0xFFF3F4F7)
 val MaskOverlayColor = Color(0xFF7C5CFF)

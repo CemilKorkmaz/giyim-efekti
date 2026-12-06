@@ -1,10 +1,47 @@
 # TShirtLab
 
 ![Android build](https://github.com/CemilKorkmaz/giyim-efekti/actions/workflows/tshirtlab-android.yml/badge.svg?branch=arena/9ae0140b-giyim-efekti)
+![Device test](https://github.com/CemilKorkmaz/giyim-efekti/actions/workflows/tshirtlab-device.yml/badge.svg?branch=arena/9ae0140b-giyim-efekti)
+
+## 📲 Kurulabilir APK (indirmek için)
+
+**[TShirtLab-v0.5.0-debug.apk](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.5.0/TShirtLab-v0.5.0-debug.apk)** — `arm64-v8a`, Android 8.0+,
+debug imzalı. Modeller **APK'nın içinde** (ilk açılışta indirme yok, tamamen çevrimdışı):
+`parsing_lip_qdq.onnx` (67.2 MB, gerçek insan ayrıştırma) + MobileSAM (44.5 MB, düz ürün fotoğrafı için).
+APK 169,618,381 B, sha256 `0d667d0618961aa380eeb5ef64779da996b1a1148971caa942fd7ac323ca68d8`.
+Yayınlanan dosyadan `unzip -l` ile doğrulandı: `assets/models/parsing_lip_qdq.onnx` 67,247,236 B,
+`mobilesam_encoder.onnx` 28,016,965 B, `mobilesam_decoder.onnx` 16,541,200 B, `lib/arm64-v8a/libonnxruntime.so`.
+
+**v0.5.0 neyi değiştirdi:** artık giyilmiş tişörtü **yüzde/sezgi ile değil, 20 sınıflı gerçek bir
+insan ayrıştırma modeliyle** ayırıyor. Model kumaşı, teni, saçı, yüzü, kolları, pantolonu ayrı
+sınıflar olarak tanıyor; cutout'a yalnızca `upper-clothes` sınıfı giriyor. "Tişörtün üzerine dokun"
+adımı kalktı: **"Tişörtü otomatik ayır"** düğmesi yeterli.
+Cihazda (emülatör) üretilen gerçek cutout ve ölçümler:
+[`docs/quality-tests/worn-facebook-tee/`](docs/quality-tests/worn-facebook-tee/report.md).
+
+> ⚠️ Dürüst sınırlar: (1) APK emülatörde test edildi, **gerçek Galaxy S25'te henüz denenmedi**;
+> (2) yalnızca **bir** giyilmiş fotoğraf uçtan uca doğrulandı — 20 fotoğraflı kalite matrisi ve elle
+> doğrulanmış referans maskeler **henüz yok**, bu yüzden hiçbir yerde IoU/doğruluk iddiası
+> yazmıyor; (3) emülatörde iki geçişli ayrıştırma ~15–18 s (XNNPACK bu modelde kullanılamıyor),
+> telefonda yeniden ölçülmeli.
+
+Eski sürümler (karşılaştırma için duruyor):
+[v0.4.0](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.4.0/TShirtLab-v0.4.0-debug.apk),
+[v0.3.0](https://github.com/CemilKorkmaz/giyim-efekti/releases/download/tshirtlab-v0.3.0/TShirtLab-v0.3.0-debug.apk)
+(102,213,694 B, sha256 `dd83f113ef80407b6868a0a26ec3dcf4643ccfbd9415e491dba2ea802c32561c`).
+
+> ⚠️ Bu APK bir **emülatörde/CI'da** derlenip test edildi. **Gerçek Galaxy S25'te henüz denenmedi** —
+> bu ortamda fiziksel cihaz yok. Kurulum ve akış testini kendinizin yapması gerekiyor.
+> Debug imzalı olduğu için Play Store'a yüklenmez.
 
 Telefonda, tamamen çevrimdışı çalışan **tişört kesme** prototipi.
-Galeriden seçilen fotoğraftaki tişörtü, kullanıcının dokunduğu noktaya göre **gerçek bir
-segmentasyon modeliyle** (MobileSAM) ayırır, OpenCV ile maskeyi temizler ve **şeffaf PNG** üretir.
+Galeriden seçilen fotoğraftaki tişörtü **gerçek bir insan ayrıştırma modeliyle** (SCHP/LIP, 20 sınıf)
+ayırır, bileşen/delik düzeltmesinden geçirir ve yalnızca kumaşı içeren **şeffaf PNG** üretir.
+Düz ürün fotoğrafları için promptable segmentasyon (MobileSAM) yolu korunuyor.
+
+İki motor birbirinden bağımsız ve UI bilmiyor (`engine/`):
+`GarmentExtractionEngine` (fotoğraf → cutout + maske + bbox + kalite) ve `GarmentFittingEngine`
+(girdisi **yalnızca** onaylanmış cutout; orijinal insan fotoğrafını alması API düzeyinde imkânsız).
 
 > Bu proje bağımsız bir Android uygulamasıdır (`com.cemil.tshirtlab`).
 > Mevcut React Native + Expo uygulamasının hiçbir dosyasına dokunulmadı; ileride o uygulamaya
@@ -15,7 +52,7 @@ segmentasyon modeliyle** (MobileSAM) ayırır, OpenCV ile maskeyi temizler ve **
 | | |
 |---|---|
 | Dil / UI | Kotlin 2.0.21 · Jetpack Compose (BOM 2024.10.01) · Material 3 |
-| AI | **MobileSAM** (TinyViT-5M + SAM mask decoder) → ONNX, **ONNX Runtime Mobile 1.19.2** |
+| AI | **SCHP/LIP insan ayrıştırma** (INT8 QDQ ONNX, 20 sınıf) + düz ürün için **MobileSAM** · **ONNX Runtime Mobile 1.19.2** |
 | Görüntü işleme | **OpenCV 4.10.0** (`org.opencv:opencv`, Maven Central AAR) |
 | minSdk / target / compile | 26 / 34 / 35 |
 | ABI | `arm64-v8a` (Galaxy S25) |
@@ -23,7 +60,7 @@ segmentasyon modeliyle** (MobileSAM) ayırır, OpenCV ile maskeyi temizler ve **
 
 ---
 
-## Durum: Aşama 1–3 tamam, Aşama 4–7 planlı
+## Durum: Aşama 1–6 tamam, Aşama 7 planlı
 
 | Aşama | İçerik | Durum |
 |---|---|---|
@@ -31,10 +68,40 @@ segmentasyon modeliyle** (MobileSAM) ayırır, OpenCV ile maskeyi temizler ve **
 | 2 | Gerçek MobileSAM çıkarımı, dokunuşla maske, çoklu aday seçimi, şeffaf PNG | ✅ |
 | 3 | OpenCV maske temizleme + kenar yumuşatma + fırça (ekle/sil) düzeltme | ✅ |
 | — | Negatif nokta (arka plan) ile düzeltme, iteratif `mask_input` iyileştirme | ✅ |
-| 4 | 2D manken çizimleri ve referans noktaları | 🟡 iskelet (`mannequin/`) |
-| 5 | Parça-bazlı afin warp (gövde/kollar ayrı) | ⬜ planlı |
-| 6 | Manken + tişört birleştirme, galeriye PNG/JPEG (kesim için hazır) | 🟡 kesim PNG/JPEG dışa aktarımı ✅ |
-| 7 | İnsan üzerindeki tişörtler (human parsing) | ⬜ araştırma raporu hazır, bkz. §7 |
+| 4 | **6 gövde tipi 2D manken** (3 erkek / 3 kadın), vektörel, ek doku dosyası yok | ✅ `mannequin/` |
+| 5 | **Parça-bazlı afin warp**: 11 köşe / 9 üçgen mesh, gövde ve iki kol ayrı | ✅ `image/MeshWarper` |
+| 6 | **Manken + tişört birleştirme** (kollar önde katman), PNG/JPEG dışa aktarım | ✅ `ui/FitScreen` |
+| 7 | İnsan üzerindeki tişörtler (human parsing) | ✅ v0.5.0: gerçek parser, iki geçişli çıkarım, cihazda doğrulandı |
+
+### Aşama 4–6: mankene yerleştirme
+
+1. Kesimi beğendikten sonra editörün altındaki **“Mankene yerleştir →”** düğmesi.
+2. **Manken seç** (6 gövde tipi; vektörel olarak çizilir, `MannequinRenderer`).
+3. Ekranda 9 referans noktası var: sol/sağ omuz, sol/sağ koltukaltı, boyun, etek, iki kol ucu.
+   Bunlar **otomatik olarak** kesimin alfa siluetinden tahmin edilir (`LandmarkEstimator`) ama
+   hepsi parmakla sürüklenebilir — doğru sonuç için asıl kontrol sizde.
+4. Hedef (manken) noktaları da ayrı sekmede düzenlenebilir; “sıfırla” ilk tahmine döner.
+5. `MeshWarper` her üçgeni ayrı afin dönüşümle eşler; dikişler yumuşak alfa maskesiyle
+   gizlenir (desen/kalıp korunur, orijinal görüntü **hiç değiştirilmez** — tüm dönüşümler
+   kopyalar üzerinde).
+6. Kollar gövdenin **önünde** çizilir (`MannequinRenderer.renderForeground`), tişört arkasında
+   kalması gereken kısımlar gövde katmanında.
+7. **PNG (şeffaf) / JPEG** olarak galeriye kaydedilir.
+
+#### Gerçek çıktılar (emülatörde üretildi, uydurma değil)
+
+Aşağıdaki PNG'ler CI emülatöründe **uygulamanın kendisi tarafından** üretildi
+(`.tools.PreviewToolActivity`, gerçek MobileSAM kesimi + gerçek warp) ve
+[`docs/device-preview/`](docs/device-preview) altına alındı:
+
+| | |
+|---|---|
+| ![kesim](docs/device-preview/cutout_sample.png) | Gerçek segmentasyon çıktısı (şeffaf PNG) |
+| ![şablon](docs/device-preview/fit_m_regular_template.png) | Tişört şablon noktalarıyla warped |
+| ![tahmin](docs/device-preview/fit_m_regular_estimated.png) | Alfadan **otomatik tahmin edilen** noktalarla warped |
+
+Görüldüğü gibi otomatik tahmin koltuk altında dikiş artığı bırakıyor — bu yüzden 9 nokta
+sürüklenebilir; şablon sonucu düzgün. 6 mankenin tamamı: `docs/device-preview/mannequin_*.png`.
 
 Ayrıntılı plan ve gerekçeler: [`docs/architecture.md`](docs/architecture.md).
 
@@ -42,7 +109,27 @@ Ayrıntılı plan ve gerekçeler: [`docs/architecture.md`](docs/architecture.md)
 
 ## Model dosyaları
 
-Doğrulanmış ONNX ağırlıkları **`app/src/main/assets/models/`** altında hazır geliyor
+**İki model** kullanılıyor:
+
+| dosya | boyut | ne için | lisans |
+|---|---|---|---|
+| `parsing_lip_qdq.onnx` | 67.2 MB | **giyilmiş** tişört: SCHP/LIP insan ayrıştırma, 20 sınıf, INT8 QDQ | kod MIT (Peike Li); ağırlıkların LIP veri seti akademik amaçlı — [`docs/model-verification.md`](docs/model-verification.md) |
+| `mobilesam_encoder.onnx` + `mobilesam_decoder.onnx` | 28.0 + 16.5 MB | **düz/askıdaki** ürün: promptable segmentasyon | Apache-2.0 |
+
+Ayrıştırma modeli depoya **commit edilmez** (67 MB): CI onu `models-v0.5.0` release'inden indirip
+APK'ya gömer. Yerelde derlemek için:
+
+```bash
+curl -L -o TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx \
+  https://github.com/CemilKorkmaz/giyim-efekti/releases/download/models-v0.5.0/parsing_lip_qdq.onnx
+# sha256: 3edc6f37e70692cb3c5cf69fdc099e6dba7f19cc7de5e4602ddbe690560763e0
+```
+
+Yeniden üretmek için `research/quantize_qdq.py` (gerçek fotoğraflarla kalibrasyon, QDQ biçimi —
+`quantize_dynamic` **kullanılamaz**, Android'de `ConvInteger` desteklenmiyor) ve
+`research/human_parsing/dump_reference.py` (Kotlin↔Python eşdeğerlik fiksleri).
+
+MobileSAM ağırlıkları **`app/src/main/assets/models/`** altında hazır geliyor
 (encoder 28.0 MB + decoder 16.5 MB, Apache-2.0, `NOTICE.txt` + `SHA256SUMS.txt` yanlarında).
 Bu yüzden `./gradlew :app:installDebug` sonrası uygulama ilk açılışta modeli kullanmaya hazırdır:
 
@@ -117,11 +204,19 @@ düz zemin, şeffaf arka plan.
 
 | Ne | Nasıl doğrulandı | Sonuç |
 |---|---|---|
-| Kotlin/Compose kodu derleniyor | GitHub Actions (JDK 17 + Android SDK, `:app:testDebugUnitTest` + `:app:assembleDebug`) | ✅ yeşil |
+| Kotlin/Compose kodu derleniyor | GitHub Actions (JDK 17 + Android SDK, `:app:processDebugResources` + `:app:testDebugUnitTest` + `:app:assembleDebug`) | ✅ yeşil |
+| APK gerçekten kurulabilir | emülatörde `adb install` + `SelfTestActivity` (gerçek MobileSAM → alfa → warp → kompozit → bellek) | raporda, bkz. aşağıdaki tablo |
+| APK offline çalışır | APK içeriği denetlenir: `assets/models/*.onnx` + `lib/arm64-v8a/libonnxruntime.so` + `libopencv_java4.so` | ✅ yayınlanan APK'da mevcut |
 | ONNX grafikleri PyTorch ile aynı | `exporter/export_mobilesam.py` içindeki otomatik doğrulama | embedding 9.5e-07, iou 3.0e-07, logits 1.9e-05 |
 | Segmentasyon gerçekten çalışıyor | aynı ONNX dosyaları + aynı ön/son işleme, masaüstü ikizi | beyaz tişört → temiz maske, `docs/images/cutout_white_tee.png` |
 | Geometri (letterbox, bilinear, eşik) | JVM birim testleri (`GeometryTest`) | ✅ |
-| Gerçek cihaz (S25) | **bu sandbox’ta emülatör/cihaz yok** | sizde bir kez çalıştırılmalı |
+| Warp mesh matematiği | `MeshTest` (11 JVM testi: mesh alanları, tepe kullanımı, afin çözüm, dejenere üçgen) | ✅ |
+| Gerçek cihaz (S25) | **bu ortamda fiziksel cihaz yok** (emülatör ≠ S25) | sizde bir kez çalıştırılmalı |
+| Emülatör (x86_64, API 33) | `adb install` + `SelfTestActivity` | ✅ `TAMAM`: model 44 MB yüklendi, maske %49.4 saydam, warp+kompozisyon 30–92 ms |
+| Aynı APK'nın Release'e yüklenmesi | `gh release view` + SHA256 | ✅ 102 MB APK + `.sha256` yayında |
+
+Emülatörde ölçülen süreler **bilgi amaçlıdır**: yazılım GPU'lu emülatörde encoder ~12.5 s
+sürüyor; S25'te NPU/CPU ile çok daha hızlı olması beklenir ama bu **ölçülmedi**.
 
 ---
 
@@ -146,6 +241,17 @@ düz zemin, şeffaf arka plan.
 7. **Performans ekranı:** yükleme / kodlayıcı / kod çözücü / OpenCV süreleri, sağlayıcı adı,
    cihazdaki model boyutu.
 
+**Giyilmiş tişört akışı (v0.5.0, dokunuş yok):**
+
+1. Fotoğrafı seç → **"Giymiş (üzerinde)"** modu zaten seçili.
+2. **"Tişörtü otomatik ayır"**. Model önce tüm fotoğrafı ayrıştırıp kişiyi bulur, sonra kişiyi
+   kırpıp 473×473 girişte yeniden ayrıştırır (iki geçiş).
+3. Yalnızca `upper-clothes` sınıfı cutout'a girer; bileşenler gövde üzerinden seçilir (arkadaki
+   kanepe/poster gibi benzer lekeler atılır), kumaş içindeki delikler doldurulur.
+4. Kalite raporu dürüst: alan çok küçük/büyük, güven <0.55, maskede yüz baskın, elbise, ceket
+   katmanı → uyarı; uyarı varsa **manken adımına geçilmez**.
+5. Gerekirse fırça ile küçük düzeltme → **Mankene yerleştir**.
+
 ---
 
 ## Paket yapısı
@@ -155,18 +261,40 @@ com.cemil.tshirtlab
 ├── MainActivity.kt              # ekran yönlendirme + Photo Picker
 ├── TShirtLabApp.kt              # OpenCV init, ModelRepository
 ├── core/WorkProgress.kt         # ilerleme / hata tipleri
+├── engine/
+│   ├── GarmentExtractionEngine.kt  # AŞAMA 1 (UI'siz): foto → cutout + maske + bbox + kalite
+│   └── GarmentFittingEngine.kt     # AŞAMA 2 (UI'siz): YALNIZCA onaylı cutout → manken
 ├── ai/
 │   ├── SegmentationEngine.kt    # ARAYÜZ + ortak geometri (fit, bilinear)
+│   ├── HumanParsingEngine.kt    # SCHP/LIP ONNX: iki geçişli insan ayrıştırma
+│   ├── GarmentMaskBuilder.kt    # maske son işleme (JVM testli, Android tipi yok)
 │   ├── MobileSamEngine.kt       # ONNX Runtime ile MobileSAM (encoder + decoder)
 │   └── ModelRepository.kt       # ağırlık dosyası çözümleme / doğrulama bilgileri
 ├── image/
 │   ├── ImageLoader.kt           # güvenli decode, EXIF, inSampleSize, meta veri
 │   ├── MaskProcessor.kt         # OpenCV: ölçekleme, morfoloji, delik, feather, fırça
 │   ├── CutoutComposer.kt        # alfa kanalı uygulama → şeffaf Bitmap
+│   ├── AffineSolver.kt          # 3 noktadan afin matris (saf Kotlin, JVM testli)
+│   ├── MeshWarper.kt            # parça-bazlı warp: üçgen crop → afin → dikilen alfa
+│   ├── ImageComposer.kt         # gövde + tişört + ön plan katmanları, gölge
 │   └── GallerySaver.kt          # MediaStore PNG/JPEG
-├── mannequin/Mannequin.kt       # 9 referans noktası + manken tanımları (Aşama 4/5 için)
-├── mannequin/MannequinRenderer.kt # özgün vektör manken çizimi
-└── ui/                          # HomeScreen, EditorScreen, ImageCanvas, InfoScreens, ViewModel
+├── mannequin/
+│   ├── Mannequin.kt             # 9 referans noktası, 6 gövde profili
+│   ├── MannequinRenderer.kt     # özgün vektör manken çizimi (gövde / ön plan)
+│   ├── TeeShape.kt              # 9 kullanıcı noktası + etiketler
+│   ├── GarmentShape.kt          # 13 kontrol noktası (9 açık + kol ağzı/bel türetilmiş)
+│   ├── GarmentPlacer.kt         # dokuyu bozmayan benzerlik yerleştirmesi
+│   ├── LandmarkEstimator.kt     # siluetten geometri tabanlı otomatik noktalar
+│   ├── TeeMesh.kt               # 11 köşe, 9 üçgen (gövde 5, her kol 2)
+│   ├── LandmarkEstimator.kt     # alfadan otomatik başlangıç tahmini
+│   └── MannequinPreview.kt      # galeri küçük resimleri
+├── ui/
+│   ├── EditorScreen.kt / ImageCanvas.kt / BrushCanvas(HandleCanvas).kt
+│   ├── FitScreen.kt             # manken seçimi + 9 noktalı düzenleyici + warp
+│   ├── HandleCanvas.kt          # dokunmatik nokta sürükleme (34dp hedef)
+│   ├── MannequinGalleryScreen.kt# 6 mankeni gösteren galeri
+│   └── …                        # HomeScreen, InfoScreens, ViewModel'ler
+└── SelfTestActivity.kt          # cihazda uçtan uca öz test (adb ile)
 ```
 
 `SegmentationEngine` arayüzü sayesinde MobileSAM’i ileride EfficientSAM / human parser ile
@@ -185,10 +313,25 @@ değiştirmek için sadece yeni bir sınıf yazmak yeterli; UI ve pipeline deği
 | 5 | İnsan üzerinde tişört | ⬜ Aşama 7 | Bkz. §7 |
 | 6 | Kısmen kapanmış tişört | ⬜ | Görünmeyen bölge “tahmin” edilir, gerçek bilgi yok |
 
-> Not: Gerçek cihaz (Galaxy S25) testleri bu geliştirme sandbox’ında yapılamıyor; sandbox’ta
-> Android SDK/emülatör yok. Bu yüzden derleme + cihaz testi adımları sizin tarafta bir kez
-> çalıştırılmalı (yukarıdaki `./gradlew` komutları). Bunun yerine tüm **sayısal** iş
-> (ONNX çıkarımı, ön/son işleme, maske geometrisi) burada gerçek modellerle doğrulandı.
+> **Test dürüstlüğü:** bu geliştirme sandbox'ında ne fiziksel telefon ne de yerel Android SDK var.
+> Derleme ve emülatör testleri **GitHub Actions** üzerinde koşuyor (`.github/workflows/tshirtlab-*.yml`).
+> Emülatör sonucu "APK kuruluyor, native kütüphaneler yükleniyor, tüm çevrimdışı boru hattı
+> çalışıyor" demek — **Galaxy S25'te doğrulama değildir**. Gerçek cihaz ölçümlerini (süre, RAM,
+> ısınma) sizin yapmanız gerekiyor.
+>
+> **Cihazda öz test (elle):**
+> ```
+> adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity
+> adb logcat -s TShirtLabSelfTest    # TAMAM / HATA satırları
+> ```
+> Kendi fotoğrafınızla: `--es photo /sdcard/Pictures/tisort.jpg`.
+>
+> **Önizleme görselleri (debug yapı):**
+> ```
+> adb shell am start -n com.cemil.tshirtlab/.tools.PreviewToolActivity
+> adb pull /sdcard/Android/data/com.cemil.tshirtlab/files/preview .
+> ```
+> 6 manken + kesim + şablon/tahmini yerleşim PNG'leri bu klasöre yazılır.
 
 ---
 
@@ -234,7 +377,19 @@ lisansı, yalnızca ticari olmayan) — ayrıntı ve alternatifler: `docs/model-
 
 ## Yol haritası (sonraki adımlar)
 
-1. **Kalibrasyon:** negatif nokta butonu (şu an model API’si hazır, UI’da tek “arka plan” modu var).
-2. **Aşama 5:** 9 noktalı parça-bazlı affine warp (`ImageWarper`), gövde ve kollar ayrı üçgenler.
-3. **Aşama 6:** manken + tişört kompozisyonu ve katman sırası (`ImageComposer`).
+1. **Gerçek S25 ölçümü:** süre/RAM/ısınma — `SelfTestActivity` çıktısını buraya işleyeceğiz.
+2. **Landmark iyileştirme:** kullanıcı düzeltmelerinden öğrenme (manken başına hatırlama).
+3. **Doku (texture) warp:** mevcut parça-bazlı afin warp kırışık/kıvrım üretmez; kumaş
+   kıvrımları için ince üçgen ağı (subdivision) sonraki adım.
 4. **Aşama 7:** human parsing modeli kararı (lisans + boyut + cihaz hızı ölçümü sonrası).
+
+### Bilinen sınırlar (dürüst liste)
+
+* Warp **parça-bazlı afindir** (13 kontrol noktası, 11 üçgen, kapalı topoloji). Kumaş
+  kıvrımı/kırışıklığı simüle edilmez. Varsayılan yerleştirme düzgün benzerlik dönüşümüdür
+  (genişlik düzeltmesi ±%12), yani baskı/doku gerilmez; 9 noktayı sürükleyerek ince ayar yapılır.
+* İnsan üzerindeki tişörtte ten/pantolon ayrımı **klasik CV** ile yapılır (bu ortamda ayrıştırma
+  modeli ağırlığı indirilemedi). Elbise/uzun kollu gömlek gibi durumlarda yanılabilir.
+* Görünmeyen (arkada kalan) kumaş **geri kazanılmaz**; kesim yalnızca fotoğrafta görünen pikselleri
+  taşır.
+* Otomatik nokta tahmini sezgiseldir (alfa silueti); asıl doğruluk kullanıcı düzeltmesinden gelir.

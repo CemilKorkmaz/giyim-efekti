@@ -22,7 +22,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.foundation.Image
 import androidx.compose.ui.Alignment
-import kotlin.math.min
 
 /**
  * Displays a bitmap with `Fit` scaling and reports taps/drags in **bitmap pixel** coordinates.
@@ -117,29 +116,32 @@ fun ImageCanvas(
     }
 }
 
-/** Maps between canvas (dp/pixel of the composable) and bitmap coordinates for ContentScale.Fit. */
+/**
+ * Maps between canvas pixels and bitmap pixels for `ContentScale.Fit`.
+ *
+ * The maths lives in [com.cemil.tshirtlab.core.CoordinateSpaces.FitPlacement] (plain floats, covered
+ * by JVM tests); this thin wrapper only adds the Compose [Offset] type.
+ */
 data class FitTransform(
     val canvasWidth: Float,
     val canvasHeight: Float,
     val bitmapWidth: Float,
     val bitmapHeight: Float,
 ) {
-    val scale: Float get() = min(canvasWidth / bitmapWidth, canvasHeight / bitmapHeight)
-    private val offsetX: Float get() = (canvasWidth - bitmapWidth * scale) / 2f
-    private val offsetY: Float get() = (canvasHeight - bitmapHeight * scale) / 2f
+    private val placement = com.cemil.tshirtlab.core.CoordinateSpaces.FitPlacement(
+        sourceWidth = bitmapWidth,
+        sourceHeight = bitmapHeight,
+        canvasWidth = canvasWidth,
+        canvasHeight = canvasHeight,
+    )
 
-    fun toBitmap(canvas: Offset): Offset? {
-        if (scale <= 0f) return null
-        val x = (canvas.x - offsetX) / scale
-        val y = (canvas.y - offsetY) / scale
-        if (x < 0f || y < 0f || x > bitmapWidth || y > bitmapHeight) return null
-        return Offset(x, y)
-    }
+    val scale: Float get() = placement.scale
 
-    fun toCanvas(bitmap: Offset): Offset? {
-        if (scale <= 0f) return null
-        return Offset(bitmap.x * scale + offsetX, bitmap.y * scale + offsetY)
-    }
+    fun toBitmap(canvas: Offset): Offset? =
+        placement.canvasToSource(canvas.x, canvas.y)?.let { Offset(it.first, it.second) }
+
+    fun toCanvas(bitmap: Offset): Offset? =
+        placement.sourceToCanvas(bitmap.x, bitmap.y)?.let { Offset(it.first, it.second) }
 }
 
 fun fitTransform(bitmap: Bitmap, size: IntSize): FitTransform = FitTransform(

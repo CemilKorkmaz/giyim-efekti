@@ -1,0 +1,18 @@
+{
+  "image": {
+    "file": "parity_input.png",
+    "w": 160,
+    "h": 120
+  },
+  "logits": {
+    "file": "parity_logits.bin",
+    "c": 20,
+    "h": 119,
+    "w": 119
+  },
+  "classes": {
+    "file": "parity_classes.bin",
+    "h": 119,
+    "w": 119
+  }
+}

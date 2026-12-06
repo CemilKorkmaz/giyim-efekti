@@ -25,6 +25,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -37,6 +41,8 @@ fun HomeScreen(
     onDownloads: () -> Unit,
     onBenchmark: () -> Unit,
     onRefreshModels: () -> Unit,
+    onShowMannequins: () -> Unit,
+    onOpenLab: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -106,7 +112,7 @@ fun HomeScreen(
                 Text("Model durumu", style = MaterialTheme.typography.titleMedium)
             }
             Text(
-                if (modelAvailable) "MobileSAM ONNX dosyaları cihazda hazır."
+                if (modelAvailable) "İnsan ayrıştırma modeli cihazda hazır (giyilmiş tişört otomatik ayrılır)."
                 else "Model dosyaları bulunamadı. README → “Model dosyaları” adımlarını izleyin.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (modelAvailable) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.error,
@@ -117,8 +123,24 @@ fun HomeScreen(
             OutlinedButton(onClick = onRefreshModels, modifier = Modifier.fillMaxWidth()) {
                 Text("Modeli yeniden kontrol et")
             }
-            OutlinedButton(onClick = onBenchmark, modifier = Modifier.fillMaxWidth()) {
-                Text("Performans / benchmark ekranı")
+            OutlinedButton(onClick = onShowMannequins, modifier = Modifier.fillMaxWidth()) {
+                Text("2D mankenler")
+            }
+            // v0.6.0: developer tools are behind one menu instead of three buttons in the main flow
+            var devMenuOpen by remember { mutableStateOf(false) }
+            OutlinedButton(
+                onClick = { devMenuOpen = !devMenuOpen },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(if (devMenuOpen) "Geliştirici araçlarını kapat" else "Geliştirici araçları")
+            }
+            if (devMenuOpen) {
+                OutlinedButton(onClick = onBenchmark, modifier = Modifier.fillMaxWidth()) {
+                    Text("Performans / benchmark")
+                }
+                OutlinedButton(onClick = onOpenLab, modifier = Modifier.fillMaxWidth()) {
+                    Text("Segmentation Lab (14 aşama + ZIP rapor)")
+                }
             }
         }
 

@@ -4,9 +4,15 @@
 
     <!--
       TShirtLab works fully offline. There is deliberately NO android.permission.INTERNET
-      permission and no android:usesCleartextTraffic / networkSecurityConfig: the OS itself
-      prevents the app from uploading a photo anywhere.
+      permission and no usesCleartextTraffic / networkSecurityConfig: the OS itself prevents the
+      app from uploading a photo anywhere.
+
+      WRITE_EXTERNAL_STORAGE is only needed to save the exported PNG/JPEG on API 26-28;
+      from API 29 MediaStore is scoped-storage based and no permission is required.
     -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
 
     <application
         android:name=".TShirtLabApp"
@@ -31,11 +37,32 @@
             </intent-filter>
         </activity>
 
-        <!-- Android Photo Picker needs no permission; the media permission is only used for
-             saving the exported PNG/JPEG through MediaStore on API 26-28. -->
-        <uses-permission
-            android:name="android.permission.WRITE_EXTERNAL_STORAGE"
-            android:maxSdkVersion="28" />
+        <!-- Device self test: adb shell am start -n com.cemil.tshirtlab/.SelfTestActivity -->
+        <activity
+            android:name=".SelfTestActivity"
+            android:exported="true"
+            android:label="TShirtLab self test"
+            android:theme="@style/Theme.TShirtLab" />
+
+        <!-- v0.6.0 Segmentation Lab (developer screen). Not in the user-facing navigation: reached
+             from the developer menu or by adb. It writes its report to the app cache and only leaves
+             the device through the share sheet the user taps. -->
+        <activity
+            android:name=".dev.SegmentationLabActivity"
+            android:exported="true"
+            android:label="Segmentation Lab"
+            android:theme="@style/Theme.TShirtLab" />
+
+        <!-- FileProvider so the ZIP can be shared without exposing a file path. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 
 </manifest>

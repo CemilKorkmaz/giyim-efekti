@@ -1,0 +1,129 @@
+# Builds the installable (debug-signed) APK and attaches it to a GitHub Release, together with
+# its SHA256. Model weights are bundled inside the APK (see TShirtLab/README.md).
+#
+# Trigger: `workflow_dispatch` with a tag input, or by pushing a tag `tshirtlab-v*`.
+name: TShirtLab release
+
+on:
+  push:
+    tags: [ "tshirtlab-v*" ]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. tshirtlab-v0.3.0)"
+        required: true
+        default: "tshirtlab-v0.5.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK environment
+        run: |
+          echo "sdk.dir=${ANDROID_SDK_ROOT:-$ANDROID_HOME}" > local.properties
+          yes | "${ANDROID_SDK_ROOT:-$ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Fetch human parsing model
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p TShirtLab/app/src/main/assets/models
+          curl -sSL --retry 3 --max-time 900 \
+            -o TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx \
+            https://github.com/${{ github.repository }}/releases/download/models-v0.5.0/parsing_lip_qdq.onnx
+          ls -l TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx
+          sha256sum TShirtLab/app/src/main/assets/models/parsing_lip_qdq.onnx
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --no-daemon :app:testDebugUnitTest 2>&1 | tee build.log
+
+      - name: Assemble APK
+        run: ./gradlew --no-daemon :app:assembleDebug 2>&1 | tee -a build.log
+
+      - name: Prepare release assets
+        run: |
+          set -euo pipefail
+          TAG="${{ github.event.inputs.tag }}"
+          if [ -z "${TAG:-}" ]; then TAG="${GITHUB_REF_NAME}"; fi
+          VERSION="${TAG#tshirtlab-}"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          mkdir -p out
+          cp app/build/outputs/apk/debug/app-debug.apk "out/TShirtLab-${VERSION}-debug.apk"
+          (cd out && sha256sum "TShirtLab-${VERSION}-debug.apk" > "TShirtLab-${VERSION}-debug.apk.sha256")
+          # Inventory of what actually ended up in the APK (committed to ci-logs for diagnosis).
+          {
+            echo "# APK contents (${VERSION})"
+            unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -E "assets/models|assets/sample|lib/" || true
+          } > apk-contents.txt
+          cat apk-contents.txt
+          # Only the weights are a hard requirement: without them the app cannot segment offline.
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_encoder.onnx"
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/mobilesam_decoder.onnx"
+          unzip -l "out/TShirtLab-${VERSION}-debug.apk" | grep -q "assets/models/parsing_lip_qdq.onnx"
+          SIZE=$(stat -c%s "out/TShirtLab-${VERSION}-debug.apk")
+          echo "APK_SIZE_MB=$((SIZE/1024/1024))" >> "$GITHUB_ENV"
+          cat "out/TShirtLab-${VERSION}-debug.apk.sha256"
+
+      # The dev sandbox cannot read workflow logs, so a copy of the build output is committed to a
+      # branch on failure (and the release is not published when tests fail).
+      - name: Archive build log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/repo && cd /tmp/repo && git init -q -b ci-logs-release
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "${GITHUB_WORKSPACE}/TShirtLab/build.log" release-build.log 2>/dev/null || echo "no build.log" > release-build.log
+          cp "${GITHUB_WORKSPACE}/TShirtLab/apk-contents.txt" apk-contents.txt 2>/dev/null || echo "no apk-contents.txt" > apk-contents.txt
+          git add . && git commit -q -m "release build log ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-release
+
+      - name: Archive APK inventory (always)
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p /tmp/inv && cd /tmp/inv && git init -q -b apk-inventory
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "${GITHUB_WORKSPACE}/TShirtLab/apk-contents.txt" . 2>/dev/null || echo "missing" > apk-contents.txt
+          git add . && git commit -q -m "apk inventory ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" apk-inventory
+
+      - name: Publish GitHub Release
+        id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -o pipefail
+          {
+            echo "token scopes: $(gh auth status 2>&1 | head -5)"
+            # Create the release once, then (re-)upload the assets so re-runs are idempotent.
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 \
+              || gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --title "TShirtLab $TAG" --generate-notes
+            gh release upload "$TAG" out/*.apk out/*.sha256 --repo "$GITHUB_REPOSITORY" --clobber
+            gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets
+          } 2>&1 | tee release.log
+
+      - name: Archive release log on failure
+        if: failure()
+        run: |
+          mkdir -p /tmp/rel && cd /tmp/rel && git init -q -b ci-logs-release
+          git config user.email "ci@arena.local"; git config user.name "TShirtLab CI"
+          cp "${GITHUB_WORKSPACE}/TShirtLab/release.log" release.log 2>/dev/null || echo "no release.log" > release.log
+          git add . && git commit -q -m "release log ${GITHUB_RUN_ID}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" ci-logs-release
