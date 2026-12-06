@@ -33,15 +33,18 @@ import com.cemil.tshirtlab.ui.theme.CheckerLight
 fun CheckerBoard(modifier: Modifier = Modifier, cell: Float = 18f, content: @Composable () -> Unit) {
     Box(modifier = modifier) {
         Canvas(Modifier.matchParentSize()) {
+            // read the themed colours inside the draw scope, not at composition
+            val light = CheckerLight
+            val dark = CheckerDark
             val cellPx = cell * density
             val cols = (size.width / cellPx).toInt() + 1
             val rows = (size.height / cellPx).toInt() + 1
-            drawRect(CheckerDark)
+            drawRect(dark)
             for (row in 0 until rows) {
                 for (col in 0 until cols) {
                     if ((row + col) % 2 == 0) {
                         drawRect(
-                            color = CheckerLight,
+                            color = light,
                             topLeft = Offset(col * cellPx, row * cellPx),
                             size = Size(cellPx, cellPx),
                         )

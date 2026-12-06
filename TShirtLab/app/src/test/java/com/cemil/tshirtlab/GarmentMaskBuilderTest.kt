@@ -83,4 +83,39 @@ class GarmentMaskBuilderTest {
         val mask = GarmentMaskBuilder.build(parse, HumanParsingEngine.Dataset.LIP)
         assertEquals(w * h, mask.count { it.toInt() == 0 })
     }
+
+    /**
+     * v0.6.0 regression: a *rule* must never delete confident fabric.
+     *
+     * On the reference photo `cb307baa91` the v0.5.0 rule set removed 15,134 px (17.5 %) of the
+     * parser's own upper-clothes pixels under the raised arm, and on `644f769a2d` 706 px — the
+     * "piece missing at the bottom-left" report. Reproduced here as: fabric split into two
+     * components by a thin gap (a guitar strap, an arm shadow) must both survive.
+     */
+    @Test
+    fun `fabric separated by a thin gap is not deleted`() {
+        val parse = parseOf(
+            intArrayOf(50, 0, 70, 20) to 13,
+            intArrayOf(40, 20, 80, 90) to 5,
+            // a 2-px gap across the shirt at y=60..62, i.e. below the 3-px closing kernel
+            intArrayOf(0, 60, 100, 62) to 15,     // right-arm covers the gap
+        )
+        val (mask, stats) = GarmentMaskBuilder.buildWithStats(parse, HumanParsingEngine.Dataset.LIP)
+        val top = count(mask, 40, 20, 80, 60)
+        val bottom = count(mask, 40, 63, 80, 90)
+        assertTrue("top half kept", top > 1200)
+        assertTrue("bottom half kept (was the v0.5.0 bug)", bottom > 800)
+        assertEquals("nothing should need restoring", 0, stats.recoveredPixels)
+    }
+
+    @Test
+    fun `restore never resurrects a background blob`() {
+        val parse = parseOf(
+            intArrayOf(50, 0, 70, 20) to 13,
+            intArrayOf(40, 20, 80, 90) to 5,
+            intArrayOf(0, 100, 30, 140) to 5,     // look-alike, far from the shirt
+        )
+        val (mask, _) = GarmentMaskBuilder.buildWithStats(parse, HumanParsingEngine.Dataset.LIP)
+        assertEquals(0, count(mask, 0, 100, 30, 140))
+    }
 }

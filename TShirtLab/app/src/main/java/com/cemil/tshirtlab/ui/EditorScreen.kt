@@ -1,6 +1,7 @@
 package com.cemil.tshirtlab.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,7 +131,10 @@ fun EditorScreen(
                     modifier = Modifier.align(Alignment.Center),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else if (state.cutout != null) {
+            } else if (state.cutout != null && !state.showOriginal) {
+                // v0.6.0: the cut-out is the *default* preview after a successful separation (the
+                // v0.5.0 screen kept showing the original photo, which read as "nothing happened").
+                // The checkerboard makes the transparency visible, and the label removes any doubt.
                 CheckerBoard(
                     modifier = Modifier
                         .fillMaxSize()
@@ -146,6 +150,27 @@ fun EditorScreen(
                         } else null,
                     )
                 }
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .background(Color.Black.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                        .clickable { viewModel.toggleShowOriginal() }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Orijinali göster", color = Color.White, style = MaterialTheme.typography.labelMedium)
+                }
+                Text(
+                    "Arka plan kaldırıldı — damalı alan şeffaftır",
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(10.dp)
+                        .background(Color.Black.copy(alpha = 0.5f), RoundedCornerShape(8.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                )
             } else {
                 ImageCanvas(
                     bitmap = bitmap,

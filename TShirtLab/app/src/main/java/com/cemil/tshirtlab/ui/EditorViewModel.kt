@@ -96,6 +96,13 @@ data class EditorUiState(
     val qualityWarnings: List<String> = emptyList(),
     val garmentType: String = "tshirt",
     val parsePasses: Int = 0,
+    /**
+     * True when the preview shows the *original photo* instead of the cut-out. v0.6.0 bug: after a
+     * successful separation the editor kept showing the untouched photo, so the user could not tell
+     * whether anything had happened. The cut-out is the default view; this flag is the explicit
+     * opt-out ("Orijinali göster").
+     */
+    val showOriginal: Boolean = false,
 )
 
 /** Worn garment -> semantic parser; standalone garment -> promptable segmentation. */
@@ -265,6 +272,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         loading = false,
                         cutout = cutout,
+                        showOriginal = false,
                         hasMask = true,
                         maskVersion = it.maskVersion + 1,
                         progress = WorkProgress.Done(System.currentTimeMillis() - totalStarted),
@@ -320,6 +328,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         loading = false,
                         cutout = cutout,
+                        showOriginal = false,
                         selectedMask = index,
                         maskVersion = it.maskVersion + 1,
                         progress = WorkProgress.Done(System.currentTimeMillis() - started),
@@ -530,6 +539,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                     it.copy(
                         loading = false,
                         cutout = outcome.cutout,
+                        showOriginal = false,
                         hasMask = true,
                         maskVersion = it.maskVersion + 1,
                         garmentShape = outcome.shape,
@@ -640,6 +650,12 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val shape: com.cemil.tshirtlab.mannequin.GarmentShape,
         val millis: Long,
     )
+
+
+    /** Switches the preview between the transparent cut-out (default) and the original photo. */
+    fun toggleShowOriginal() {
+        _state.update { it.copy(showOriginal = !it.showOriginal) }
+    }
 
     /** Re-composites an existing (hand-edited) mask without touching the refiner's decisions. */
     private fun rebuildCutout(bitmap: Bitmap, binary: Mat): Bitmap {

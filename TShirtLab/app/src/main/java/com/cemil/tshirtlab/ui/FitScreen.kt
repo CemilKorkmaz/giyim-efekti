@@ -179,7 +179,8 @@ fun FitScreen(
             )
             state.placement?.let { p ->
                 Text(
-                    "Otomatik yerleşim: ölçek ×%.2f, genişlik düzeltmesi ×%.2f, sapma %%d".format(
+                    // v0.6.0: this printed a literal "%d"; it is now a real percentage
+                    "Otomatik yerleşim: ölçek ×%.2f, genişlik düzeltmesi ×%.2f, sapma %d%%".format(
                         p.scale, p.widthCorrection, (p.distortion * 100).toInt(),
                     ),
                     style = MaterialTheme.typography.bodySmall,

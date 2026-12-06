@@ -7,6 +7,7 @@ import com.cemil.tshirtlab.mannequin.GarmentPlacer
 import com.cemil.tshirtlab.mannequin.GarmentShape
 import com.cemil.tshirtlab.mannequin.Mannequin
 import com.cemil.tshirtlab.mannequin.MannequinRenderer
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -80,7 +81,7 @@ class GarmentFittingEngine {
         }
         // v0.6.0: a garment that loses fabric is a hard warning, not a cosmetic note.
         if (warp.fabricRetention < 0.97f) {
-            warnings += "Giysinin %%%.0f'ı benzetime taşınamadı".format(100 * (1 - warp.fabricRetention))
+            warnings += "Giysinin %d%%'i benzetime taşınamadı".format((100 * (1 - warp.fabricRetention)).roundToInt())
         }
         if (!placement.acceptable) {
             warnings += "Yerleşim deformasyonu yüksek (%${(placement.distortion * 100).toInt()})"

@@ -318,7 +318,8 @@ class SelfTestActivity : ComponentActivity() {
         val placement = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape, mannequin)
         append("kaynak landmark: ${shape.toTeeShape().toArray().toList()}\n")
         append("hedef landmark: ${placement.target.toArray().toList()}\n")
-        append("otomatik yerleşim: ölçek ×%.2f, genişlik ×%.2f, sapma %%d (%s)\n".format(
+        // v0.6.0: "%%d" printed a literal "%d" on the device instead of a number
+        append("otomatik yerleşim: ölçek ×%.2f, genişlik ×%.2f, sapma %d%% (%s)\n".format(
             placement.scale, placement.widthCorrection, (placement.distortion * 100).toInt(),
             if (placement.acceptable) "makul" else "yüksek",
         ))
