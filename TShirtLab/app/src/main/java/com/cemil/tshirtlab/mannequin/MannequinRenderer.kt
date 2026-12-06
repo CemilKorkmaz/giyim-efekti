@@ -120,8 +120,8 @@ object MannequinRenderer {
         // itself is inset, and every control point stays inside that.
         val bodyShoulderInset = w * 0.022f
         val bodyShoulderDrop = h * 0.026f
-        val bodyShoulderLeftX = cx + (shoulderLeft.x + bodyShoulderInset - cx) * 0.72f
-        val bodyShoulderRightX = cx + (shoulderRight.x - bodyShoulderInset - cx) * 0.72f
+        val bodyShoulderLeftX = cx + (shoulderLeft.x + bodyShoulderInset - cx) * 0.86f
+        val bodyShoulderRightX = cx + (shoulderRight.x - bodyShoulderInset - cx) * 0.86f
         val bodyShoulderY = shoulderLeft.y + bodyShoulderDrop
         val torso = Path().apply {
             moveTo(bodyShoulderLeftX, bodyShoulderY)
@@ -276,10 +276,17 @@ object MannequinRenderer {
         val sign = if (left) -1f else 1f
         val shoulder = if (left) a.leftShoulder else a.rightShoulder
         val sleeve = if (left) a.leftSleeveEnd else a.rightSleeveEnd
-        // Straight down from the sleeve end: any outward offset put the arm *above* the shoulder and
-        // produced horn-like wings in the emulator render.
-        val elbow = FloatPoint(sleeve.x + sign * w * 0.004f, sleeve.y + h * 0.098f)
-        val wrist = FloatPoint(elbow.x + sign * w * 0.004f, elbow.y + h * 0.150f)
+        val armpit = if (left) a.leftArmpit else a.rightArmpit
+        // A hanging arm is *beside the torso*, not at the sleeve tip. v0.6.0 emulator render hung the
+        // arm at `sleeveEnd.x`, 100 px outside the torso, so the body looked like it had no arms.
+        // Rule: the arm's outer edge sits ~3 % of the canvas outside the armpit line, and never
+        // further out than the sleeve tip (so the upper arm stays behind the sleeve).
+        val outward = w * 0.030f
+        val elbowX = (armpit.x - sign * outward).let { x ->
+            if (sign < 0) kotlin.math.max(x, sleeve.x + w * 0.020f) else kotlin.math.min(x, sleeve.x - w * 0.020f)
+        }
+        val elbow = FloatPoint(elbowX, sleeve.y + h * 0.105f)
+        val wrist = FloatPoint(elbowX - sign * w * 0.006f, elbow.y + h * 0.150f)
         return ArmJoints(shoulder, elbow, wrist, sign)
     }
 
@@ -294,24 +301,23 @@ object MannequinRenderer {
         // The arm must stay *inside* the garment silhouette: the sleeve's outer edge is at the
         // sleeve-end x, so the arm's half width is measured from there inwards, not from the
         // shoulder (which is further out). v0.6.0 emulator render: a skin wedge left of the sleeve.
-        val sleeve = if (left) mannequin.anchors.leftSleeveEnd else mannequin.anchors.rightSleeveEnd
-        val sleeveOuter = sleeve.x
-        val topHalf = w * 0.030f
-        val elbowHalf = w * 0.026f
-        val topY = j.shoulder.y + h * 0.030f
-        val innerX = j.shoulder.x + sign * (kotlin.math.abs(sleeveOuter - j.shoulder.x) * 0.15f)
+        val topHalf = w * 0.038f
+        val elbowHalf = w * 0.030f
+        // start at the shoulder joint itself, just under the seam, so the arm is attached to the body
+        val topY = j.shoulder.y + h * 0.048f
+        val innerX = j.shoulder.x + sign * w * 0.026f
         val arm = Path().apply {
-            moveTo(innerX - sign * topHalf * 0.60f, topY)
+            moveTo(innerX - sign * topHalf, topY)
             lineTo(j.elbow.x - sign * elbowHalf, j.elbow.y)
             lineTo(j.elbow.x + sign * elbowHalf, j.elbow.y)
-            lineTo(innerX + sign * topHalf * 0.45f, topY)
+            lineTo(innerX + sign * topHalf * 0.2f, topY)
             close()
         }
         canvas.drawPath(arm, fill(SKIN))
         // outline the arm where it is actually drawn (the previous two lines used the old, wider span
         // and painted a stray line outside the sleeve)
-        canvas.drawLine(innerX - sign * topHalf * 0.60f, topY, j.elbow.x - sign * elbowHalf, j.elbow.y, line)
-        canvas.drawLine(innerX + sign * topHalf * 0.45f, topY, j.elbow.x + sign * elbowHalf, j.elbow.y, line)
+        canvas.drawLine(innerX - sign * topHalf, topY, j.elbow.x - sign * elbowHalf, j.elbow.y, line)
+        canvas.drawLine(innerX + sign * topHalf * 0.2f, topY, j.elbow.x + sign * elbowHalf, j.elbow.y, line)
     }
 
     // ------------------------------------------------------------- foreground layer
