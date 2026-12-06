@@ -296,7 +296,10 @@ Bulunan ve düzeltilen gerçek kusurlar (hepsi cihaz render'ında görüldü):
 2. kollar gövdeden ~100 px dışarıda havada duruyordu → kol koltuk altı çizgisinin %3 dışına alındı,
 3. ön plan katmanı **tüm** ön kolu tişörtün üstüne çiziyordu (kumaş üzerinde çıplak ten) → ön kol
    gövde katmanına taşındı, ön plan yalnızca etek altını çiziyor,
-4. üst kolun omuz ek noktası `sign` yüzünden dışarı kayıyordu → içeri alındı.
+4. üst kolun omuz ek noktası `sign` yüzünden dışarı kayıyordu → içeri alındı,
+5. gövde **lavanta** (#CFCEDA), kollar ten rengiydi → tek ten tonu (brief bu kusuru açıkça reddediyor),
+6. bacaklar giysiye göre çöp adamdı (thigh 0.34 → 0.52, ankle 0.15 → 0.26; ayak/ayak bileği
+   oranı da kısaltıldı).
 
 **Kalan kusur (açık):** bacaklar hâlâ eklemli değil ve boşluk hâlâ yüksek; bu madde
 `docs/handover` sonraki turda "2 kaliteli avatar" işiyle kapanacak (H6).
