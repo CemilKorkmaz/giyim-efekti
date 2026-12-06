@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.cemil.tshirtlab.TShirtLabApp
 import com.cemil.tshirtlab.ai.HumanParsingEngine
+import com.cemil.tshirtlab.image.DecodeRequest
 import com.cemil.tshirtlab.image.ImageLoader
 import com.cemil.tshirtlab.ui.components.CheckerBoard
 import com.cemil.tshirtlab.ui.theme.TShirtLabTheme
@@ -97,7 +98,7 @@ class SegmentationLabActivity : ComponentActivity() {
                         ImageLoader.importFrom(contentResolver, uri, cacheDir)
                     }
                     val bmp = withContext(Dispatchers.Default) {
-                        ImageLoader.decode(loaded, ImageLoader.DecodeRequest(ImageLoader.MAX_FULL_EDGE))
+                        ImageLoader.decode(loaded, DecodeRequest(ImageLoader.MAX_FULL_EDGE))
                     }
                     photo = bmp
                     stageFiles = emptyList()
@@ -119,7 +120,7 @@ class SegmentationLabActivity : ComponentActivity() {
                 runCatching {
                     val parser = HumanParsingEngine(
                         modelFile = app.models.parsingFile,
-                        options = HumanParsingEngine.EngineOptions(HumanParsingEngine.Dataset.LIP),
+                        options = HumanParsingEngine.EngineOptions(dataset = HumanParsingEngine.Dataset.LIP),
                     )
                     try {
                         parser.load { }

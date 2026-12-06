@@ -31,11 +31,11 @@ import com.cemil.tshirtlab.ui.theme.CheckerLight
  */
 @Composable
 fun CheckerBoard(modifier: Modifier = Modifier, cell: Float = 18f, content: @Composable () -> Unit) {
+    // resolved at composition time: these are @Composable getters and a DrawScope is not one
+    val light = CheckerLight
+    val dark = CheckerDark
     Box(modifier = modifier) {
         Canvas(Modifier.matchParentSize()) {
-            // read the themed colours inside the draw scope, not at composition
-            val light = CheckerLight
-            val dark = CheckerDark
             val cellPx = cell * density
             val cols = (size.width / cellPx).toInt() + 1
             val rows = (size.height / cellPx).toInt() + 1

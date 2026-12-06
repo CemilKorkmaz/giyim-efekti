@@ -173,9 +173,9 @@ object SegmentationLab {
 
         val landmarks = """
         {
-          "source": { "width": ${cut.width}, "height": ${cut.height}, "points": ${shape.toArray().toList()} },
+          "source": { "width": ${cut.width}, "height": ${cut.height}, "points": ${GarmentShape.vertices(shape).toList()} },
           "target": { "width": ${mannequin.canvasWidth}, "height": ${mannequin.canvasHeight},
-                      "points": ${targetShape.toArray().toList()} },
+                      "points": ${GarmentShape.vertices(targetShape).toList()} },
           "placement_scale": ${"%.4f".format(Locale.US, placed.scale)},
           "placement_width_correction": ${"%.4f".format(Locale.US, placed.widthCorrection)},
           "placement_distortion": ${"%.4f".format(Locale.US, placed.distortion)},
@@ -345,9 +345,9 @@ object SegmentationLab {
     private fun drawShape(base: Bitmap, shape: GarmentShape, reference: GarmentShape?): Bitmap {
         val out = base.copy(Bitmap.Config.ARGB_8888, true)
         Canvas(out).apply {
-            val pts = shape.toArray()
+            val pts = GarmentShape.vertices(shape)
             if (reference != null) {
-                val rp = reference.toArray()
+                val rp = GarmentShape.vertices(reference)
                 val gp = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(120, 255, 255, 255); strokeWidth = 2f }
                 for (i in 0 until rp.size / 2) drawCircle(rp[i * 2], rp[i * 2 + 1], 6f, gp)
             }
