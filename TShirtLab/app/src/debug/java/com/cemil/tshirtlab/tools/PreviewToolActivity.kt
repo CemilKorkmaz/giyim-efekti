@@ -9,6 +9,7 @@ import com.cemil.tshirtlab.mannequin.FloatPoint
 import com.cemil.tshirtlab.mannequin.Mannequin
 import com.cemil.tshirtlab.mannequin.MannequinPreview
 import com.cemil.tshirtlab.mannequin.MannequinRenderer
+import com.cemil.tshirtlab.image.GarmentWarper
 import com.cemil.tshirtlab.image.MeshWarper
 import com.cemil.tshirtlab.mannequin.Mannequins
 import kotlinx.coroutines.CoroutineScope
@@ -87,10 +88,12 @@ class PreviewToolActivity : ComponentActivity() {
             val mannequin = Mannequins.byId("m_regular")
             val shape = com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cutout)
             val placement = com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape, mannequin)
-            val warp = MeshWarper.warp(
-                cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target),
-                mannequin.canvasWidth, mannequin.canvasHeight,
-            )
+            val target = com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target)
+            @Suppress("DEPRECATION")
+            val meshWarp = MeshWarper.warp(cutout, shape, target, mannequin.canvasWidth, mannequin.canvasHeight)
+            save(meshWarp.bitmap, File(outDir, "debug_warp_v050_mesh.png"))
+            val warp = GarmentWarper.warp(cutout, shape, target, mannequin.canvasWidth, mannequin.canvasHeight)
+            Log.i(TAG, "fit warp ${warp.millis} ms, fabric retention %.3f".format(warp.fabricRetention))
             save(warp.bitmap, File(outDir, "debug_warp_only.png"))
             save(
                 com.cemil.tshirtlab.image.ImageComposer.shadowFor(warp.bitmap),

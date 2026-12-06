@@ -54,7 +54,7 @@ object TeeMesh {
 
     /**
      * Topology. All triangles are given counter-clockwise in the source (y down), so a valid warp
-     * keeps the same sign; [MeshWarper] also normalises per triangle, so a mirrored target still
+     * keeps the same sign; the v0.5.0 piecewise warp also normalised per triangle, so a mirrored target still
      * works.
      */
     val TRIANGLES: List<Tri> = listOf(

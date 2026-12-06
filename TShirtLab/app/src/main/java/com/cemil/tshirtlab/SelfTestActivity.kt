@@ -30,7 +30,7 @@ import com.cemil.tshirtlab.image.CutoutComposer
 import com.cemil.tshirtlab.image.ImageComposer
 import com.cemil.tshirtlab.image.ImageLoader
 import com.cemil.tshirtlab.image.MaskProcessor
-import com.cemil.tshirtlab.image.MeshWarper
+import com.cemil.tshirtlab.image.GarmentWarper
 import com.cemil.tshirtlab.mannequin.LandmarkEstimator
 import com.cemil.tshirtlab.mannequin.MannequinRenderer
 import com.cemil.tshirtlab.mannequin.Mannequins
@@ -322,14 +322,20 @@ class SelfTestActivity : ComponentActivity() {
             placement.scale, placement.widthCorrection, (placement.distortion * 100).toInt(),
             if (placement.acceptable) "makul" else "yüksek",
         ))
-        val warp = MeshWarper.warp(
+        val warp = GarmentWarper.warp(
             cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target),
             mannequin.canvasWidth, mannequin.canvasHeight,
         )
         val body = MannequinRenderer.renderBody(mannequin)
         val fg = MannequinRenderer.renderForeground(mannequin)
         val composed = ImageComposer.compose(mannequin.canvasWidth, mannequin.canvasHeight, body, warp.bitmap, fg)
-        append("warp + kompozisyon: ${warp.millis} ms (${warp.validTriangles} üçgen, ${warp.foldedTriangles.size} katlanmış), toplam ${System.currentTimeMillis() - t} ms\n")
+        append(
+            "warp + kompozisyon: ${warp.millis} ms (ölçek ×%.2f, gövde daraltma ×%.2f), " +
+                "kumaş korunumu %.2f%% (%d/%d px), toplam %d ms\n".format(
+                    warp.scale, warp.bodySqueeze, 100 * warp.fabricRetention,
+                    warp.paintedFabricPx, warp.expectedFabricPx, System.currentTimeMillis() - t,
+                ),
+        )
 
         // alpha of the warped garment must not be empty
         val warpedPixels = IntArray(warp.bitmap.width * warp.bitmap.height)

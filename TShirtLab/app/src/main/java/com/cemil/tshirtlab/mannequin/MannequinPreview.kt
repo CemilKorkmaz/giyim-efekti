@@ -2,7 +2,7 @@ package com.cemil.tshirtlab.mannequin
 
 import android.graphics.Bitmap
 import com.cemil.tshirtlab.ai.MobileSamEngine
-import com.cemil.tshirtlab.image.MeshWarper
+import com.cemil.tshirtlab.image.GarmentWarper
 import com.cemil.tshirtlab.image.MaskProcessor
 
 /**
@@ -37,7 +37,7 @@ object MannequinPreview {
     ): Rendered {
         val shape = sourceShape ?: LandmarkEstimator.estimate(cutout)
         val target = targetShape ?: GarmentShape.derive(GarmentPlacer.place(shape, mannequin).target)
-        val warp = MeshWarper.warp(
+        val warp = GarmentWarper.warp(
             cutout, shape, target, mannequin.canvasWidth, mannequin.canvasHeight,
         )
         val body = MannequinRenderer.renderBody(mannequin)

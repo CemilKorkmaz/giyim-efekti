@@ -8,6 +8,13 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
+ * **Deprecated in v0.6.0 — use [GarmentWarper].**
+ *
+ * Kept only so the v0.5.0 behaviour can still be reproduced for side-by-side comparison in the
+ * preview tool. It loses fabric: on the 8 reference photos the 11 triangles delivered 13 %–95 % of
+ * the cut-out (mean 63.5 %), because anything outside the triangles is never rasterised. See
+ * `research/warp_compare.py` and the v0.6.0 handover, section E.
+ *
  * Piecewise-affine garment warp — rewritten for v0.4.0.
  *
  * What was wrong in v0.3.0 (all three defects were reproduced on real photos):
@@ -31,6 +38,7 @@ import kotlin.math.min
  * The class is deliberately UI-free and Bitmap-only so the same engine can be reused by the React
  * Native module later.
  */
+@Deprecated("v0.6.0 uses GarmentWarper, which cannot drop fabric outside the landmark mesh")
 object MeshWarper {
 
     /** Supersampling factor of the destination raster (2 = 4× the pixels before down-sampling). */

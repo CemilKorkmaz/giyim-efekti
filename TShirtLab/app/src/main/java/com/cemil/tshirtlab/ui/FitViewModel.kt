@@ -6,7 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.cemil.tshirtlab.image.GallerySaver
 import com.cemil.tshirtlab.image.ImageComposer
-import com.cemil.tshirtlab.image.MeshWarper
+import com.cemil.tshirtlab.image.GarmentWarper
 import com.cemil.tshirtlab.mannequin.FloatPoint
 import com.cemil.tshirtlab.mannequin.GarmentPlacer
 import com.cemil.tshirtlab.mannequin.GarmentShape
@@ -195,10 +195,10 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
         job = viewModelScope.launch {
             try {
                 val (warped, composed, millis) = withContext(Dispatchers.Default) {
-                    val warp = MeshWarper.warp(
+                    val warp = GarmentWarper.warp(
                         source = cutout,
-                        sourceShape = sourceShape,
-                        destShape = GarmentShape.derive(_state.value.targetShape),
+                        sourceBox = GarmentWarper.sourceBoxOf(cutout, sourceShape),
+                        targetBox = GarmentWarper.targetBoxOf(GarmentShape.derive(_state.value.targetShape)),
                         destWidth = state.mannequin.canvasWidth,
                         destHeight = state.mannequin.canvasHeight,
                     )

@@ -2,7 +2,7 @@ package com.cemil.tshirtlab.engine
 
 import android.graphics.Bitmap
 import com.cemil.tshirtlab.image.ImageComposer
-import com.cemil.tshirtlab.image.MeshWarper
+import com.cemil.tshirtlab.image.GarmentWarper
 import com.cemil.tshirtlab.mannequin.GarmentPlacer
 import com.cemil.tshirtlab.mannequin.GarmentShape
 import com.cemil.tshirtlab.mannequin.Mannequin
@@ -21,7 +21,8 @@ import kotlinx.coroutines.withContext
  *  1. [GarmentPlacer] computes a similarity placement (uniform scale + translation, a capped width
  *     correction) from the cut-out's own landmarks onto the mannequin's anchors, so prints do not
  *     stretch and the mesh cannot fold.
- *  2. [MeshWarper] warps the RGBA cut-out with that placement.
+ *  2. [GarmentWarper] warps the RGBA cut-out with that placement (mask-bounds driven, so no
+ *     fabric can fall outside the landmark mesh — the v0.5.0 device bug).
  *  3. [ImageComposer] composites body → warped garment → foreground (the mannequin's arm, so the
  *     sleeve reads as being *behind* the forearm).
  *
@@ -34,6 +35,9 @@ class GarmentFittingEngine {
         val warped: Bitmap,
         val placement: GarmentPlacer.Placement,
         val warpMillis: Long,
+        /** Fabric painted / fabric expected (1.0 = nothing lost). v0.6.0 regression guard. */
+        val fabricRetention: Float,
+        @Deprecated("v0.6.0 no longer rasterises triangles; always 0")
         val foldedTriangles: Int,
         val warnings: List<String>,
     )
@@ -53,10 +57,10 @@ class GarmentFittingEngine {
         val placement = GarmentPlacer.place(source, mannequin)
         val body = MannequinRenderer.renderBody(mannequin)
         val foreground = if (showForeground) MannequinRenderer.renderForeground(mannequin) else null
-        val warp = MeshWarper.warp(
+        val warp = GarmentWarper.warp(
             source = cutout.bitmap,
             sourceShape = source,
-            destShape = GarmentShape.derive(placement.target),
+            targetShape = GarmentShape.derive(placement.target),
             destWidth = mannequin.canvasWidth,
             destHeight = mannequin.canvasHeight,
         )
@@ -74,8 +78,9 @@ class GarmentFittingEngine {
             // The fitting engine refuses to pretend a bad cut-out is a good fit.
             warnings += "Cutout kalitesi onaylanmadı: ${cutout.quality.warnings.firstOrNull() ?: "bilinmeyen"}"
         }
-        if (warp.foldedTriangles.isNotEmpty()) {
-            warnings += "${warp.foldedTriangles.size} üçgen katlandı — yerleşim güvenilir değil"
+        // v0.6.0: a garment that loses fabric is a hard warning, not a cosmetic note.
+        if (warp.fabricRetention < 0.97f) {
+            warnings += "Giysinin %%%.0f'ı benzetime taşınamadı".format(100 * (1 - warp.fabricRetention))
         }
         if (!placement.acceptable) {
             warnings += "Yerleşim deformasyonu yüksek (%${(placement.distortion * 100).toInt()})"
@@ -84,6 +89,14 @@ class GarmentFittingEngine {
             warnings += "Giysi tişört olarak sınıflandırılmadı (${cutout.garmentType})"
         }
 
-        Fit(composed, warp.bitmap, placement, warp.millis, warp.foldedTriangles.size, warnings)
+        Fit(
+            composed = composed,
+            warped = warp.bitmap,
+            placement = placement,
+            warpMillis = warp.millis,
+            fabricRetention = warp.fabricRetention,
+            foldedTriangles = 0,
+            warnings = warnings,
+        )
     }
 }
