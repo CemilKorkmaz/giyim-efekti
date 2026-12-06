@@ -110,14 +110,24 @@ object MannequinRenderer {
         val waistHalf = (cx - anchors.leftArmpit.x) * 0.74f
         val hipHalf = (cx - anchors.leftHem.x) * 0.62f
 
-        // The body shoulders sit slightly inside the garment's shoulder seam; matching them exactly
-        // left the mannequin's corner poking through the sleeve as a dark spike.
-        val bodyShoulderInset = w * 0.020f
-        val bodyShoulderDrop = h * 0.012f
+        // The body shoulders must sit *inside* the garment's shoulder seam, otherwise the clay
+        // torso pokes out of the sleeve as a wedge (seen on the v0.6.0 emulator render: a skin
+        // coloured patch left of the shirt's left sleeve). Two separate mistakes caused it:
+        //   1. the shoulder anchor was the garment seam, not the body's own shoulder, and
+        //   2. the first cubic's control point was placed at `shoulder.x - 0.038w`, i.e. *outside*
+        //      the seam, which pulls the curve outwards.
+        // The body shoulder is now at 72 % of the distance from the axis to the seam, the seam
+        // itself is inset, and every control point stays inside that.
+        val bodyShoulderInset = w * 0.022f
+        val bodyShoulderDrop = h * 0.026f
+        val bodyShoulderLeftX = cx + (shoulderLeft.x + bodyShoulderInset - cx) * 0.72f
+        val bodyShoulderRightX = cx + (shoulderRight.x - bodyShoulderInset - cx) * 0.72f
+        val bodyShoulderY = shoulderLeft.y + bodyShoulderDrop
         val torso = Path().apply {
-            moveTo(shoulderLeft.x + bodyShoulderInset, shoulderLeft.y + bodyShoulderDrop)
+            moveTo(bodyShoulderLeftX, bodyShoulderY)
             cubicTo(
-                shoulderLeft.x - w * 0.038f, shoulderLeft.y + h * 0.050f,
+                // stays inside: control x is between the shoulder point and the waist, never outside
+                bodyShoulderLeftX - (bodyShoulderLeftX - (cx - waistHalf)) * 0.30f, bodyShoulderY + h * 0.055f,
                 cx - waistHalf * 0.97f, waistY - h * 0.02f,
                 cx - waistHalf, waistY,
             )
@@ -126,8 +136,8 @@ object MannequinRenderer {
             cubicTo(cx + hipHalf, hipY - h * 0.02f, cx + waistHalf * 0.98f, hipY - h * 0.10f, cx + waistHalf, waistY)
             cubicTo(
                 cx + waistHalf * 0.97f, waistY - h * 0.02f,
-                shoulderRight.x - bodyShoulderInset + w * 0.038f, shoulderRight.y + h * 0.050f,
-                shoulderRight.x - bodyShoulderInset, shoulderRight.y + bodyShoulderDrop,
+                bodyShoulderRightX + (cx + waistHalf - bodyShoulderRightX) * 0.30f, bodyShoulderY + h * 0.055f,
+                bodyShoulderRightX, bodyShoulderY,
             )
             close()
         }
@@ -142,9 +152,9 @@ object MannequinRenderer {
             strokeCap = android.graphics.Paint.Cap.ROUND
         }
         val torsoShade = Path().apply {
-            moveTo(shoulderLeft.x + w * 0.005f, shoulderLeft.y + h * 0.030f)
+            moveTo(bodyShoulderLeftX, bodyShoulderY + h * 0.004f)
             cubicTo(
-                shoulderLeft.x - w * 0.030f, shoulderLeft.y + h * 0.080f,
+                bodyShoulderLeftX - (bodyShoulderLeftX - (cx - waistHalf)) * 0.12f, bodyShoulderY + h * 0.070f,
                 cx - waistHalf * 1.00f, waistY - h * 0.03f,
                 cx - waistHalf * 1.00f, waistY + h * 0.010f,
             )
@@ -179,8 +189,10 @@ object MannequinRenderer {
         line: Paint,
     ) {
         val h = mannequin.canvasHeight.toFloat()
-        val thighHalf = hipHalf * 0.34f
-        val ankleHalf = hipHalf * 0.15f
+        // v0.6.0: legs were croquis-thin next to a real garment (0.34 / 0.15 of the hip half).
+        // Real thigh/calf proportions are roughly 0.52 / 0.26 of the hip half width.
+        val thighHalf = hipHalf * 0.52f
+        val ankleHalf = hipHalf * 0.26f
         val kneeY = hipY + h * 0.20f
         val ankleY = h * 0.950f
         val footY = h * 0.982f
@@ -279,19 +291,27 @@ object MannequinRenderer {
         // The visible part of the upper arm: a simple tapered shape that starts *below* the shoulder
         // seam (inside the sleeve) and ends at the elbow. Curved "wing" outlines were the single most
         // conspicuous artefact of the earlier versions.
-        val topHalf = w * 0.034f
-        val elbowHalf = w * 0.028f
-        val topY = j.shoulder.y + h * 0.010f
+        // The arm must stay *inside* the garment silhouette: the sleeve's outer edge is at the
+        // sleeve-end x, so the arm's half width is measured from there inwards, not from the
+        // shoulder (which is further out). v0.6.0 emulator render: a skin wedge left of the sleeve.
+        val sleeve = if (left) mannequin.anchors.leftSleeveEnd else mannequin.anchors.rightSleeveEnd
+        val sleeveOuter = sleeve.x
+        val topHalf = w * 0.030f
+        val elbowHalf = w * 0.026f
+        val topY = j.shoulder.y + h * 0.030f
+        val innerX = j.shoulder.x + sign * (kotlin.math.abs(sleeveOuter - j.shoulder.x) * 0.15f)
         val arm = Path().apply {
-            moveTo(j.shoulder.x - sign * topHalf * 0.55f, topY)
+            moveTo(innerX - sign * topHalf * 0.60f, topY)
             lineTo(j.elbow.x - sign * elbowHalf, j.elbow.y)
             lineTo(j.elbow.x + sign * elbowHalf, j.elbow.y)
-            lineTo(j.shoulder.x + sign * topHalf, topY)
+            lineTo(innerX + sign * topHalf * 0.45f, topY)
             close()
         }
         canvas.drawPath(arm, fill(SKIN))
-        canvas.drawLine(j.shoulder.x - sign * topHalf * 0.55f, topY, j.elbow.x - sign * elbowHalf, j.elbow.y, line)
-        canvas.drawLine(j.shoulder.x + sign * topHalf, topY, j.elbow.x + sign * elbowHalf, j.elbow.y, line)
+        // outline the arm where it is actually drawn (the previous two lines used the old, wider span
+        // and painted a stray line outside the sleeve)
+        canvas.drawLine(innerX - sign * topHalf * 0.60f, topY, j.elbow.x - sign * elbowHalf, j.elbow.y, line)
+        canvas.drawLine(innerX + sign * topHalf * 0.45f, topY, j.elbow.x + sign * elbowHalf, j.elbow.y, line)
     }
 
     // ------------------------------------------------------------- foreground layer
