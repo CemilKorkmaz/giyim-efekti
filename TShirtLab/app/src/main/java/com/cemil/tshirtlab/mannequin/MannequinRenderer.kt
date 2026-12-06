@@ -55,7 +55,10 @@ object MannequinRenderer {
         val h = mannequin.canvasHeight.toFloat()
         val skin = fill(SKIN)
         val shade = fill(SKIN_SHADE)
-        val clay = fill(CLAY)
+        // v0.6.0: the torso used a lavender "clay" tone while the arms were skin coloured, so the body
+        // read as two different materials and the lavender shirt under the tee was visible at the hem.
+        // The body is now one clay-skin tone everywhere.
+        val clay = fill(SKIN)
         val line = stroke(LINE, w * 0.0045f)
 
         val anchors = mannequin.anchors
@@ -146,7 +149,7 @@ object MannequinRenderer {
 
         // Gentle side shading: a narrow crescent hugging the body outline instead of a wide band.
         val shadePaint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            color = android.graphics.Color.parseColor(CLAY_SHADE)
+            color = android.graphics.Color.parseColor(SKIN_SHADE)
             style = android.graphics.Paint.Style.STROKE
             strokeWidth = w * 0.022f
             strokeCap = android.graphics.Paint.Cap.ROUND
@@ -198,7 +201,7 @@ object MannequinRenderer {
         val thighHalf = hipHalf * 0.52f
         val ankleHalf = hipHalf * 0.26f
         val kneeY = hipY + h * 0.20f
-        val ankleY = h * 0.950f
+        val ankleY = h * 0.930f
         val footY = h * 0.982f
         for (sign in listOf(-1f, 1f)) {
             val hipX = cx + sign * hipHalf * 0.72f
