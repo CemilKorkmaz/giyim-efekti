@@ -232,6 +232,20 @@ class SelfTestActivity : ComponentActivity() {
         error("giyilmiş tişört fotoğrafı yok (worn_sample.jpg)")
     }
 
+    /**
+     * Wraps a measurement block so a formatting/IO mistake in one line can never abort the whole
+     * device report again. The v0.6.0 emulator run lost everything after 15 lines to a single
+     * `IllegalFormatConversionException`; a device report that stops early is worse than a report
+     * with one failed line, because the missing lines look like passes.
+     */
+    private inline fun section(name: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (t: Throwable) {
+            append("HATA ($name): ${t::class.java.simpleName}: ${t.message}\n")
+        }
+    }
+
     private suspend fun samSelfTest(photoPath: String?) {
         val models = (application as TShirtLabApp).models
         append("model dosyaları: ${models.installedBytes() / 1_000_000} MB\n")
@@ -323,28 +337,34 @@ class SelfTestActivity : ComponentActivity() {
             placement.scale, placement.widthCorrection, (placement.distortion * 100).toInt(),
             if (placement.acceptable) "makul" else "yüksek",
         ))
-        val warp = GarmentWarper.warp(
-            cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target),
-            mannequin.canvasWidth, mannequin.canvasHeight,
-        )
-        val body = MannequinRenderer.renderBody(mannequin)
-        val fg = MannequinRenderer.renderForeground(mannequin)
-        val composed = ImageComposer.compose(mannequin.canvasWidth, mannequin.canvasHeight, body, warp.bitmap, fg)
-        append(
-            "warp + kompozisyon: ${warp.millis} ms (ölçek ×%.2f, gövde daraltma ×%.2f), " +
-                "kumaş korunumu %.2f%% (%d/%d px), toplam %d ms\n".format(
-                    warp.scale, warp.bodySqueeze, 100 * warp.fabricRetention,
-                    warp.paintedFabricPx, warp.expectedFabricPx, System.currentTimeMillis() - t,
-                ),
-        )
+        section("warp + kompozisyon") {
+            val tWarp = System.currentTimeMillis()
+            val warp = GarmentWarper.warp(
+                cutout, shape, com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target),
+                mannequin.canvasWidth, mannequin.canvasHeight,
+            )
+            val body = MannequinRenderer.renderBody(mannequin)
+            val fg = MannequinRenderer.renderForeground(mannequin)
+            val composed = ImageComposer.compose(mannequin.canvasWidth, mannequin.canvasHeight, body, warp.bitmap, fg)
+            // Kotlin's "%d" rejects a Float (the emulator run of v0.6.0 died on exactly that), so the
+            // numbers are rendered with explicit conversions instead of a format string.
+            append(
+                "warp + kompozisyon: ${warp.millis} ms " +
+                    "(ölçek ×${"%.2f".format(warp.scale)}, gövde daraltma ×${"%.2f".format(warp.bodySqueeze)}), " +
+                    "kumaş korunumu ${"%.1f".format(100 * warp.fabricRetention)}% " +
+                    // top-left fabric check is a *pixel* claim, so it is reported in pixels
+                    "(${warp.paintedFabricPx}/${warp.expectedFabricPx} px beklenen), " +
+                    "tuval ${mannequin.canvasWidth}×${mannequin.canvasHeight}\n",
+            )
 
-        // alpha of the warped garment must not be empty
-        val warpedPixels = IntArray(warp.bitmap.width * warp.bitmap.height)
-        warp.bitmap.getPixels(warpedPixels, 0, warp.bitmap.width, 0, 0, warp.bitmap.width, warp.bitmap.height)
-        val warpedOpaque = warpedPixels.count { (it ushr 24) > 128 }
-        append("warped tişört: %d opak piksel (%.1f%% tuval), katmanlı çıktı %d×%d\n".format(
-            warpedOpaque, 100.0 * warpedOpaque / warpedPixels.size, composed.width, composed.height,
-        ))
+            // alpha of the warped garment must not be empty
+            val warpedPixels = IntArray(warp.bitmap.width * warp.bitmap.height)
+            warp.bitmap.getPixels(warpedPixels, 0, warp.bitmap.width, 0, 0, warp.bitmap.width, warp.bitmap.height)
+            val warpedOpaque = warpedPixels.count { (it ushr 24) > 128 }
+            append("warped tişört: %d opak piksel (%.1f%% tuval), katmanlı çıktı %d×%d\n".format(
+                warpedOpaque, 100.0 * warpedOpaque / warpedPixels.size, composed.width, composed.height,
+            ))
+        }
 
         // memory probe: decode the same photo at three lower resolutions
         for (edge in listOf(3840, 2048, 1024)) {
