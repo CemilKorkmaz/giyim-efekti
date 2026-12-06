@@ -305,11 +305,13 @@ object MannequinRenderer {
         // The arm must stay *inside* the garment silhouette: the sleeve's outer edge is at the
         // sleeve-end x, so the arm's half width is measured from there inwards, not from the
         // shoulder (which is further out). v0.6.0 emulator render: a skin wedge left of the sleeve.
-        val topHalf = w * 0.038f
-        val elbowHalf = w * 0.030f
-        // start at the shoulder joint itself, just under the seam, so the arm is attached to the body
-        val topY = j.shoulder.y + h * 0.048f
-        val innerX = j.shoulder.x + sign * w * 0.026f
+        val topHalf = w * 0.036f
+        val elbowHalf = w * 0.029f
+        // start at the shoulder joint itself, just under the seam, so the arm is attached to the body.
+        // `sign` points OUTWARD (left arm = -1), so the attachment has to move by -sign to go inwards;
+        // v0.6.0 emulator render slanted the arm outwards at the top because of the wrong sign.
+        val topY = j.shoulder.y + h * 0.040f
+        val innerX = j.shoulder.x - sign * w * 0.030f
         val arm = Path().apply {
             moveTo(innerX - sign * topHalf, topY)
             lineTo(j.elbow.x - sign * elbowHalf, j.elbow.y)
