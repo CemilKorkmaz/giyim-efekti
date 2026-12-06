@@ -1,0 +1,14 @@
+# APK contents (v0.6.0)
+    10096  1981-01-01 01:01   lib/arm64-v8a/libandroidx.graphics.path.so
+  1027408  1981-01-01 01:01   lib/arm64-v8a/libc++_shared.so
+ 17575696  1981-01-01 01:01   lib/arm64-v8a/libonnxruntime.so
+   866128  1981-01-01 01:01   lib/arm64-v8a/libonnxruntime4j_jni.so
+ 20897272  1981-01-01 01:01   lib/arm64-v8a/libopencv_java4.so
+     1529  1981-01-01 01:01   assets/models/NOTICE.txt
+      659  1981-01-01 01:01   assets/models/README.txt
+      178  1981-01-01 01:01   assets/models/SHA256SUMS.txt
+ 16541200  1981-01-01 01:01   assets/models/mobilesam_decoder.onnx
+ 28016965  1981-01-01 01:01   assets/models/mobilesam_encoder.onnx
+ 67247236  1981-01-01 01:01   assets/models/parsing_lip_qdq.onnx
+    13045  1981-01-01 01:01   assets/sample/tee_sample.jpg
+    75251  1981-01-01 01:01   assets/sample/worn_sample.jpg
