@@ -106,6 +106,14 @@ jobs:
             $( [ -f raw/parsing_lip_fp16.onnx ] && echo --model fp16=raw/parsing_lip_fp16.onnx ) \
             --images photos --out precision --runs 3 2>&1 | tee precision/compare.txt | tail -40
 
+      # Cause analysis, not just the size of the difference: is it the arithmetic, the crop feedback
+      # loop, or the calibration set? Each hypothesis gets a measured number.
+      - name: Diagnose WHY INT8 differs (crop feedback / logit drift / brightness)
+        run: |
+          python TShirtLab/research/diagnose_int8.py --fp32 raw/parsing_lip.onnx \
+            --int8 raw/int8_perchannel.onnx --images photos --out precision/diagnose \
+            2>&1 | tee precision/diagnose_raw.txt | tail -40
+
       - name: Summarise into one readable file
         run: |
           python - <<'PY' | tee precision/SUMMARY.txt
