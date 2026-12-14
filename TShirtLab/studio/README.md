@@ -109,3 +109,11 @@ CI 49291843386 (82fecce): 14 birim testi ve 30 senaryo tamamlandı. FP16 tam kad
 Yeni edge_alpha.py yalnızca ikili maske kenarındaki 2 px komşuluğunda yakın güvenilir iç/dış RGB renklerinden alfa tahmin eder. Düşük kontrast veya yüksek renk kalıntısında ikili maske korunur. Çekirdek kumaş RGB değerleri değişmez; ROI dışında alfa sıfır. Ham ve işlenmiş ikili maske ile mevcut giydirme aynı kalır; 06b-edge-preview yalnızca deneysel karşılaştırmadır. Dört sentetik, alfa referansı tam bilinen örnekle ölçülür. Gerçek fotoğrafta başarı veya örtülü kumaş rekonstrüksiyonu iddia edilmez.
 
 Ayrıca önceki forward_coverage fonksiyonu plain warp için body squeeze planını kullanıyordu. Studio'nun yeni ölçümü gerçek plain/shaped seçimini ve +0.5 piksel merkezini kullanır. Önceki metriklerle fark çıkabilir. Android kodu değiştirilmedi.
+
+## Onuncu kontrol noktası — gerçek örneklerde bölgesel değerlendirme
+
+CI 49302382643 (b8a2d76): 16 birim testi, 30 gerçek çıkarım senaryosu ve dört bilinen alfa sentetik testi teknik olarak geçti. Sentetik sınır MAE 0.281156 -> lacivert 0.000465, beyaz 0, kırmızı 0.002211, düşük kontrast 0.281156 (değişmedi). Bu değerler düz sentetik renklere aittir, gerçek fotoğraf doğruluğu değildir.
+
+Yeni edge_reference_regions.json dosyası mevcut iki gerçek örneğin (beyaz düz tişört/beyaz fon ve insan üzerindeki beyaz baskılı tişört) elle seçilmiş yaklaşık güvenilir iç/dış poligonlarını içerir. Belirsiz kenarlar ve diğer işaretlenmemiş alanlar değerlendirmeye katılmaz. edge_real_review.py gerçek ONNX sonuçlarında ikili ve deneysel alfa için bu bölgelerde hata ve yanlış seçim ölçer, işaretli görüntüyü ve her iki PNG'yi kaydeder. Bu değerlendirme tam maske IoU veya gerçek alfa sınır doğruluğu değildir; kullanıcı fotoğrafları eklenmedi ve yeni fotoğraf dağıtılmadı. Deneysel kenar çıktısı web arayüzünde ikili kesimin yanında gösterilir, giydirme motoru hâlâ ikili sonucu kullanır.
+
+Modelin ticari izni, gerçek sınır referansları ve tam önden çekilmiş giyilmiş tişört kabul seti açık kalmaktadır.

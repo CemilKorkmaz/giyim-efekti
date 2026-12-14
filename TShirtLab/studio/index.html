@@ -34,7 +34,7 @@ function show(data,label){
   const tile=document.createElement('article');tile.className='tile';const title=document.createElement('h3');title.textContent=names[name]||name;
   const img=document.createElement('img');img.className='checker';img.src='data:image/png;base64,'+b64;img.alt=title.textContent;
   const a=download(label+'-'+name+'.png',img.src);a.textContent='PNG indir';tile.append(title,img,a);
-  (name==='01-original'||name==='06-cutout'||name.startsWith('11-')?main:diagnostics).append(tile);
+  (name==='01-original'||name==='06-cutout'||name==='06b-edge-preview'||name.startsWith('11-')?main:diagnostics).append(tile);
  }
  const pre=document.createElement('pre');pre.textContent=JSON.stringify(data.report,null,2);
  const a=download(label+'-report.json','data:application/json;charset=utf-8,'+encodeURIComponent(pre.textContent));a.textContent='JSON raporu indir';

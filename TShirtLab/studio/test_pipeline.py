@@ -150,6 +150,17 @@ class StudioTests(unittest.TestCase):
         dest=(20.,20.,80.,110.,50.)
         out,_=warp_similarity(a,box,dest,120,140,plain=True)
         self.assertGreaterEqual(forward_coverage_exact(a,box,dest,out,plain=True),.99)
+    def test_reference_region_review_ignores_unmarked_pixels(self):
+        from studio.edge_real_review import reference_regions,region_metrics
+        spec={"size":[10,10],"positive":[[[2,2],[4,2],[4,4],[2,4]]],
+              "negative":[[[6,6],[8,6],[8,8],[6,8]]]}
+        pos,neg=reference_regions((10,10),spec)
+        alpha=np.zeros((10,10),np.uint8);alpha[pos]=255
+        before=region_metrics(alpha,pos,neg)
+        alpha[0,:]=255
+        self.assertEqual(before,region_metrics(alpha,pos,neg))
+        self.assertEqual(before["marked_cloth_recall"],1)
+        self.assertEqual(before["marked_noncloth_false_positive"],0)
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")
