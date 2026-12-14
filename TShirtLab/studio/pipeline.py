@@ -250,8 +250,13 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
     stages["06-cutout"] = garment
     meta["mask_pixels"] = int(np.count_nonzero(refined > 127))
     meta["raw_refined_iou"] = iou(raw, refined)
-    from studio.fit_quality import assess_mask
+    from studio.fit_quality import assess_mask,assess_frontal_view
     meta["fit_quality"]=assess_mask(refined,meta.get("garment_type","tshirt"))
+    if mode=="worn":
+        meta["fit_quality"]=assess_frontal_view(refined,meta["fit_quality"],meta.get("selected_person_roi"))
+    meta["extraction_status"]="visible-cloth-candidate" if meta["mask_pixels"] else "no-cloth-detected"
+    meta["avatar_status"]="preview-candidate" if meta["fit_quality"]["status"]=="preview-only" else "not-suitable-for-frontal-preview"
+    meta["extraction_status_note"]="Nonempty mask is not proof of correct extraction. Hidden cloth is not reconstructed."
     if not meta["mask_pixels"]:
         meta["warnings"].append("Boş maske; yerleştirme yapılmadı. Giyilmiş tişörtte kişiyi seçerek yeniden deneyin.")
     elif meta["mask_pixels"] / (w*h) > .60:

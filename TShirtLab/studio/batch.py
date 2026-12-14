@@ -88,6 +88,8 @@ def main():
                          "empty_masks":sum(r["status"]=="empty mask" for r in valid),
                          "avatar_blocked":sum(r.get("fit_quality",{}).get("status")=="blocked" for r in valid),
                          "avatar_previews":sum(bool(r.get("avatar_previews")) for r in valid),
+                         "visible_cloth_candidates":sum(r.get("extraction_status")=="visible-cloth-candidate" for r in valid),
+                         "fit_rejection_reasons":{reason:sum(reason in r.get("fit_quality",{}).get("reasons",[]) for r in valid) for reason in sorted({reason for r in valid for reason in r.get("fit_quality",{}).get("reasons",[])})},
                          "full_frame_masks":sum(r.get("mask_pixels")==r["working_size"][0]*r["working_size"][1] for r in valid),
                          "median_inference_ms":statistics.median(times) if times else None,
                          "mean_iou_vs_fp32_not_accuracy":statistics.mean(scores) if scores else None,

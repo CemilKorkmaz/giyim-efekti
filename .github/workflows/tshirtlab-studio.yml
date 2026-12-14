@@ -4,6 +4,11 @@ on:
     branches: ["chatgpt/tshirtlab-studio"]
     paths: ["TShirtLab/studio/**", "TShirtLab/start-studio.sh", ".github/workflows/tshirtlab-studio.yml"]
   workflow_dispatch:
+    inputs:
+      extended_research:
+        description: "Repeat 40 preprocessing diagnostics and 16 paired color cases"
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -78,9 +83,14 @@ jobs:
         run: python -m studio.batch --images test_images --out studio/reports/worn --models fp32 fp16 int8 --allow-empty
       - name: Selected-person crop experiment on three difficult photos
         run: python -m studio.batch --images test_images --out studio/reports/person-roi --models fp32 fp16 --manifest studio/person-roi-experiment.json --only-manifest --allow-empty
+      - name: Check visible extraction is not mistaken for frontal fitting
+        run: |
+          python -c 'import json; from pathlib import Path; rows=json.loads(Path("studio/reports/worn/summary.json").read_text()); r=next(x for x in rows if x["image"]=="3a896173f5.jpg" and x["model"]=="fp16"); assert r["extraction_status"]=="visible-cloth-candidate" and "hem-outside-source" in r["fit_quality"]["reasons"] and not r.get("avatar_previews")'
       - name: Diagnose parser input and output head on visible-cloth probes
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.extended_research }}
         run: python -m studio.parser_diagnostics --out studio/reports/parser-diagnostics
       - name: End-to-end paired RGB and BGR comparison
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.extended_research }}
         run: python -m studio.color_compare --out studio/reports/color-compare
       - name: Model weights are never uploaded; test image licences are included
         if: always()

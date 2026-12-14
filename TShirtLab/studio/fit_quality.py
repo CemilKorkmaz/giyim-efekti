@@ -35,6 +35,48 @@ def assess_mask(mask, garment_type="tshirt"):
     if x0==0 or y0==0 or x1==a.shape[1] or y1==a.shape[0]: warnings.append("touches-image-border")
     return {"status":"blocked" if reasons else "preview-only","reasons":reasons,"warnings":warnings,"metrics":m}
 
+def assess_frontal_view(mask, quality, source_bounds=None):
+    """Additional conservative *worn* short-sleeve preview check, not a pose classifier.
+
+    Separates visible-cloth extraction from evidence for a complete frontal T-shirt.
+    Uses only the observed silhouette; never adds, removes or synthesizes textile pixels.
+    """
+    if quality["status"]=="blocked" and not quality.get("metrics"):
+        return quality
+    result={**quality,"reasons":list(quality["reasons"]),
+            "warnings":list(quality["warnings"]),"metrics":dict(quality["metrics"])}
+    x0,y0,x1,y1=result["metrics"]["bbox"]
+    a=mask[y0:y1,x0:x1]>127
+    h,w=a.shape
+    def row_bounds(start,end):
+        subset=a[int(h*start):max(int(h*start)+1,int(h*end))]
+        left=[];right=[]
+        for row in subset:
+            xs=np.flatnonzero(row)
+            if xs.size:
+                left.append(xs[0]);right.append(xs[-1]+1)
+        return np.asarray(left),np.asarray(right)
+    ul,ur=row_bounds(.12,.48)
+    tl,tr=row_bounds(.52,.82)
+    if ul.size and tl.size:
+        # Compare sustained outer sleeve silhouette to the typical lower torso.
+        left=max(0.,float(np.median(tl)-np.percentile(ul,20)))/w
+        right=max(0.,float(np.percentile(ur,80)-np.median(tr)))/w
+    else:
+        left=right=0.
+    result["metrics"].update({"left_sleeve_extension_fraction":left,
+                               "right_sleeve_extension_fraction":right})
+    if min(left,right)<.035:
+        result["reasons"].append("bilateral-sleeves-not-established")
+    bx0,by0,bx1,by1=source_bounds or (0,0,mask.shape[1],mask.shape[0])
+    tolerance=2
+    if y1>=by1-tolerance:
+        result["reasons"].append("hem-outside-source")
+    if x0<=bx0+tolerance or x1>=bx1-tolerance or y0<=by0+tolerance:
+        result["reasons"].append("garment-touches-source-boundary")
+    result["status"]="blocked" if result["reasons"] else "preview-only"
+    return result
+
 def shoulder_probes(base):
     # Probe the actual colored shoulder anatomy, not the background or neck.
     # BGRA palette belongs to the two original SVG assets.

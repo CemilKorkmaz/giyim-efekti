@@ -107,6 +107,24 @@ class StudioTests(unittest.TestCase):
         from studio.pipeline import run
         with self.assertRaisesRegex(ValueError,"preprocessing"):
             run(b"","worn","fp16",preprocess="unknown")
+    def test_worn_frontal_evidence_separates_side_and_cropped_views(self):
+        from studio.fit_quality import assess_mask,assess_frontal_view
+        m=np.zeros((240,240),np.uint8)
+        m[40:180,80:160]=255;m[55:100,45:195]=255
+        before=m.copy()
+        good=assess_frontal_view(m,assess_mask(m))
+        self.assertEqual(good["status"],"preview-only")
+        self.assertTrue(np.array_equal(m,before))
+        side=np.zeros_like(m);side[40:180,80:160]=255
+        side_result=assess_frontal_view(side,assess_mask(side))
+        self.assertIn("bilateral-sleeves-not-established",side_result["reasons"])
+        self.assertEqual(side_result["status"],"blocked")
+        cropped=m[:170].copy()
+        clipped=assess_frontal_view(cropped,assess_mask(cropped))
+        self.assertIn("hem-outside-source",clipped["reasons"])
+        roi=assess_frontal_view(m,assess_mask(m),[20,20,220,180])
+        self.assertIn("hem-outside-source",roi["reasons"])
+        self.assertEqual(assess_frontal_view(m*0,assess_mask(m*0))["status"],"blocked")
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")
