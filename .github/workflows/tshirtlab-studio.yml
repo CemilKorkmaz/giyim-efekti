@@ -34,6 +34,9 @@ jobs:
         run: |
           python -m pip install httpx==0.28.1
           python -m studio.http_smoke
+      - name: Verify generated avatar previews exist
+        run: |
+          python -c 'import json; from pathlib import Path; p=Path("studio/reports/flat-sample"); r=json.loads((p/"report.json").read_text()); assert all((p/("11-"+n+"-avatar.png")).is_file() and r["avatar_previews"][n]["opaque_garment_pixels_changed"]==0 for n in ("male","female"))'
       - name: Check browser ZIP writer
         run: |
           node -e 'require("fs").writeFileSync("/tmp/studio.zip", require("./studio/zip.js")([["test.txt",new TextEncoder().encode("test")]]))'

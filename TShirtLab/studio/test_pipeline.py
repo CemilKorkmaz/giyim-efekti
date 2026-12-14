@@ -56,6 +56,18 @@ class StudioTests(unittest.TestCase):
         for roi in ([.8,0,.2,1],[-.1,0,.8,1],[0,0,.01,.01],[0,0,float("nan"),1]):
             with self.assertRaises(ValueError):
                 roi_pixels(roi,400,240)
+    def test_original_avatar_composite(self):
+        from studio.avatar import avatar_base,compose,WIDTH,HEIGHT
+        for name in ("male","female"):
+            base=avatar_base(name)
+            self.assertEqual(base.shape,(HEIGHT,WIDTH,4))
+            self.assertEqual(base[0,0,3],0)
+            self.assertGreater(np.count_nonzero(base[:,:,3]),100000)
+            cloth=np.zeros_like(base)
+            cloth[360:680,300:600]=[12,45,180,255]
+            final=compose(base,cloth)
+            self.assertTrue(np.array_equal(final[360:680,300:600],cloth[360:680,300:600]))
+            self.assertTrue(np.array_equal(final[100:250],base[100:250]))
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

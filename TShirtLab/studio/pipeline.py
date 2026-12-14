@@ -270,6 +270,26 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None):
                 cv2.line(guide,(450,200),(450,1200),(210,210,210),2)
                 a = warped[:,:,3:4].astype(np.float32)/255
                 stages["10-fit-guide"] = (warped[:,:,:3]*a+guide*(1-a)).astype(np.uint8)
+        # Actual rasterized original avatars, separate from the existing geometry guide.
+        # Do not invent cloth or force a tiny/unsupported mask onto an avatar.
+        from studio.avatar import avatar_base, compose, TARGETS, WIDTH, HEIGHT
+        ratio=meta["mask_pixels"]/(w*h)
+        eligible=mode=="flat" or (ratio>=.015 and meta.get("garment_type")=="tshirt")
+        if eligible:
+            meta["avatar_previews"]={}
+            for name,target in TARGETS.items():
+                fitted,info=warp_similarity(garment,box,target,WIDTH,HEIGHT)
+                stages["11-"+name+"-avatar"]=compose(avatar_base(name),fitted)
+                opaque=fitted[:,:,3]==255
+                final=stages["11-"+name+"-avatar"]
+                meta["avatar_previews"][name]={**info,
+                    "target_box":list(target),
+                    "forward_coverage":forward_coverage(garment,box,target,fitted,WIDTH,HEIGHT),
+                    "opaque_garment_pixels_changed":int(np.any(final[opaque]!=fitted[opaque],axis=1).sum()),
+                    "status":"visual review required"}
+            meta["warnings"].append("Avatarlar deneysel; yan poz ve örtülmüş kumaş yeniden oluşturulmaz.")
+        else:
+            meta["warnings"].append("Küçük veya desteklenmeyen maske: avatar önizlemesi atlandı.")
     meta["total_ms"] = round((time.perf_counter()-start)*1000)
     rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     meta["process_peak_rss_mib"] = round(rss/(1024**2 if sys.platform=="darwin" else 1024),1)
