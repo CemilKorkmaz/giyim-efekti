@@ -103,6 +103,10 @@ class StudioTests(unittest.TestCase):
         cls=np.zeros((20,20),np.uint8);cls[2:9,2:9]=5
         r=measure(cls,{"positive":[[5,5]],"negative":[[15,15]]})
         self.assertEqual(r["balanced_probe_score"],1.0)
+    def test_unknown_preprocessing_rejected_before_inference(self):
+        from studio.pipeline import run
+        with self.assertRaisesRegex(ValueError,"preprocessing"):
+            run(b"","worn","fp16",preprocess="unknown")
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

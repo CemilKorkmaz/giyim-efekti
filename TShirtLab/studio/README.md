@@ -87,3 +87,9 @@ CI 49284675941, commit 001c3df: 11 birim testi ve 30 çıkarım senaryosu geçti
 Yeni `visible-probes.json`, üç mevcut fotoğraf üzerinde elle seçilen 21 görünür kumaş ve 21 kumaş dışı nokta içerir. `parser_diagnostics.py` mevcut FP16 ağırlığında RGB/BGR, simetrik ve ImageNet normalizasyon seçeneklerini, iki semantik çıktı başlığını ve iki zor fotoğrafta kişi bölgesini kontrollü olarak karşılaştırır. Üretim ön işlemi değiştirilmedi. Ölçümler 5x5 iç bölge problarıdır, tam referans maske veya IoU değildir. Deneysel sonuçlar model seçimi için tek başına yeterli değildir. Görünmeyen kumaş üretilmez. Görsel sınıf haritaları ve JSON raporu CI artifact'inde saklanır; model ağırlıkları saklanmaz.
 
 Yerel tekrar: `studio/.venv/bin/python -m studio.parser_diagnostics --out studio/reports/parser-diagnostics`
+
+## Yedinci kontrol noktası — renk kanalı düzeltmesi adayı
+
+CI 49285911269: 40 tanı senaryosu ve 12 birim testi geçti. Üç geliştirme fotoğrafında, son semantik başlık ile tam kadraj dengeli kontrol noktası puanı RGB simetrik 0.6667, RGB ImageNet 0.8333, BGR ImageNet 0.8086, BGR simetrik 0.9762. Bunlar yalnızca 42 elle seçilmiş iç bölge noktasıdır. Motosikletli kişinin RGB'de coat olarak sınıflanan tişörtü BGR'de büyük ölçüde upper-clothes olarak çıktı. Modelin asıl eğitim ön işleme sözleşmesi bağımsız olarak doğrulanmadı.
+
+Studio'da BGR simetrik yeni deneysel varsayılan olarak seçildi; RGB seçeneği korunuyor. Android/Kotlin değişmedi. Aynı sekiz fotoğraf için FP16 RGB/BGR uçtan uca karşılaştırması, ham/temiz maske, sınıf sayımları, avatar kontrolü ve görsel yan yana rapor üretiyor. Seçim için bağımsız test verisi ve elle doğrulanmış tam maskeler hâlâ gerekli. Bu değişiklik ticari sürüm onayı değildir. `--preprocess rgb-symmetric` ile eski davranış yeniden üretilebilir.

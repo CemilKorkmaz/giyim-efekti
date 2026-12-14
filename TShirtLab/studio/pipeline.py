@@ -133,7 +133,12 @@ def roi_pixels(roi, w, h):
         raise ValueError("Kişi bölgesi en az 32×32 piksel olmalı.")
     return box
 
-def run(data, mode, model, point=None, negative=None, candidate=0, roi=None):
+PARSER_PREPROCESS = ("rgb-symmetric", "bgr-symmetric")
+
+def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
+        preprocess="bgr-symmetric"):
+    if preprocess not in PARSER_PREPROCESS:
+        raise ValueError("Unknown parser preprocessing configuration")
     start = time.perf_counter()
     bgr, original_size = decode(data)
     h, w = bgr.shape[:2]
@@ -150,6 +155,10 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None):
         if not path.is_file():
             raise ValueError("Seçilen parser yok. studio/README.md içindeki yerel model kurulumuna bakın.")
         parser = HumanParser(str(path), "lip")
+        from studio.parser_diagnostics import normalize
+        parser.preprocess = lambda image: normalize(image,parser.input_hw,preprocess)
+        meta["parser_preprocess"] = preprocess
+        meta["parser_preprocess_status"] = "experimental desktop configuration; not Android verified"
         meta["model_sha256"] = sha(path)
         meta["model_bytes"] = path.stat().st_size
         meta["load_ms"] = round((time.perf_counter() - t) * 1000)
@@ -173,6 +182,7 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None):
         meta["crop"] = [int(v) for v in parsed.crop] if parsed.crop is not None else None
         stages["02-classes"] = PALETTE[parsed.class_map][..., ::-1].copy()
         raw = (parsed.class_map == 5).astype(np.uint8) * 255
+        meta["semantic_class_counts"] = {name:int((parsed.class_map==idx).sum()) for idx,name in enumerate(parsed.labels)}
         gm = build_garment_mask(parsed, "lip")
         baseline = gm.mask
         refined = recover_confident(raw, baseline, parsed.probs)

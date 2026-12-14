@@ -25,6 +25,7 @@ def main():
         assert result["report"]["mask_pixels"]>0
         assert Image.open(io.BytesIO(base64.b64decode(result["images"]["06-cutout"]))).mode=="RGBA"
         if args.worn:
+            assert result["report"]["parser_preprocess"]=="bgr-symmetric"
             data["roi"]="[0.0,0.0,0.95,1.0]"
             cropped=client.post("/api/run",data=data,files={"file":(source.name,source.read_bytes(),"image/jpeg")})
             assert cropped.status_code==200,cropped.text[:1000]
