@@ -196,6 +196,22 @@ class StudioTests(unittest.TestCase):
         rejected,info=select_candidate(m,c,conf,[np.full_like(m,255)])
         self.assertEqual(info["status"],"no-compatible-candidate")
         self.assertTrue(np.array_equal(rejected,m))
+    def test_manual_mask_refit_without_inference(self):
+        from studio.manual_mask import refit
+        from unittest.mock import patch
+        photo=np.full((240,240,3),180,np.uint8)
+        m=np.zeros((240,240),np.uint8)
+        m[40:180,80:160]=255;m[55:100,45:195]=255
+        with patch("onnxruntime.InferenceSession",side_effect=AssertionError("model must not run")):
+            stages,meta=refit(png(photo),png(m),"worn",[20,20,220,220])
+        self.assertFalse(meta["neural_inference_executed"])
+        self.assertEqual(meta["inference_ms"],0)
+        self.assertTrue(np.array_equal(stages["06-cutout"][:,:,3],m))
+        self.assertTrue(np.all(stages["06-cutout"][m>0,:3]==180))
+        self.assertIsNone(meta["raw_refined_iou"])
+        with self.assertRaises(ValueError):refit(png(photo),png(m),"worn",[100,20,220,220])
+        with self.assertRaises(ValueError):refit(png(photo),png(m[:100]),"flat")
+        with self.assertRaises(ValueError):refit(png(photo),png(photo*np.array([1,0,0],np.uint8)),"flat")
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

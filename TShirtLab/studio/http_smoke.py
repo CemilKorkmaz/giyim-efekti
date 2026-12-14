@@ -24,6 +24,19 @@ def main():
         result=res.json()
         assert result["report"]["mask_pixels"]>0
         assert Image.open(io.BytesIO(base64.b64decode(result["images"]["06-cutout"]))).mode=="RGBA"
+        files={"file":("source.png",base64.b64decode(result["images"]["01-original"]),"image/png"),
+               "mask":("mask.png",base64.b64decode(result["images"]["04-refined-mask"]),"image/png")}
+        from unittest.mock import patch
+        with patch("onnxruntime.InferenceSession",side_effect=AssertionError("unexpected model reload")):
+            edited=client.post("/api/refit",files=files,data={"mode":data["mode"],"bounds":"null"})
+        assert edited.status_code==200,edited.text[:1000]
+        payload=edited.json()
+        assert payload["report"]["neural_inference_executed"] is False
+        assert payload["images"]["06-cutout"]==result["images"]["06-cutout"]
+        assert client.get("/mask-editor.js").status_code==200
+        assert client.post("/api/refit",files=files,data={"mode":"invalid"}).status_code==400
+        assert client.post("/api/refit",headers={"Origin":"https://external.example"},files=files).status_code==403
+        print("MANUAL_REFIT_HTTP_OK",payload["report"]["mask_pixels"])
         if args.worn:
             assert result["report"]["parser_preprocess"]=="bgr-symmetric"
             data["roi"]="[0.0,0.0,0.95,1.0]"

@@ -258,15 +258,22 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
         else:
             meta["guided_sam_experiment"]={"status":"sam-models-unavailable"}
         meta["warnings"].append("Çift model sonucu deneysel karşılaştırmadır; ana maske ve giydirme değişmedi.")
+    render_mask(bgr,refined,raw,mode,stages,meta,limit if mode=="worn" and roi is not None else None)
+    return finish_report(stages,meta,start)
+
+def render_mask(bgr,refined,raw,mode,stages,meta,edge_allowed=None):
+    """Render from a validated visible-cloth mask, independent of neural inference."""
+    h,w=bgr.shape[:2]
+    stages["04-refined-mask"]=refined
+    stages["05-overlay"]=overlay(bgr,refined)
+    garment=cutout(bgr,refined)
+    stages["06-cutout"]=garment
     from studio.edge_alpha import refine_edge,forward_coverage_exact
-    edge_allowed=None
-    if mode=="worn" and roi is not None:
-        edge_allowed=limit
     edge_preview,meta["edge_matte_experiment"]=refine_edge(bgr,refined,edge_allowed)
     stages["06b-edge-preview"]=edge_preview
     meta["edge_matte_note"]="Experimental edge-only preview; binary cutout and fitting remain unchanged."
     meta["mask_pixels"] = int(np.count_nonzero(refined > 127))
-    meta["raw_refined_iou"] = iou(raw, refined)
+    meta["raw_refined_iou"] = iou(raw, refined) if raw is not None else None
     from studio.fit_quality import assess_mask,assess_frontal_view
     meta["fit_quality"]=assess_mask(refined,meta.get("garment_type","tshirt"))
     if mode=="worn":
@@ -343,6 +350,8 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
             meta["warnings"].append("Avatarlar deneysel; yan poz ve örtülmüş kumaş yeniden oluşturulmaz. Bel uyumu yalnızca geometrik karşılaştırmadır.")
         else:
             meta["warnings"].append("Ön giydirme kontrolü: avatar oluşturulmadı ("+", ".join(meta["fit_quality"]["reasons"])+"). Kesilmiş görsel korunuyor.")
+
+def finish_report(stages,meta,start):
     meta["total_ms"] = round((time.perf_counter()-start)*1000)
     rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     meta["process_peak_rss_mib"] = round(rss/(1024**2 if sys.platform=="darwin" else 1024),1)

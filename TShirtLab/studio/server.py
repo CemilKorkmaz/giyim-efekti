@@ -23,7 +23,8 @@ async def local_only(request: Request, call_next):
     origin = request.headers.get("origin")
     if origin and origin not in {"http://127.0.0.1:8765","http://localhost:8765"}:
         return JSONResponse({"detail":"Cross-origin request rejected"},status_code=403)
-    if request.method=="POST" and int(request.headers.get("content-length","0") or "0") > MAX_BYTES+65536:
+    limit=MAX_BYTES+65536+(4*1024*1024 if request.url.path=="/api/refit" else 0)
+    if request.method=="POST" and int(request.headers.get("content-length","0") or "0") > limit:
         return JSONResponse({"detail":"Upload too large"},status_code=413)
     return await call_next(request)
 
@@ -35,6 +36,10 @@ def home():
 def zip_script():
     return Response(Path(__file__).with_name("zip.js").read_text(encoding="utf-8"),
                     media_type="application/javascript")
+
+@app.get("/mask-editor.js")
+def editor_script():
+    return Response(Path(__file__).with_name("mask-editor.js").read_text(encoding="utf-8"),media_type="application/javascript")
 
 @app.get("/api/models")
 def models():
@@ -54,3 +59,18 @@ def process(file: UploadFile=File(...), mode: str=Form("worn"), model: str=Form(
         raise HTTPException(400,str(exc)) from exc
     except Exception as exc:
         raise HTTPException(500,f"Model/pipeline failed: {exc}") from exc
+
+@app.post("/api/refit")
+def refit_mask(file: UploadFile=File(...), mask: UploadFile=File(...),
+               mode: str=Form("worn"), bounds: str=Form("null")):
+    from studio.manual_mask import refit,MAX_MASK_BYTES
+    try:
+        with LOCK:
+            stages,meta=refit(file.file.read(MAX_BYTES+1),mask.file.read(MAX_MASK_BYTES+1),
+                              mode,json.loads(bounds))
+        return {"images":{name:base64.b64encode(png(im)).decode("ascii") for name,im in stages.items()},
+                "report":json_ready(meta)}
+    except (ValueError,TypeError,UnidentifiedImageError) as exc:
+        raise HTTPException(400,str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(500,f"Refit failed: {exc}") from exc

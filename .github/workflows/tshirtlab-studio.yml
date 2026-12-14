@@ -30,6 +30,7 @@ jobs:
           cache-dependency-path: TShirtLab/studio/requirements.txt
       - run: python -m pip install -r studio/requirements.txt
       - run: python -m compileall -q studio
+      - run: node --check studio/mask-editor.js
       - run: python -m unittest studio.test_pipeline -v
       - name: Known-alpha edge benchmark
         run: python -m studio.edge_benchmark
