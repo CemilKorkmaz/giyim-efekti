@@ -1,0 +1,37 @@
+name: TShirtLab Studio checks
+on:
+  push:
+    branches: ["chatgpt/tshirtlab-studio"]
+    paths: ["TShirtLab/studio/**", "TShirtLab/start-studio.sh", ".github/workflows/tshirtlab-studio.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  desktop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: TShirtLab/studio/requirements.txt
+      - run: python -m pip install -r studio/requirements.txt
+      - run: python -m compileall -q studio
+      - run: python -m unittest studio.test_pipeline -v
+      - name: Real MobileSAM on a synthetic shirt (no private images)
+        run: python -m studio.smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-smoke-report
+          path: TShirtLab/studio/reports/smoke/
+          if-no-files-found: warn
+          retention-days: 7
