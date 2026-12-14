@@ -59,3 +59,9 @@ CI: sentetik MobileSAM, mevcut bağımsız tişört örneği, ZIP doğrulaması 
 ## Üçüncü kontrol noktası: gerçek fotoğraf raporu regresyonu
 
 İlk 24 senaryolu çalıştırmada modeller hazırlandı, fakat 23 örnekte kişi kırpma koordinatları NumPy int64 olduğu için JSON yazımı başarısız oldu. Bu görüntü doğruluğu sonucu değildi. Kırpma koordinatları Python int'e çevrilir, raporlar hem API hem dosya sınırında strict JSON'a dönüştürülür. Testlerde NumPy türleri ve gerçek multipart HTTP yüklemesi kontrol edilir. Batch ayrıca aggregate.json ve MODEL_AGGREGATE log satırı üretir; FP32 benzerliği gerçek doğruluk değildir.
+
+## Kişi bölgesi deneyi
+
+14 Aralık 2026, commit 6acb9b6: 24/24 teknik çalıştırma tamamlandı; 5 boş maske, 19 görsel inceleme gerektiren sonuç. FP16, FP32 ile altı dolu eşleşmede ortalama 0.999738 IoU; INT8 yedi eşleşmede 0.609499. Bunlar gerçek doğruluk değildir. Medyan çıkarım FP32 1087 ms, FP16 1419.5 ms, INT8 555 ms. FP16 CPU'da FP32 operatörlerine yükseltilebilir. Önceki rapor: https://github.com/CemilKorkmaz/giyim-efekti/actions/runs/49279879317
+
+Yeni isteğe bağlı kişi dikdörtgeni yalnızca giyilmiş tişört modunda kullanılır. Kullanıcı iki köşe seçer; parser bu bölgeyi işler ve sınıf haritasını orijinal çalışma çözünürlüğüne geri taşır. Bölge dışında alfa sıfırdır. Otomatik kişi dedektörü değildir. Üç zor fotoğraf için manuel seçilmiş sabit ROI'ler ayrı deney olarak raporlanır; kalabalık kolsuz örnek kısa kollu tişört kabul testi değildir. Bölge seçimi sonuçlarının doğruluğu gerçek referans maske olmadan iddia edilmez.

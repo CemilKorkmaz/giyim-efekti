@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 import numpy as np
 from PIL import Image
-from studio.pipeline import decode, cutout, iou, png, recover_confident, reference_metrics, json_ready, write_case
+from studio.pipeline import decode, cutout, iou, png, recover_confident, reference_metrics, json_ready, write_case, roi_pixels
 
 class StudioTests(unittest.TestCase):
     def test_decode_and_alpha(self):
@@ -51,6 +51,11 @@ class StudioTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             write_case(Path(d),{"mask":np.zeros((8,8),np.uint8)},raw)
             self.assertEqual(json.loads((Path(d)/"report.json").read_text())["crop"],[2,3,60,80])
+    def test_person_roi_pixel_coordinates(self):
+        self.assertEqual(roi_pixels([.25,.125,.75,.875],400,240),(100,30,300,210))
+        for roi in ([.8,0,.2,1],[-.1,0,.8,1],[0,0,.01,.01],[0,0,float("nan"),1]):
+            with self.assertRaises(ValueError):
+                roi_pixels(roi,400,240)
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

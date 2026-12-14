@@ -16,12 +16,16 @@ def main():
     p.add_argument("--manifest",type=Path,help="JSON keyed by filename: mode, point, negative; normalized coordinates")
     p.add_argument("--reference",type=Path,help="Manually verified binary masks, <stem>_mask.png")
     p.add_argument("--allow-empty",action="store_true",help="Report empty masks without failing infrastructure CI")
+    p.add_argument("--only-manifest",action="store_true",help="Only evaluate named manifest entries")
     args=p.parse_args()
+    if args.only_manifest and not args.manifest: p.error("--only-manifest requires --manifest")
     args.out.mkdir(parents=True,exist_ok=True)
     manifest=json.loads(args.manifest.read_text()) if args.manifest else {}
     rows=[]
     for idx,image in enumerate(sorted(args.images.iterdir())):
         if not image.is_file() or image.suffix.lower() not in {".jpg",".jpeg",".png",".webp"}:
+            continue
+        if args.only_manifest and image.name not in manifest:
             continue
         cfg=manifest.get(image.name,{})
         mode=cfg.get("mode","worn")
@@ -31,7 +35,7 @@ def main():
             key=f"{idx:03d}-{model}"
             row={"image":image.name,"model":model,"directory":key}
             try:
-                stages,meta=run(image.read_bytes(),mode,model,cfg.get("point"),cfg.get("negative"))
+                stages,meta=run(image.read_bytes(),mode,model,cfg.get("point"),cfg.get("negative"),roi=cfg.get("roi"))
                 if args.reference:
                     rp=args.reference/(image.stem+"_mask.png")
                     if rp.is_file():

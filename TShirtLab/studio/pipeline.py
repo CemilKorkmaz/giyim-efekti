@@ -119,7 +119,21 @@ def overlay(bgr, mask):
     o[m] = (0.45 * o[m] + 0.55 * np.array([50, 200, 50])).astype(np.uint8)
     return o
 
-def run(data, mode, model, point=None, negative=None, candidate=0):
+def roi_pixels(roi, w, h):
+    """Normalized rectangle on oriented photo; convert to an exclusive pixel bbox."""
+    if not isinstance(roi,(list,tuple)) or len(roi)!=4 or any(
+        not isinstance(v,(int,float)) or isinstance(v,bool) or not math.isfinite(v) or not 0<=v<=1
+        for v in roi):
+        raise ValueError("Kişi bölgesi [x0,y0,x1,y1] olarak 0-1 aralığında olmalı.")
+    x0,y0,x1,y1=roi
+    if x1<=x0 or y1<=y0:
+        raise ValueError("Kişi bölgesi ters veya boş.")
+    box=(math.floor(x0*w),math.floor(y0*h),math.ceil(x1*w),math.ceil(y1*h))
+    if box[2]-box[0]<32 or box[3]-box[1]<32:
+        raise ValueError("Kişi bölgesi en az 32×32 piksel olmalı.")
+    return box
+
+def run(data, mode, model, point=None, negative=None, candidate=0, roi=None):
     start = time.perf_counter()
     bgr, original_size = decode(data)
     h, w = bgr.shape[:2]
@@ -128,8 +142,10 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
             "working_size": [w, h], "warnings": [], "provider": "CPUExecutionProvider",
             "parity": "Desktop research path; Android pixel parity not yet verified."}
     t = time.perf_counter()
+    if roi is not None and mode!="worn":
+        raise ValueError("Kişi bölgesi yalnızca giyilmiş tişört modunda kullanılabilir.")
     if mode == "worn":
-        from research.human_parsing.engine import HumanParser, PALETTE, build_garment_mask
+        from research.human_parsing.engine import HumanParser, PALETTE, build_garment_mask, ParseResult
         path = model_path(model)
         if not path.is_file():
             raise ValueError("Seçilen parser yok. studio/README.md içindeki yerel model kurulumuna bakın.")
@@ -138,7 +154,21 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
         meta["model_bytes"] = path.stat().st_size
         meta["load_ms"] = round((time.perf_counter() - t) * 1000)
         t = time.perf_counter()
-        parsed = parser.run_cropped(bgr)
+        if roi is None:
+            parsed = parser.run_cropped(bgr)
+            meta["selected_person_roi"] = None
+        else:
+            x0,y0,x1,y1=roi_pixels(roi,w,h)
+            local = parser.run_cropped(bgr[y0:y1,x0:x1])
+            parsed = ParseResult(np.zeros((h,w),np.uint8),np.zeros((h,w),np.float32),
+                                 local.labels,local.output_index,local.output_shapes)
+            parsed.class_map[y0:y1,x0:x1]=local.class_map
+            parsed.probs[y0:y1,x0:x1]=local.probs
+            if local.crop is not None:
+                a,b,c,d=local.crop
+                parsed.crop=(x0+a,y0+b,x0+c,y0+d)
+            meta["selected_person_roi"]=[x0,y0,x1,y1]
+            stages["01b-person-roi"]=bgr[y0:y1,x0:x1].copy()
         meta["inference_ms"] = round((time.perf_counter() - t) * 1000)
         meta["crop"] = [int(v) for v in parsed.crop] if parsed.crop is not None else None
         stages["02-classes"] = PALETTE[parsed.class_map][..., ::-1].copy()
@@ -146,6 +176,11 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
         gm = build_garment_mask(parsed, "lip")
         baseline = gm.mask
         refined = recover_confident(raw, baseline, parsed.probs)
+        if roi is not None:
+            limit=np.zeros_like(refined)
+            limit[y0:y1,x0:x1]=255
+            baseline=cv2.bitwise_and(baseline,limit)
+            refined=cv2.bitwise_and(refined,limit)
         stages["03b-baseline-mask"] = baseline
         stages["03c-recovered-pixels"] = ((refined > 0) & (baseline == 0)).astype(np.uint8)*255
         meta["baseline_mask_metrics"] = mask_metrics(raw,baseline)
@@ -206,7 +241,7 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
     meta["mask_pixels"] = int(np.count_nonzero(refined > 127))
     meta["raw_refined_iou"] = iou(raw, refined)
     if not meta["mask_pixels"]:
-        meta["warnings"].append("Boş maske; yerleştirme yapılmadı.")
+        meta["warnings"].append("Boş maske; yerleştirme yapılmadı. Giyilmiş tişörtte kişiyi seçerek yeniden deneyin.")
     elif meta["mask_pixels"] / (w*h) > .60:
         meta["warnings"].append("Maske çok geniş; insan/arka plan seçilmiş olabilir.")
     if meta["mask_pixels"]:

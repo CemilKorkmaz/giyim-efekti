@@ -70,11 +70,15 @@ jobs:
           python -m studio.http_smoke --worn
       - name: Run all eight repository test photos on three precisions
         run: python -m studio.batch --images test_images --out studio/reports/worn --models fp32 fp16 int8 --allow-empty
+      - name: Selected-person crop experiment on three difficult photos
+        run: python -m studio.batch --images test_images --out studio/reports/person-roi --models fp32 fp16 --manifest studio/person-roi-experiment.json --only-manifest --allow-empty
       - name: Model weights are never uploaded; test image licences are included
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: studio-worn-research-report
-          path: TShirtLab/studio/reports/worn/
+          path: |
+            TShirtLab/studio/reports/worn/
+            TShirtLab/studio/reports/person-roi/
           if-no-files-found: warn
           retention-days: 7

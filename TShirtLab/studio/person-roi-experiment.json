@@ -1,0 +1,32 @@
+{
+  "8b45605140.jpg": {
+    "mode": "worn",
+    "roi": [
+      0.45,
+      0.1,
+      0.79,
+      0.94
+    ],
+    "note": "Manually chosen subject on motorbike; occluded gray short-sleeve shirt"
+  },
+  "adfe43bd2d.jpg": {
+    "mode": "worn",
+    "roi": [
+      0.13,
+      0.17,
+      0.4,
+      0.8
+    ],
+    "note": "Manually chosen seated subject in white shirt"
+  },
+  "d240145327.jpg": {
+    "mode": "worn",
+    "roi": [
+      0.21,
+      0.15,
+      0.49,
+      1
+    ],
+    "note": "Crowd with sleeveless garment; out-of-scope stress case, not short-sleeve acceptance"
+  }
+}
