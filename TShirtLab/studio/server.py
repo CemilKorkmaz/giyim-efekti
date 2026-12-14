@@ -1,0 +1,50 @@
+"""Loopback-only web lab. No photo uploads to external services."""
+import base64
+import io
+import json
+import threading
+import zipfile
+from pathlib import Path
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse
+from PIL import UnidentifiedImageError
+from studio.pipeline import available, run, png, MAX_BYTES
+
+app = FastAPI(title="TShirtLab Studio")
+LOCK = threading.Lock()
+
+@app.middleware("http")
+async def local_only(request: Request, call_next):
+    # Reject cross-origin browser requests including DNS rebinding.
+    allowed = {"127.0.0.1:8765", "localhost:8765", "127.0.0.1", "localhost"}
+    if request.headers.get("host") not in allowed:
+        return JSONResponse({"detail":"Localhost only"},status_code=403)
+    origin = request.headers.get("origin")
+    if origin and origin not in {"http://127.0.0.1:8765","http://localhost:8765"}:
+        return JSONResponse({"detail":"Cross-origin request rejected"},status_code=403)
+    if request.method=="POST" and int(request.headers.get("content-length","0") or "0") > MAX_BYTES+65536:
+        return JSONResponse({"detail":"Upload too large"},status_code=413)
+    return await call_next(request)
+
+@app.get("/",response_class=HTMLResponse)
+def home():
+    return Path(__file__).with_name("index.html").read_text(encoding="utf-8")
+
+@app.get("/api/models")
+def models():
+    return available()
+
+@app.post("/api/run")
+def process(file: UploadFile=File(...), mode: str=Form("worn"), model: str=Form("fp16"),
+            point: str=Form("null"), negative: str=Form("null"), candidate: int=Form(0)):
+    data=file.file.read(MAX_BYTES+1)
+    try:
+        p,n=json.loads(point),json.loads(negative)
+        with LOCK:
+            stages,meta=run(data,mode,model,p,n,candidate)
+        output={name:base64.b64encode(png(im)).decode("ascii") for name,im in stages.items()}
+        return {"images":output,"report":meta}
+    except (ValueError,TypeError,UnidentifiedImageError) as exc:
+        raise HTTPException(400,str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(500,f"Model/pipeline failed: {exc}") from exc
