@@ -79,3 +79,11 @@ Commit 3a2d35b, CI 49283010626: 9 birim testi ve 30 senaryolu model çalıştır
 Yeni fit_quality.py, maskeyi değiştirmeden küçük, parçalı, aşırı asimetrik veya gövde merkezinde büyük açıklığı olan maskelerde avatar üretimini durdurur; tüm kesilmiş ve tanı görselleri saklanır. Bu eşikler mevcut 8 fotoğrafın görsel tanısına dayanır; genelleme ve yanlış ret oranı ölçülmedi. Normal önden çekim hedeflenir. Örtülü kumaş geri oluşturulmaz.
 
 Yeni avatar yerleşimi gerçek alfa maskesinin merkez üst kenarını yaklaşık yaka referansı alır, eski kutuya göre en fazla %16 ek ölçek ve sınırlı yaka yüksekliği seçeneklerini omuz anatomisindeki piksellerle karşılaştırır. Uniform ölçek kullanır; kumaşın oranlarını değiştirmez. Omuz probu kapsamı estetik puan değil, yalnızca bu iki SVG'de omuz alanı örtüşme tanısıdır. Sonuçlar rapora yazılır; Android eşitliği ve görsel kalite henüz doğrulanmamıştır.
+
+## Altıncı kontrol noktası — hizalama doğrulaması ve model tanısı
+
+CI 49284675941, commit 001c3df: 11 birim testi ve 30 çıkarım senaryosu geçti. Gerçek düz beyaz tişörtte omuz probu kapsamı erkek %89.92 -> %100, kadın %94.57 -> %99.98 (raster sonrası). Bu estetik doğruluk değil, bu iki avatarın omuz probu ölçümüdür. FP16 tam kadraj 8 örnekte 7 engelleme (2 boş), yalnız 1 avatar önizlemesi. Fotoğrafların çoğu yan poz, gitar, eller veya kadraj nedeniyle tamamlanmış ön görünüm değildir; bunlar görünür kumaş segmentasyonu ile tam tişört giydirme kabulünü birbirine karıştırmamak için ayrı ele alınmalıdır.
+
+Yeni `visible-probes.json`, üç mevcut fotoğraf üzerinde elle seçilen 21 görünür kumaş ve 21 kumaş dışı nokta içerir. `parser_diagnostics.py` mevcut FP16 ağırlığında RGB/BGR, simetrik ve ImageNet normalizasyon seçeneklerini, iki semantik çıktı başlığını ve iki zor fotoğrafta kişi bölgesini kontrollü olarak karşılaştırır. Üretim ön işlemi değiştirilmedi. Ölçümler 5x5 iç bölge problarıdır, tam referans maske veya IoU değildir. Deneysel sonuçlar model seçimi için tek başına yeterli değildir. Görünmeyen kumaş üretilmez. Görsel sınıf haritaları ve JSON raporu CI artifact'inde saklanır; model ağırlıkları saklanmaz.
+
+Yerel tekrar: `studio/.venv/bin/python -m studio.parser_diagnostics --out studio/reports/parser-diagnostics`

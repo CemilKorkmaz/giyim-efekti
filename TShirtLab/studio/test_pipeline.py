@@ -91,6 +91,18 @@ class StudioTests(unittest.TestCase):
             self.assertLessEqual(t[3],805)
             self.assertGreaterEqual(info["candidate_probe_coverage"],info["baseline_probe_coverage"])
             self.assertAlmostEqual((t[2]-t[0])/(t[3]-t[1]),130/120)
+    def test_parser_diagnostic_probes_and_normalization(self):
+        from studio.parser_diagnostics import normalize,measure
+        bgr=np.zeros((10,10,3),np.uint8)
+        bgr[:,:,2]=255
+        a=normalize(bgr,(8,8),"rgb-symmetric")
+        b=normalize(bgr,(8,8),"bgr-symmetric")
+        self.assertEqual(a.shape,(1,3,8,8))
+        self.assertEqual(float(a[0,0,0,0]),1.0)
+        self.assertEqual(float(b[0,0,0,0]),-1.0)
+        cls=np.zeros((20,20),np.uint8);cls[2:9,2:9]=5
+        r=measure(cls,{"positive":[[5,5]],"negative":[[15,15]]})
+        self.assertEqual(r["balanced_probe_score"],1.0)
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")
