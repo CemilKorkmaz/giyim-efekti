@@ -248,6 +248,13 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
     stages["05-overlay"] = overlay(bgr, refined)
     garment = cutout(bgr, refined)
     stages["06-cutout"] = garment
+    from studio.edge_alpha import refine_edge,forward_coverage_exact
+    edge_allowed=None
+    if mode=="worn" and roi is not None:
+        edge_allowed=limit
+    edge_preview,meta["edge_matte_experiment"]=refine_edge(bgr,refined,edge_allowed)
+    stages["06b-edge-preview"]=edge_preview
+    meta["edge_matte_note"]="Experimental edge-only preview; binary cutout and fitting remain unchanged."
     meta["mask_pixels"] = int(np.count_nonzero(refined > 127))
     meta["raw_refined_iou"] = iou(raw, refined)
     from studio.fit_quality import assess_mask,assess_frontal_view
@@ -280,7 +287,7 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
             stages[name] = warped
             meta[name] = info
             if not plain:
-                meta["forward_coverage"] = forward_coverage(garment,box,target,warped,900,1500)
+                meta["forward_coverage"] = forward_coverage_exact(garment,box,target,warped,plain=False)
                 # A neutral target guide, NOT the Android mannequin renderer.
                 guide = np.full((1500,900,3),245,np.uint8)
                 cv2.rectangle(guide,(225,330),(675,945),(180,180,180),2)
@@ -304,7 +311,7 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
                 meta["avatar_previews"][name]={**info,
                     "target_box":list(target),"alignment":alignment,
                     "actual_shoulder_probe_coverage":shoulder_coverage(fitted[:,:,3],body),
-                    "forward_coverage":forward_coverage(garment,box,target,fitted,WIDTH,HEIGHT),
+                    "forward_coverage":forward_coverage_exact(garment,box,target,fitted,plain=True),
                     "opaque_garment_pixels_changed":int(np.any(final[opaque]!=fitted[opaque],axis=1).sum()),
                     "status":"visual review required"}
             meta["warnings"].append("Avatarlar deneysel; yan poz ve örtülmüş kumaş yeniden oluşturulmaz.")

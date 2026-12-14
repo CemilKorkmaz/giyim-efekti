@@ -125,6 +125,31 @@ class StudioTests(unittest.TestCase):
         roi=assess_frontal_view(m,assess_mask(m),[20,20,220,180])
         self.assertIn("hem-outside-source",roi["reasons"])
         self.assertEqual(assess_frontal_view(m*0,assess_mask(m*0))["status"],"blocked")
+    def test_edge_matte_known_alpha_and_roi(self):
+        from studio.edge_benchmark import fixture
+        from studio.edge_alpha import refine_edge
+        photo,hard,truth=fixture([105,52,24],[230,230,230])
+        result,stats=refine_edge(photo,hard)
+        band=(truth>0)&(truth<255)
+        before=np.abs(hard.astype(float)-truth)[band].mean()
+        after=np.abs(result[:,:,3].astype(float)-truth)[band].mean()
+        self.assertLess(after,before)
+        self.assertEqual(stats["core_rgb_changed_pixels"],0)
+        allowed=np.ones_like(hard)*255
+        allowed[:,95:]=0
+        limited,_=refine_edge(photo,hard,allowed)
+        self.assertFalse(limited[:,95:,3].any())
+        empty,_=refine_edge(photo,hard*0)
+        self.assertFalse(empty.any())
+    def test_coverage_matches_plain_geometry(self):
+        from studio.edge_alpha import forward_coverage_exact
+        from research.warp_compare import warp_similarity
+        a=np.zeros((120,120,4),np.uint8)
+        a[10:100,25:95]=[100,50,20,255]
+        box=(25.,10.,95.,100.,40.)
+        dest=(20.,20.,80.,110.,50.)
+        out,_=warp_similarity(a,box,dest,120,140,plain=True)
+        self.assertGreaterEqual(forward_coverage_exact(a,box,dest,out,plain=True),.99)
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

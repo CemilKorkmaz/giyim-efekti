@@ -101,3 +101,11 @@ CI 49289659586 (f1cc669): 13 birim testi; 16 eşleştirilmiş RGB/BGR senaryosu 
 Yeni worn ön görünüm kontrolü, iki kolun görünür olduğuna ilişkin kaba siluet kanıtı ile etek/yan/üst fotoğraf veya ROI sınırını ölçer; eksik görünümde avatarı engeller. Kesilmiş kumaş ve tanı görüntüleri aynen korunur. Bu bir poz modeli değildir ve dar/alışılmadık kısa kollu tişörtleri yanlış reddedebilir. Düz tişört yoluna dokunulmadı. Arayüzde kaynak, kesilmiş PNG ve varsa avatar önde; teknik çıktılar açılır bölümde. Batch raporunda görünür kumaş adayları ile avatar önizlemeleri ve engelleme nedenleri ayrıdır.
 
 Daha önceki 40 tanı ve 16 renk karşılaştırması her push'ta tekrar çalıştırılmaz; workflow_dispatch ile extended_research=true seçildiğinde yeniden koşar. Normal push'larda gerçek model testleri ve temel 24+6 senaryo sürer. Ticari model izni, gerçek tam maske referansları, bağımsız tam önden çekilmiş insan fotoğrafları ve Android eşitliği hâlâ açık.
+
+## Dokuzuncu kontrol noktası — alfa kenarları ve warp ölçümü
+
+CI 49291843386 (82fecce): 14 birim testi ve 30 senaryo tamamlandı. FP16 tam kadrajda 7/8 görünür kumaş adayı; 0/8 tam ön görünüm adayı. ROI deneyi 3/3 dolu maske, 1/3 önizleme. Bunlar kabul veya doğruluk ölçümü değildir. Referans fotoğraf eksiği sürüyor.
+
+Yeni edge_alpha.py yalnızca ikili maske kenarındaki 2 px komşuluğunda yakın güvenilir iç/dış RGB renklerinden alfa tahmin eder. Düşük kontrast veya yüksek renk kalıntısında ikili maske korunur. Çekirdek kumaş RGB değerleri değişmez; ROI dışında alfa sıfır. Ham ve işlenmiş ikili maske ile mevcut giydirme aynı kalır; 06b-edge-preview yalnızca deneysel karşılaştırmadır. Dört sentetik, alfa referansı tam bilinen örnekle ölçülür. Gerçek fotoğrafta başarı veya örtülü kumaş rekonstrüksiyonu iddia edilmez.
+
+Ayrıca önceki forward_coverage fonksiyonu plain warp için body squeeze planını kullanıyordu. Studio'nun yeni ölçümü gerçek plain/shaped seçimini ve +0.5 piksel merkezini kullanır. Önceki metriklerle fark çıkabilir. Android kodu değiştirilmedi.
