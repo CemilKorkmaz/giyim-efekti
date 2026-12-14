@@ -68,6 +68,29 @@ class StudioTests(unittest.TestCase):
             final=compose(base,cloth)
             self.assertTrue(np.array_equal(final[360:680,300:600],cloth[360:680,300:600]))
             self.assertTrue(np.array_equal(final[100:250],base[100:250]))
+    def test_fit_gate_preserves_cutout_and_rejects_fragment(self):
+        from studio.fit_quality import assess_mask
+        m=np.zeros((200,200),np.uint8)
+        m[40:160,65:135]=255
+        m[40:85,35:165]=255
+        self.assertEqual(assess_mask(m)["status"],"preview-only")
+        damaged=m.copy();damaged[85:160,90:112]=0
+        result=assess_mask(damaged)
+        self.assertEqual(result["status"],"blocked")
+        self.assertIn("incomplete-torso",result["reasons"])
+        self.assertEqual(damaged[120,100],0)
+        self.assertEqual(assess_mask(m*0)["status"],"blocked")
+    def test_adaptive_fit_bounds(self):
+        from studio.fit_quality import adaptive_target
+        from studio.avatar import avatar_base,TARGETS
+        m=np.zeros((200,200),np.uint8)
+        m[40:160,65:135]=255;m[40:85,35:165]=255
+        for name in TARGETS:
+            t,info=adaptive_target(m,(35.,40.,165.,160.,85.),TARGETS[name],avatar_base(name))
+            self.assertGreaterEqual(t[1],288)
+            self.assertLessEqual(t[3],805)
+            self.assertGreaterEqual(info["candidate_probe_coverage"],info["baseline_probe_coverage"])
+            self.assertAlmostEqual((t[2]-t[0])/(t[3]-t[1]),130/120)
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

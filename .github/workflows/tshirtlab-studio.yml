@@ -37,6 +37,9 @@ jobs:
       - name: Verify generated avatar previews exist
         run: |
           python -c 'import json; from pathlib import Path; p=Path("studio/reports/flat-sample"); r=json.loads((p/"report.json").read_text()); assert all((p/("11-"+n+"-avatar.png")).is_file() and r["avatar_previews"][n]["opaque_garment_pixels_changed"]==0 for n in ("male","female"))'
+      - name: Verify adaptive placement metadata
+        run: |
+          python -c 'import json; from pathlib import Path; r=json.loads(Path("studio/reports/flat-sample/report.json").read_text()); assert r["fit_quality"]["status"]=="preview-only"; assert all(v["alignment"]["candidate_probe_coverage"]>=v["alignment"]["baseline_probe_coverage"] and v["forward_coverage"]>=.99 for v in r["avatar_previews"].values())'
       - name: Check browser ZIP writer
         run: |
           node -e 'require("fs").writeFileSync("/tmp/studio.zip", require("./studio/zip.js")([["test.txt",new TextEncoder().encode("test")]]))'

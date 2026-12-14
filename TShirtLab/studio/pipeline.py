@@ -240,6 +240,8 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None):
     stages["06-cutout"] = garment
     meta["mask_pixels"] = int(np.count_nonzero(refined > 127))
     meta["raw_refined_iou"] = iou(raw, refined)
+    from studio.fit_quality import assess_mask
+    meta["fit_quality"]=assess_mask(refined,meta.get("garment_type","tshirt"))
     if not meta["mask_pixels"]:
         meta["warnings"].append("Boş maske; yerleştirme yapılmadı. Giyilmiş tişörtte kişiyi seçerek yeniden deneyin.")
     elif meta["mask_pixels"] / (w*h) > .60:
@@ -273,23 +275,26 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None):
         # Actual rasterized original avatars, separate from the existing geometry guide.
         # Do not invent cloth or force a tiny/unsupported mask onto an avatar.
         from studio.avatar import avatar_base, compose, TARGETS, WIDTH, HEIGHT
-        ratio=meta["mask_pixels"]/(w*h)
-        eligible=mode=="flat" or (ratio>=.015 and meta.get("garment_type")=="tshirt")
+        from studio.fit_quality import adaptive_target, shoulder_coverage
+        eligible=meta["fit_quality"]["status"]=="preview-only"
         if eligible:
             meta["avatar_previews"]={}
-            for name,target in TARGETS.items():
-                fitted,info=warp_similarity(garment,box,target,WIDTH,HEIGHT)
-                stages["11-"+name+"-avatar"]=compose(avatar_base(name),fitted)
+            for name,legacy_target in TARGETS.items():
+                body=avatar_base(name)
+                target,alignment=adaptive_target(refined,box,legacy_target,body)
+                fitted,info=warp_similarity(garment,box,target,WIDTH,HEIGHT,plain=True)
+                stages["11-"+name+"-avatar"]=compose(body,fitted)
                 opaque=fitted[:,:,3]==255
                 final=stages["11-"+name+"-avatar"]
                 meta["avatar_previews"][name]={**info,
-                    "target_box":list(target),
+                    "target_box":list(target),"alignment":alignment,
+                    "actual_shoulder_probe_coverage":shoulder_coverage(fitted[:,:,3],body),
                     "forward_coverage":forward_coverage(garment,box,target,fitted,WIDTH,HEIGHT),
                     "opaque_garment_pixels_changed":int(np.any(final[opaque]!=fitted[opaque],axis=1).sum()),
                     "status":"visual review required"}
             meta["warnings"].append("Avatarlar deneysel; yan poz ve örtülmüş kumaş yeniden oluşturulmaz.")
         else:
-            meta["warnings"].append("Küçük veya desteklenmeyen maske: avatar önizlemesi atlandı.")
+            meta["warnings"].append("Ön giydirme kontrolü: avatar oluşturulmadı ("+", ".join(meta["fit_quality"]["reasons"])+"). Kesilmiş görsel korunuyor.")
     meta["total_ms"] = round((time.perf_counter()-start)*1000)
     rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     meta["process_peak_rss_mib"] = round(rss/(1024**2 if sys.platform=="darwin" else 1024),1)

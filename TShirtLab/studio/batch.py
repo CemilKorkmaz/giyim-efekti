@@ -85,6 +85,8 @@ def main():
         cover=values("forward_coverage")
         aggregate[name]={"cases":len(group),"execution_failures":len(group)-len(valid),
                          "empty_masks":sum(r["status"]=="empty mask" for r in valid),
+                         "avatar_blocked":sum(r.get("fit_quality",{}).get("status")=="blocked" for r in valid),
+                         "avatar_previews":sum(bool(r.get("avatar_previews")) for r in valid),
                          "full_frame_masks":sum(r.get("mask_pixels")==r["working_size"][0]*r["working_size"][1] for r in valid),
                          "median_inference_ms":statistics.median(times) if times else None,
                          "mean_iou_vs_fp32_not_accuracy":statistics.mean(scores) if scores else None,
