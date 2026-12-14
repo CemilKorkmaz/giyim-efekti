@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from PIL import UnidentifiedImageError
-from studio.pipeline import available, run, png, MAX_BYTES
+from studio.pipeline import available, run, png, MAX_BYTES, json_ready
 from fastapi.responses import Response
 
 app = FastAPI(title="TShirtLab Studio")
@@ -49,7 +49,7 @@ def process(file: UploadFile=File(...), mode: str=Form("worn"), model: str=Form(
         with LOCK:
             stages,meta=run(data,mode,model,p,n,candidate)
         output={name:base64.b64encode(png(im)).decode("ascii") for name,im in stages.items()}
-        return {"images":output,"report":meta}
+        return {"images":output,"report":json_ready(meta)}
     except (ValueError,TypeError,UnidentifiedImageError) as exc:
         raise HTTPException(400,str(exc)) from exc
     except Exception as exc:

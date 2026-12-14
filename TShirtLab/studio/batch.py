@@ -3,9 +3,10 @@ import argparse
 import html
 import json
 import shutil
+import statistics
 import cv2
 from pathlib import Path
-from studio.pipeline import run, write_case, iou, reference_metrics
+from studio.pipeline import run, write_case, iou, reference_metrics, json_ready
 
 def main():
     p=argparse.ArgumentParser()
@@ -67,7 +68,26 @@ def main():
     license_file=args.images/"LICENSES.md"
     if license_file.is_file():
         shutil.copyfile(license_file,args.out/"LICENSES.md")
-    (args.out/"summary.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding="utf-8")
+    rows=json_ready(rows)
+    (args.out/"summary.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2,allow_nan=False),encoding="utf-8")
+    aggregate={}
+    for name in sorted({row["model"] for row in rows}):
+        group=[r for r in rows if r["model"]==name]
+        valid=[r for r in group if r["status"]!="failed"]
+        def values(key):
+            return [r[key] for r in valid if r.get(key) is not None]
+        scores=values("iou_vs_fp32_not_accuracy")
+        times=values("inference_ms")
+        cover=values("forward_coverage")
+        aggregate[name]={"cases":len(group),"execution_failures":len(group)-len(valid),
+                         "empty_masks":sum(r["status"]=="empty mask" for r in valid),
+                         "full_frame_masks":sum(r.get("mask_pixels")==r["working_size"][0]*r["working_size"][1] for r in valid),
+                         "median_inference_ms":statistics.median(times) if times else None,
+                         "mean_iou_vs_fp32_not_accuracy":statistics.mean(scores) if scores else None,
+                         "minimum_iou_vs_fp32":min(scores) if scores else None,
+                         "iou_pairs":len(scores),"minimum_forward_coverage":min(cover) if cover else None}
+    (args.out/"aggregate.json").write_text(json.dumps(aggregate,indent=2,allow_nan=False),encoding="utf-8")
+    print("MODEL_AGGREGATE "+json.dumps(aggregate,allow_nan=False),flush=True)
     cards=[]
     for row in rows:
         cards.append("<section><h2>"+html.escape(row["image"]+" / "+row["model"])+"</h2><p>"+html.escape(row["status"])+"</p>")

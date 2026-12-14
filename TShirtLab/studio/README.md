@@ -38,7 +38,7 @@ Batch varsayılan olarak giyilmiş tişört modunu kullanır. Bağımsız kıyaf
 
 - Yalnızca referans hedef kutusu/yerleşim önizlemesi vardır, gerçek Android manken kompozisyonu değildir.
 - Landmark tahmini ve warp mevcut Python araştırma kodunu kullanır; Android uyumluluğu ayrıca ölçülmeli.
-- Web arayüzünde PNG ve JSON indirme, toplu testte HTML raporu vardır; ZIP ve önceki commit rapor karşılaştırması sonraki adım.
+- Web arayüzünde PNG ve JSON indirme, toplu testte HTML raporu vardır; ZIP indirme eklendi; önceki commit rapor karşılaştırması sonraki adım.
 - Bu dal yeni APK üretmez. İlk commit model dağıtmaz; test CI yalnızca sentetik geometri ve repo içindeki modelin bağımsız tişört duman testi için hazırlanmıştır.
 
 ## Araştırma modelleri ve ikinci kontrol noktası
@@ -55,3 +55,7 @@ FP32 ve INT8 dosyaları tam byte sayısı ve SHA256 ile doğrulanır; FP16 çal�
 Studio'da Android v0.6'nın 2% komşuluk ve 0.60 güven eşiğine dayanan sınırlı kumaş geri kazanımı deneysel olarak eklendi; önceki maske ve geri kazanılan pikseller ayrı gösterilir. Morfoloji ve warp hâlâ Python araştırma portudur; Android ile tam piksel eşitliği iddiası yoktur.
 
 CI: sentetik MobileSAM, mevcut bağımsız tişört örneği, ZIP doğrulaması ve ayrı araştırma işi ile 8 fotoğraf × 3 model; boş maskeler kalite başarısızlığı olarak raporlanır, yalnızca çalıştırma hataları CI altyapı testini başarısız kılar. Raporlar 7 gün saklanır. Bu test 20 fotoğraflık elle etiketlenmiş kalite matrisi değildir.
+
+## Üçüncü kontrol noktası: gerçek fotoğraf raporu regresyonu
+
+İlk 24 senaryolu çalıştırmada modeller hazırlandı, fakat 23 örnekte kişi kırpma koordinatları NumPy int64 olduğu için JSON yazımı başarısız oldu. Bu görüntü doğruluğu sonucu değildi. Kırpma koordinatları Python int'e çevrilir, raporlar hem API hem dosya sınırında strict JSON'a dönüştürülür. Testlerde NumPy türleri ve gerçek multipart HTTP yüklemesi kontrol edilir. Batch ayrıca aggregate.json ve MODEL_AGGREGATE log satırı üretir; FP32 benzerliği gerçek doğruluk değildir.

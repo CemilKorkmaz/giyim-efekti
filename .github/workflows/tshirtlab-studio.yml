@@ -30,6 +30,10 @@ jobs:
         run: python -m studio.smoke
       - name: Real MobileSAM on existing standalone tee photo
         run: python -m studio.flat_smoke
+      - name: Verify actual local web API with MobileSAM
+        run: |
+          python -m pip install httpx==0.28.1
+          python -m studio.http_smoke
       - name: Check browser ZIP writer
         run: |
           node -e 'require("fs").writeFileSync("/tmp/studio.zip", require("./studio/zip.js")([["test.txt",new TextEncoder().encode("test")]]))'
@@ -60,6 +64,10 @@ jobs:
       - run: python -m pip install -r studio/requirements.txt -r studio/requirements-models.txt
       - name: Prepare pinned models for experimental evaluation only
         run: python -m studio.prepare_models --research-only --with-int8 --fp16
+      - name: Verify actual web API with FP16 worn-garment parser
+        run: |
+          python -m pip install httpx==0.28.1
+          python -m studio.http_smoke --worn
       - name: Run all eight repository test photos on three precisions
         run: python -m studio.batch --images test_images --out studio/reports/worn --models fp32 fp16 int8 --allow-empty
       - name: Model weights are never uploaded; test image licences are included

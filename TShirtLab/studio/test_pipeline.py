@@ -1,8 +1,11 @@
 import io
 import unittest
+import json
+import tempfile
+from pathlib import Path
 import numpy as np
 from PIL import Image
-from studio.pipeline import decode, cutout, iou, png, recover_confident, reference_metrics
+from studio.pipeline import decode, cutout, iou, png, recover_confident, reference_metrics, json_ready, write_case
 
 class StudioTests(unittest.TestCase):
     def test_decode_and_alpha(self):
@@ -40,6 +43,14 @@ class StudioTests(unittest.TestCase):
         mask[5:20,5:20]=255
         self.assertEqual(reference_metrics(mask,mask)["boundary_f1"],1.0)
         self.assertEqual(reference_metrics(mask,mask)["dice"],1.0)
+    def test_numpy_crop_and_strict_json(self):
+        raw={"crop":(np.int64(2),np.int64(3),np.int64(60),np.int64(80)),
+             "scores":[np.float32(.5),np.float64(float("nan"))],"ok":np.bool_(True)}
+        self.assertEqual(json.loads(json.dumps(json_ready(raw),allow_nan=False)),
+                         {"crop":[2,3,60,80],"scores":[.5,None],"ok":True})
+        with tempfile.TemporaryDirectory() as d:
+            write_case(Path(d),{"mask":np.zeros((8,8),np.uint8)},raw)
+            self.assertEqual(json.loads((Path(d)/"report.json").read_text())["crop"],[2,3,60,80])
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

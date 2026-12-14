@@ -1,0 +1,29 @@
+"""Exercise the actual FastAPI multipart endpoint with real model weights, no mocks."""
+import argparse
+import base64
+import io
+from pathlib import Path
+from fastapi.testclient import TestClient
+from PIL import Image
+from studio.server import app
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--worn",action="store_true")
+    args=p.parse_args()
+    with TestClient(app,base_url="http://127.0.0.1:8765") as client:
+        assert client.get("/").status_code==200
+        assert client.get("/api/models").status_code==200
+        assert client.get("/api/models",headers={"Host":"external.example"}).status_code==403
+        assert client.post("/api/run",headers={"Origin":"https://external.example"}).status_code==403
+        source=Path("app/src/main/assets/sample/worn_sample.jpg" if args.worn else "app/src/main/assets/sample/tee_sample.jpg")
+        data={"mode":"worn" if args.worn else "flat","model":"fp16" if args.worn else "sam",
+              "point":"[0.5,0.5]","negative":"[0.02,0.02]"}
+        res=client.post("/api/run",data=data,files={"file":(source.name,source.read_bytes(),"image/jpeg")})
+        assert res.status_code==200,res.text[:1000]
+        result=res.json()
+        assert result["report"]["mask_pixels"]>0
+        assert Image.open(io.BytesIO(base64.b64decode(result["images"]["06-cutout"]))).mode=="RGBA"
+        print("HTTP_SMOKE_OK",result["report"]["model"],"crop",result["report"].get("crop"),
+              "mask_pixels",result["report"]["mask_pixels"])
+if __name__=="__main__":main()

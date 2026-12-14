@@ -5,6 +5,7 @@ import io
 import json
 import time
 import resource
+import math
 import sys
 import subprocess
 from pathlib import Path
@@ -19,6 +20,20 @@ PARSERS = {"fp32": "parsing_lip.onnx", "fp16": "parsing_lip_fp16.onnx",
            "int8": "parsing_lip_qdq.onnx"}
 MAX_BYTES = 20 * 1024 * 1024
 MAX_PIXELS = 32_000_000
+
+def json_ready(value):
+    """Convert numerical metadata to strict JSON-native types for both API and disk."""
+    if isinstance(value, np.generic):
+        return json_ready(value.item())
+    if isinstance(value, np.ndarray):
+        return json_ready(value.tolist())
+    if isinstance(value, dict):
+        return {str(k): json_ready(v) for k,v in value.items()}
+    if isinstance(value, (tuple,list)):
+        return [json_ready(v) for v in value]
+    if isinstance(value,float) and not math.isfinite(value):
+        return None
+    return value
 
 def decode(data: bytes):
     if not data or len(data) > MAX_BYTES:
@@ -125,7 +140,7 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
         t = time.perf_counter()
         parsed = parser.run_cropped(bgr)
         meta["inference_ms"] = round((time.perf_counter() - t) * 1000)
-        meta["crop"] = parsed.crop
+        meta["crop"] = [int(v) for v in parsed.crop] if parsed.crop is not None else None
         stages["02-classes"] = PALETTE[parsed.class_map][..., ::-1].copy()
         raw = (parsed.class_map == 5).astype(np.uint8) * 255
         gm = build_garment_mask(parsed, "lip")
@@ -228,10 +243,11 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
         meta["git_commit"] = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
     except (OSError,subprocess.SubprocessError):
         meta["git_commit"] = None
-    return stages, meta
+    return stages, json_ready(meta)
 
 def write_case(path, stages, meta):
+    report = json.dumps(json_ready(meta),ensure_ascii=False,indent=2,allow_nan=False)
     path.mkdir(parents=True,exist_ok=True)
     for name, im in stages.items():
         (path / (name+".png")).write_bytes(png(im))
-    (path / "report.json").write_text(json.dumps(meta,ensure_ascii=False,indent=2),encoding="utf-8")
+    (path / "report.json").write_text(report,encoding="utf-8")
