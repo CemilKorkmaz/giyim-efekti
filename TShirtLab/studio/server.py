@@ -42,12 +42,12 @@ def models():
 
 @app.post("/api/run")
 def process(file: UploadFile=File(...), mode: str=Form("worn"), model: str=Form("fp16"),
-            point: str=Form("null"), negative: str=Form("null"), candidate: int=Form(0), roi: str=Form("null"), preprocess: str=Form("bgr-symmetric")):
+            point: str=Form("null"), negative: str=Form("null"), candidate: int=Form(0), roi: str=Form("null"), preprocess: str=Form("bgr-symmetric"), guided: bool=Form(False)):
     data=file.file.read(MAX_BYTES+1)
     try:
         p,n=json.loads(point),json.loads(negative)
         with LOCK:
-            stages,meta=run(data,mode,model,p,n,candidate,roi=json.loads(roi),preprocess=preprocess)
+            stages,meta=run(data,mode,model,p,n,candidate,roi=json.loads(roi),preprocess=preprocess,guided=guided)
         output={name:base64.b64encode(png(im)).decode("ascii") for name,im in stages.items()}
         return {"images":output,"report":json_ready(meta)}
     except (ValueError,TypeError,UnidentifiedImageError) as exc:

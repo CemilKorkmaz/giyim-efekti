@@ -48,7 +48,7 @@ def main():
         source=Path("app/src/main/assets/sample")/name
         stages,meta=run(source.read_bytes(),args.mode,"fp16" if args.mode=="worn" else "sam",
                         point=[.5,.5] if args.mode=="flat" else None,
-                        negative=[.02,.02] if args.mode=="flat" else None)
+                        negative=[.02,.02] if args.mode=="flat" else None, guided=args.mode=="worn")
         photo=stages["01-original"]
         pos,neg=reference_regions(photo.shape[:2],spec)
         marked=photo.copy()
@@ -60,6 +60,13 @@ def main():
              "candidate":region_metrics(stages["06b-edge-preview"][:,:,3],pos,neg),
              "edge_diagnostics":meta["edge_matte_experiment"],
              "fit_status":meta["avatar_status"]}
+        if args.mode=="worn":
+            guided=meta["guided_sam_experiment"]
+            row["guided_sam_diagnostics"]=guided
+            assert "06c-guided-sam-cutout" in stages
+            row["guided_sam_regions"]=region_metrics(stages["06c-guided-sam-cutout"][:,:,3],pos,neg)
+            for metric in ("forbidden_added_pixels","core_removed_pixels","outside_support_pixels"):
+                assert guided.get(metric,0)==0
         rows.append(row)
         meta["manual_region_review"]=row
         write_case(args.out/source.stem,stages,meta)

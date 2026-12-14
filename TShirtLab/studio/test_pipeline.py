@@ -179,6 +179,23 @@ class StudioTests(unittest.TestCase):
             self.assertLessEqual(metrics["max_horizontal_strain"],.081)
         self.assertTrue(np.allclose(row_gain([0,.3,.5,.98,1],.92),1))
         with self.assertRaises(ValueError):row_gain([.75],.5)
+    def test_guided_sam_conservative_boundary(self):
+        from studio.guided_sam import select_candidate
+        m=np.zeros((120,120),np.uint8);m[30:90,30:90]=255
+        c=np.zeros_like(m);c[m>0]=5
+        conf=np.zeros(m.shape,np.float32);conf[m>0]=.95
+        c[30:90,90:93]=14;conf[30:90,90:93]=.99
+        sam=m.copy();sam[30:90,27:30]=255;sam[30:90,90:93]=255
+        result,info=select_candidate(m,c,conf,[sam,np.full_like(m,255)])
+        self.assertEqual(info["status"],"comparison-only")
+        self.assertGreater(info["added_pixels"],0)
+        self.assertEqual(info["forbidden_added_pixels"],0)
+        self.assertEqual(info["core_removed_pixels"],0)
+        self.assertFalse(result[30:90,90:93].any())
+        self.assertTrue(np.all(result[m>0]==255))
+        rejected,info=select_candidate(m,c,conf,[np.full_like(m,255)])
+        self.assertEqual(info["status"],"no-compatible-candidate")
+        self.assertTrue(np.array_equal(rejected,m))
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")

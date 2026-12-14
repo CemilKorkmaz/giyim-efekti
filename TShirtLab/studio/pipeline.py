@@ -136,7 +136,7 @@ def roi_pixels(roi, w, h):
 PARSER_PREPROCESS = ("rgb-symmetric", "bgr-symmetric")
 
 def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
-        preprocess="bgr-symmetric"):
+        preprocess="bgr-symmetric", guided=False):
     if preprocess not in PARSER_PREPROCESS:
         raise ValueError("Unknown parser preprocessing configuration")
     start = time.perf_counter()
@@ -248,6 +248,16 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
     stages["05-overlay"] = overlay(bgr, refined)
     garment = cutout(bgr, refined)
     stages["06-cutout"] = garment
+    if mode=="worn" and guided:
+        from studio.guided_sam import run_guided
+        if available()["sam"]:
+            candidate_mask,meta["guided_sam_experiment"]=run_guided(
+                bgr,refined,parsed.class_map,parsed.probs,ASSETS,limit if roi is not None else None)
+            stages["04b-guided-sam-mask"]=candidate_mask
+            stages["06c-guided-sam-cutout"]=cutout(bgr,candidate_mask)
+        else:
+            meta["guided_sam_experiment"]={"status":"sam-models-unavailable"}
+        meta["warnings"].append("Çift model sonucu deneysel karşılaştırmadır; ana maske ve giydirme değişmedi.")
     from studio.edge_alpha import refine_edge,forward_coverage_exact
     edge_allowed=None
     if mode=="worn" and roi is not None:
