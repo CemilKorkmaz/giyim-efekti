@@ -9,6 +9,7 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import HTMLResponse, JSONResponse
 from PIL import UnidentifiedImageError
 from studio.pipeline import available, run, png, MAX_BYTES
+from fastapi.responses import Response
 
 app = FastAPI(title="TShirtLab Studio")
 LOCK = threading.Lock()
@@ -29,6 +30,11 @@ async def local_only(request: Request, call_next):
 @app.get("/",response_class=HTMLResponse)
 def home():
     return Path(__file__).with_name("index.html").read_text(encoding="utf-8")
+
+@app.get("/zip.js")
+def zip_script():
+    return Response(Path(__file__).with_name("zip.js").read_text(encoding="utf-8"),
+                    media_type="application/javascript")
 
 @app.get("/api/models")
 def models():

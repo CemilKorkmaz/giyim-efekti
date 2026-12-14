@@ -28,10 +28,45 @@ jobs:
       - run: python -m unittest studio.test_pipeline -v
       - name: Real MobileSAM on a synthetic shirt (no private images)
         run: python -m studio.smoke
+      - name: Real MobileSAM on existing standalone tee photo
+        run: python -m studio.flat_smoke
+      - name: Check browser ZIP writer
+        run: |
+          node -e 'require("fs").writeFileSync("/tmp/studio.zip", require("./studio/zip.js")([["test.txt",new TextEncoder().encode("test")]]))'
+          python -c 'import zipfile; z=zipfile.ZipFile("/tmp/studio.zip"); assert z.testzip() is None and z.read("test.txt")==b"test"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: studio-smoke-report
-          path: TShirtLab/studio/reports/smoke/
+          path: TShirtLab/studio/reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  worn-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            TShirtLab/studio/requirements.txt
+            TShirtLab/studio/requirements-models.txt
+      - run: python -m pip install -r studio/requirements.txt -r studio/requirements-models.txt
+      - name: Prepare pinned models for experimental evaluation only
+        run: python -m studio.prepare_models --research-only --with-int8 --fp16
+      - name: Run all eight repository test photos on three precisions
+        run: python -m studio.batch --images test_images --out studio/reports/worn --models fp32 fp16 int8 --allow-empty
+      - name: Model weights are never uploaded; test image licences are included
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: studio-worn-research-report
+          path: TShirtLab/studio/reports/worn/
           if-no-files-found: warn
           retention-days: 7

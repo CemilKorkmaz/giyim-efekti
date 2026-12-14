@@ -4,6 +4,9 @@ import hashlib
 import io
 import json
 import time
+import resource
+import sys
+import subprocess
 from pathlib import Path
 import cv2
 import numpy as np
@@ -49,6 +52,40 @@ def sha(path):
     with open(path, "rb") as f:
         return hashlib.file_digest(f, "sha256").hexdigest()
 
+def mask_metrics(raw, refined):
+    a, b = raw > 127, refined > 127
+    return {"raw_pixels": int(a.sum()), "refined_pixels": int(b.sum()),
+            "removed_raw_pixels": int((a & ~b).sum()),
+            "added_pixels": int((~a & b).sum()),
+            "raw_retention": float((a & b).sum()/a.sum()) if a.any() else None}
+
+def recover_confident(raw, baseline, confidence):
+    # Match the bounded square-neighbourhood recovery in Android v0.6.
+    # Only restore confident pixels already classified as upper-clothes; no colour heuristics.
+    radius = max(2, int(min(raw.shape)*.02 + .5))
+    near = cv2.dilate(baseline, np.ones((2*radius+1,2*radius+1),np.uint8)) > 0
+    restore = (raw > 127) & (baseline == 0) & near & (confidence >= .60)
+    out = baseline.copy()
+    out[restore] = 255
+    return out
+
+def reference_metrics(mask, reference, tolerance=2):
+    a, b = mask > 127, reference > 127
+    if a.shape != b.shape:
+        raise ValueError("Reference dimensions do not match working mask")
+    inter, total = int((a & b).sum()), int(a.sum()+b.sum())
+    kernel = np.ones((3,3),np.uint8)
+    ae = a & ~(cv2.erode(a.astype(np.uint8),kernel,borderType=cv2.BORDER_CONSTANT,borderValue=0)>0)
+    be = b & ~(cv2.erode(b.astype(np.uint8),kernel,borderType=cv2.BORDER_CONSTANT,borderValue=0)>0)
+    tol = np.ones((2*tolerance+1,2*tolerance+1),np.uint8)
+    precision = float((ae & (cv2.dilate(be.astype(np.uint8),tol)>0)).sum()/ae.sum()) if ae.any() else None
+    recall = float((be & (cv2.dilate(ae.astype(np.uint8),tol)>0)).sum()/be.sum()) if be.any() else None
+    f1 = None if precision is None or recall is None else (2*precision*recall/(precision+recall) if precision+recall else 0.0)
+    return {"iou":iou(mask,reference),"dice":2*inter/total if total else None,
+            "boundary_f1":f1,"boundary_tolerance_px":tolerance,
+            "false_negative_fraction":float((b & ~a).sum()/b.sum()) if b.any() else None,
+            "false_positive_fraction":float((a & ~b).sum()/a.sum()) if a.any() else None}
+
 def cutout(bgr, mask):
     bgra = cv2.cvtColor(bgr, cv2.COLOR_BGR2BGRA)
     bgra[:, :, 3] = mask
@@ -92,7 +129,14 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
         stages["02-classes"] = PALETTE[parsed.class_map][..., ::-1].copy()
         raw = (parsed.class_map == 5).astype(np.uint8) * 255
         gm = build_garment_mask(parsed, "lip")
-        refined = gm.mask
+        baseline = gm.mask
+        refined = recover_confident(raw, baseline, parsed.probs)
+        stages["03b-baseline-mask"] = baseline
+        stages["03c-recovered-pixels"] = ((refined > 0) & (baseline == 0)).astype(np.uint8)*255
+        meta["baseline_mask_metrics"] = mask_metrics(raw,baseline)
+        meta["recovery_mask_metrics"] = mask_metrics(raw,refined)
+        meta["semantic_overlap_pixels"] = {name:int(((refined>127)&(parsed.class_map==idx)).sum())
+            for idx,name in enumerate(parsed.labels) if idx in (0,2,9,13,14,15)}
         meta["warnings"].extend(gm.warnings)
         meta["garment_type"] = gm.garment_type
         meta["confidence"] = gm.confidence
@@ -177,6 +221,13 @@ def run(data, mode, model, point=None, negative=None, candidate=0):
                 a = warped[:,:,3:4].astype(np.float32)/255
                 stages["10-fit-guide"] = (warped[:,:,:3]*a+guide*(1-a)).astype(np.uint8)
     meta["total_ms"] = round((time.perf_counter()-start)*1000)
+    rss=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    meta["process_peak_rss_mib"] = round(rss/(1024**2 if sys.platform=="darwin" else 1024),1)
+    meta["memory_note"] = "Process high-water mark, not per-model allocation or phone RAM."
+    try:
+        meta["git_commit"] = subprocess.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True,stderr=subprocess.DEVNULL).strip()
+    except (OSError,subprocess.SubprocessError):
+        meta["git_commit"] = None
     return stages, meta
 
 def write_case(path, stages, meta):

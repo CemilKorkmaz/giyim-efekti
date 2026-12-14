@@ -2,8 +2,10 @@
 import argparse
 import html
 import json
+import shutil
+import cv2
 from pathlib import Path
-from studio.pipeline import run, write_case, iou
+from studio.pipeline import run, write_case, iou, reference_metrics
 
 def main():
     p=argparse.ArgumentParser()
@@ -11,6 +13,8 @@ def main():
     p.add_argument("--out",type=Path,required=True)
     p.add_argument("--models",nargs="+",default=["fp32","fp16","int8"])
     p.add_argument("--manifest",type=Path,help="JSON keyed by filename: mode, point, negative; normalized coordinates")
+    p.add_argument("--reference",type=Path,help="Manually verified binary masks, <stem>_mask.png")
+    p.add_argument("--allow-empty",action="store_true",help="Report empty masks without failing infrastructure CI")
     args=p.parse_args()
     args.out.mkdir(parents=True,exist_ok=True)
     manifest=json.loads(args.manifest.read_text()) if args.manifest else {}
@@ -27,8 +31,22 @@ def main():
             row={"image":image.name,"model":model,"directory":key}
             try:
                 stages,meta=run(image.read_bytes(),mode,model,cfg.get("point"),cfg.get("negative"))
+                if args.reference:
+                    rp=args.reference/(image.stem+"_mask.png")
+                    if rp.is_file():
+                        ref=cv2.imread(str(rp),cv2.IMREAD_GRAYSCALE)
+                        if ref is None:
+                            raise ValueError("Unreadable reference: "+rp.name)
+                        w,h=meta["working_size"]
+                        ow,oh=meta["original_size"]
+                        if ref.shape not in ((h,w),(oh,ow)):
+                            raise ValueError("Reference must match oriented source or working size")
+                        ref=cv2.resize(ref,(w,h),interpolation=cv2.INTER_NEAREST)
+                        meta["ground_truth_metrics"]=reference_metrics(stages["04-refined-mask"],ref)
+                        meta["reference_file"]=rp.name
                 write_case(args.out/key,stages,meta)
                 row.update(meta)
+                row["model"]=model
                 masks[model]=stages["04-refined-mask"]
                 row["images"]=list(stages)
                 row["status"]="needs visual review" if meta["mask_pixels"] else "empty mask"
@@ -41,6 +59,14 @@ def main():
             if model in masks and "fp32" in masks:
                 row["iou_vs_fp32_not_accuracy"]=iou(masks[model],masks["fp32"])
             rows.append(row)
+            print(f"{row['image']} / {model}: {row['status']}; "
+                  f"inference_ms={row.get('inference_ms')} "
+                  f"iou_vs_fp32={row.get('iou_vs_fp32_not_accuracy')} "
+                  f"coverage={row.get('forward_coverage')} "
+                  f"error={row.get('error','')}",flush=True)
+    license_file=args.images/"LICENSES.md"
+    if license_file.is_file():
+        shutil.copyfile(license_file,args.out/"LICENSES.md")
     (args.out/"summary.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding="utf-8")
     cards=[]
     for row in rows:
@@ -51,7 +77,11 @@ def main():
         cards.append("<pre>"+html.escape(json.dumps({k:v for k,v in row.items() if k!="images"},ensure_ascii=False,indent=2))+"</pre></section>")
     (args.out/"index.html").write_text('<!doctype html><meta charset=utf-8><title>TShirtLab batch</title><style>body{font:15px system-ui}section{border-top:1px solid #ccc}figure{display:inline-block;margin:8px}img{width:200px;height:240px;object-fit:contain;background:#eee}pre{white-space:pre-wrap}</style><h1>Batch report — visual review required</h1><p>FP32 similarity is not ground truth accuracy. Keep this report local unless image and model permissions allow sharing.</p>'+"".join(cards),encoding="utf-8")
     print(f"{len(rows)} model/image cases; report: {args.out/'index.html'}")
-    return 1 if not rows or any(r["status"] in ("failed","empty mask") for r in rows) else 0
+    print(json.dumps({"cases":len(rows),"failed":sum(r["status"]=="failed" for r in rows),
+        "empty":sum(r["status"]=="empty mask" for r in rows),
+        "needs_visual_review":sum(r["status"]=="needs visual review" for r in rows)}))
+    return 1 if not rows or any(r["status"]=="failed" or
+        (r["status"]=="empty mask" and not args.allow_empty) for r in rows) else 0
 
 if __name__=="__main__":
     raise SystemExit(main())

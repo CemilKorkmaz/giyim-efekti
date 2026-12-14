@@ -40,3 +40,18 @@ Batch varsayılan olarak giyilmiş tişört modunu kullanır. Bağımsız kıyaf
 - Landmark tahmini ve warp mevcut Python araştırma kodunu kullanır; Android uyumluluğu ayrıca ölçülmeli.
 - Web arayüzünde PNG ve JSON indirme, toplu testte HTML raporu vardır; ZIP ve önceki commit rapor karşılaştırması sonraki adım.
 - Bu dal yeni APK üretmez. İlk commit model dağıtmaz; test CI yalnızca sentetik geometri ve repo içindeki modelin bağımsız tişört duman testi için hazırlanmıştır.
+
+## Araştırma modelleri ve ikinci kontrol noktası
+
+Ağırlıkları kullanmaya yetkili olduğunuz deneysel araştırma ortamında, mevcut kaynak ve sabit SHA256 doğrulamasıyla yerel kurulum yapabilirsiniz:
+
+```bash
+studio/.venv/bin/python -m pip install -r studio/requirements-models.txt
+studio/.venv/bin/python -m studio.prepare_models --research-only --with-int8 --fp16
+```
+
+FP32 ve INT8 dosyaları tam byte sayısı ve SHA256 ile doğrulanır; FP16 çalışma kontrolünden geçmeden seçilmez. Ağırlıklar git'e veya CI artifact'lerine yüklenmez; ticari kullanım izni doğrulanmamıştır. Yeni sayfada sonuçların tamamı tarayıcı içinde ZIP olarak indirilebilir. Batch raporu piksel kaybını ve eklenen pikselleri raporlar; elle kontrol edilmiş referans maskeler varsa `--reference <dizin>` ile IoU, Dice ve 2 px toleranslı Boundary F1 ölçer. Referansın yönü ve boyutu kaynak fotoğrafla uyumlu olmalıdır. Ham maskenin korunması gerçek doğruluk değildir.
+
+Studio'da Android v0.6'nın 2% komşuluk ve 0.60 güven eşiğine dayanan sınırlı kumaş geri kazanımı deneysel olarak eklendi; önceki maske ve geri kazanılan pikseller ayrı gösterilir. Morfoloji ve warp hâlâ Python araştırma portudur; Android ile tam piksel eşitliği iddiası yoktur.
+
+CI: sentetik MobileSAM, mevcut bağımsız tişört örneği, ZIP doğrulaması ve ayrı araştırma işi ile 8 fotoğraf × 3 model; boş maskeler kalite başarısızlığı olarak raporlanır, yalnızca çalıştırma hataları CI altyapı testini başarısız kılar. Raporlar 7 gün saklanır. Bu test 20 fotoğraflık elle etiketlenmiş kalite matrisi değildir.

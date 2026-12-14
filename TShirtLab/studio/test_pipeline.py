@@ -2,7 +2,7 @@ import io
 import unittest
 import numpy as np
 from PIL import Image
-from studio.pipeline import decode, cutout, iou, png
+from studio.pipeline import decode, cutout, iou, png, recover_confident, reference_metrics
 
 class StudioTests(unittest.TestCase):
     def test_decode_and_alpha(self):
@@ -22,6 +22,24 @@ class StudioTests(unittest.TestCase):
         b=np.array([[0,255],[0,255]],np.uint8)
         self.assertAlmostEqual(iou(a,b),1/3)
         self.assertIsNone(iou(a*0,b*0))
+    def test_recovery_bounded_confidence(self):
+        raw=np.zeros((100,100),np.uint8)
+        raw[20:60,20:60]=255
+        baseline=raw.copy()
+        baseline[20:60,20]=0
+        raw[90,90]=255
+        confidence=np.ones(raw.shape,np.float32)
+        confidence[20,20]=.2
+        result=recover_confident(raw,baseline,confidence)
+        self.assertEqual(result[30,20],255)
+        self.assertEqual(result[20,20],0)
+        self.assertEqual(result[90,90],0)
+        self.assertTrue(np.all(result[baseline>0]==255))
+    def test_reference_metrics(self):
+        mask=np.zeros((30,30),np.uint8)
+        mask[5:20,5:20]=255
+        self.assertEqual(reference_metrics(mask,mask)["boundary_f1"],1.0)
+        self.assertEqual(reference_metrics(mask,mask)["dice"],1.0)
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")
