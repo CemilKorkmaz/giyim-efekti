@@ -300,7 +300,9 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
         from studio.fit_quality import adaptive_target, shoulder_coverage
         eligible=meta["fit_quality"]["status"]=="preview-only"
         if eligible:
+            from studio.torso_fit import choose_gain,warp_torso
             meta["avatar_previews"]={}
+            meta["torso_fit_experiment"]={}
             for name,legacy_target in TARGETS.items():
                 body=avatar_base(name)
                 target,alignment=adaptive_target(refined,box,legacy_target,body)
@@ -314,7 +316,21 @@ def run(data, mode, model, point=None, negative=None, candidate=0, roi=None,
                     "forward_coverage":forward_coverage_exact(garment,box,target,fitted,plain=True),
                     "opaque_garment_pixels_changed":int(np.any(final[opaque]!=fitted[opaque],axis=1).sum()),
                     "status":"visual review required"}
-            meta["warnings"].append("Avatarlar deneysel; yan poz ve örtülmüş kumaş yeniden oluşturulmaz.")
+                gain,diagnostics=choose_gain(refined,box,target,body)
+                shaped,metrics=warp_torso(garment,box,target,WIDTH,HEIGHT,gain)
+                old_shoulder=meta["avatar_previews"][name]["actual_shoulder_probe_coverage"]
+                new_shoulder=shoulder_coverage(shaped[:,:,3],body)
+                acceptable=(metrics["forward_coverage"] is not None and metrics["forward_coverage"]>=.99
+                            and (old_shoulder is None or (new_shoulder is not None and new_shoulder>=old_shoulder-.005)))
+                record={**diagnostics,**metrics,"shoulder_coverage":new_shoulder,
+                        "status":"comparison-only" if acceptable else "rejected-by-geometry-check"}
+                if acceptable:
+                    composed=compose(body,shaped)
+                    stages["11-"+name+"-torso-fit"]=composed
+                    opaque=shaped[:,:,3]==255
+                    record["opaque_garment_pixels_changed_by_composite"]=int(np.any(composed[opaque]!=shaped[opaque],axis=1).sum())
+                meta["torso_fit_experiment"][name]=record
+            meta["warnings"].append("Avatarlar deneysel; yan poz ve örtülmüş kumaş yeniden oluşturulmaz. Bel uyumu yalnızca geometrik karşılaştırmadır.")
         else:
             meta["warnings"].append("Ön giydirme kontrolü: avatar oluşturulmadı ("+", ".join(meta["fit_quality"]["reasons"])+"). Kesilmiş görsel korunuyor.")
     meta["total_ms"] = round((time.perf_counter()-start)*1000)

@@ -161,6 +161,24 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(before,region_metrics(alpha,pos,neg))
         self.assertEqual(before["marked_cloth_recall"],1)
         self.assertEqual(before["marked_noncloth_false_positive"],0)
+    def test_bounded_torso_fit_and_anchors(self):
+        from studio.torso_fit import row_gain,warp_torso
+        from research.warp_compare import warp_similarity
+        a=np.zeros((160,160,4),np.uint8)
+        a[20:140,45:115]=[80,100,180,255]
+        a[20:65,20:140]=[80,100,180,255]
+        a[30:50,65:95,:3]=[15,200,70]
+        box=(20.,20.,140.,140.,65.)
+        target=(20.,20.,140.,140.,65.)
+        baseline,_=warp_similarity(a,box,target,160,160,plain=True)
+        for gain in (.92,1.,1.08):
+            out,metrics=warp_torso(a,box,target,160,160,gain)
+            self.assertTrue(np.array_equal(out[:79],baseline[:79]))
+            self.assertTrue(np.array_equal(out[139:],baseline[139:]))
+            self.assertGreaterEqual(metrics["forward_coverage"],.99)
+            self.assertLessEqual(metrics["max_horizontal_strain"],.081)
+        self.assertTrue(np.allclose(row_gain([0,.3,.5,.98,1],.92),1))
+        with self.assertRaises(ValueError):row_gain([.75],.5)
     def test_invalid_input(self):
         with self.assertRaises(ValueError):
             decode(b"")
