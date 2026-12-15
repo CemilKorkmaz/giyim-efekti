@@ -6,6 +6,7 @@ on:
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/HumanParsingEngine.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserInputChannels.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/ParserInputChannelsTest.kt"
+      - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/CoordinateSpacesTest.kt"
       - ".github/workflows/tshirtlab-android-parity.yml"
   workflow_dispatch:
 permissions:
@@ -32,7 +33,7 @@ jobs:
           "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35"
       - uses: gradle/actions/setup-gradle@v4
       - name: Compile Android source and run actual channel packing JVM tests
-        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest'
+        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest' --tests '*CoordinateSpacesTest'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

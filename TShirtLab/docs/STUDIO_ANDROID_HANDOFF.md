@@ -25,3 +25,7 @@ Next acceptance gate: real full-front worn shirts (independent reference
 masks), then an instrumented Android RGB/BGR comparison using the same pinned
 model and photos. Only after results justify it should an experimental UI
 selection or default change be considered. Main app remains untouched.
+
+## Android test compilation correction
+
+CI 49530142299 (a697b1c) reached Kotlin unit-test compilation, then failed in existing CoordinateSpacesTest.kt: four Float assertions used Double tolerance literals and one assertTrue used Kotlin-test argument order with JUnit Assert. Corrected the literal types and argument order without altering values, tolerance magnitudes, or conditions. The new workflow now runs both the channel packing and coordinate regression classes. No runtime code or model changes in this correction; no APK assembled. New CI result pending.

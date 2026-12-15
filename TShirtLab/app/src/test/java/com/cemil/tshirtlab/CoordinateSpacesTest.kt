@@ -159,8 +159,8 @@ class CoordinateSpacesTest {
         for (zoom in listOf(1f, 1.7f, 4f, 8f)) {
             val z = CoordinateSpaces.ZoomedPlacement(fit, zoom = zoom)
             val (sx, sy) = z.canvasToSource(200f, 300f)!!
-            assertEquals(450f, sx, 1e-2)
-            assertEquals(750f, sy, 1e-2)
+            assertEquals(450f, sx, 1e-2f)
+            assertEquals(750f, sy, 1e-2f)
         }
     }
 
@@ -186,9 +186,9 @@ class CoordinateSpacesTest {
         val z = CoordinateSpaces.ZoomedPlacement(fit, zoom = 2f)
         // at zoom 2 the content is 800 px wide in a 400 px view -> at most 200 px of pan
         val (px, _) = z.clampPan(10_000f, 0f)
-        assertEquals(200f, px, 1e-2)
+        assertEquals(200f, px, 1e-2f)
         val (nx, _) = z.clampPan(-10_000f, 0f)
-        assertEquals(-200f, nx, 1e-2)
+        assertEquals(-200f, nx, 1e-2f)
         // no zoom: no pan is possible at all
         val z1 = CoordinateSpaces.ZoomedPlacement(fit, zoom = 1f)
         assertEquals(0f, z1.clampPan(500f, 500f).first, 1e-3f)
@@ -210,8 +210,8 @@ class CoordinateSpacesTest {
         assertTrue(sourcePoint.first <= 1024f && sourcePoint.second <= 683f)
         assertTrue(targetPoint.first <= 900f && targetPoint.second <= 1500f)
         assertTrue(
-            kotlin.math.abs(sourcePoint.second - targetPoint.second) > 100f,
             "the two spaces must not coincide (source ${sourcePoint.second}, target ${targetPoint.second})",
+            kotlin.math.abs(sourcePoint.second - targetPoint.second) > 100f,
         )
     }
 }
