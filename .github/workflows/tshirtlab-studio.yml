@@ -53,6 +53,11 @@ jobs:
       - name: Verify bounded torso candidate metrics
         run: |
           python -c 'import json; from pathlib import Path; p=Path("studio/reports/flat-sample"); r=json.loads((p/"report.json").read_text()); assert set(r["torso_fit_experiment"])=={"male","female"}; assert all(.92<=v["waist_gain"]<=1.08 and v["forward_coverage"]>=.99 and v["status"]=="comparison-only" and v["opaque_garment_pixels_changed_by_composite"]==0 and (p/("11-"+n+"-torso-fit.png")).is_file() for n,v in r["torso_fit_experiment"].items())'
+      - name: Real Chromium upload, mask brush, refit and ZIP
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          python -m studio.browser_smoke
       - name: Check browser ZIP writer
         run: |
           node -e 'require("fs").writeFileSync("/tmp/studio.zip", require("./studio/zip.js")([["test.txt",new TextEncoder().encode("test")]]))'
