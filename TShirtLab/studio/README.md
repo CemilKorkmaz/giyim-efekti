@@ -143,3 +143,7 @@ CI 49366761464 (85ae1ea): 20 birim testi ve 30 fotoğraf/model senaryosu teknik 
 Yeni browser_smoke.py gerçek Chromium tarayıcısını localhost FastAPI sunucusuna bağlar; mevcut düz beyaz tişörtü yükler, gerçek MobileSAM'i çalıştırır, silme/ekleme fırçası, geri alma ve sıfırlama işlemlerini gerçek pointer etkileşimleriyle sınar. Yeniden giydirme sonucu model çıkarımı yapılmadan oluşmalı, ilk sonuç korunmalı, iki avatar üretilebilmeli ve tarayıcıdan indirilen ZIP'in CRC ve PNG içeriği doğrulanmalıdır. Harici HTTP istekleri ve JavaScript sayfa hataları kontrol edilir. Ekran görüntüleri, rapor ve sunucu logu CI artifact'ine eklenir. Playwright yalnızca test bağımlılığıdır. Yeni tarayıcı testi henüz çalıştırılarak doğrulanmadı; bu test Android cihaz veya nihai görsel kalite kabul testi değildir.
 
 Tam önden insan üzerindeki tişörtlerden bağımsız kabul seti ve ticari model lisansı hâlâ eksiktir. Kullanıcıya ait yeni fotoğraf kullanılmadı.
+
+## Tarayıcı CI ortamı düzeltmesi
+
+CI 49520581469 (333ad91): 20 birim testi ve worn-research işi başarılı; desktop işi Playwright 1.51.0 kurulumu sırasında Ubuntu 26.04-x64 desteklenmediği için başarısız. Chromium başlatılmadı, arayüz etkileşimi henüz test edilmedi. Desktop runner ubuntu-24.04 olarak sabitlendi; Playwright sürümü ve gerçek tarayıcı testinin kontrolleri korundu. Kurulum öncesinde işletim sistemi sürümü loglanır. Worn-research runner ve mobil uygulama değiştirilmedi. Yeni exact-SHA CI sonucu beklenmektedir.
