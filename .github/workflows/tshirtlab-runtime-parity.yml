@@ -37,7 +37,20 @@ jobs:
           echo "$sdk/emulator" >> "$GITHUB_PATH"
           yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "system-images;android-33;google_apis;x86_64" emulator platform-tools
-          echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n parity33 -k "system-images;android-33;google_apis;x86_64" --force
+          # Keep AVD registration and data outside Gradle/build/cache paths.
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/tshirtlab-avd"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/tshirtlab-android-user"
+          mkdir -p "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          echo "ANDROID_USER_HOME=$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n parity33 -k "system-images;android-33;google_apis;x86_64" --path "$ANDROID_AVD_HOME/parity33.avd" --force
+          echo "--- AVD registration ---"
+          ls -la "$ANDROID_AVD_HOME"
+          test -s "$ANDROID_AVD_HOME/parity33.ini"
+          test -s "$ANDROID_AVD_HOME/parity33.avd/config.ini"
+          cat "$ANDROID_AVD_HOME/parity33.ini"
+          "$sdk/emulator/emulator" -list-avds | tee "$RUNNER_TEMP/tshirtlab-avd-list.txt"
+          grep -Fxq parity33 "$RUNNER_TEMP/tshirtlab-avd-list.txt"
       - name: Diagnose acceleration and select bounded emulator mode
         run: |
           set -euo pipefail
@@ -85,6 +98,12 @@ jobs:
           out=app/build/runtime-parity
           pkg=com.cemil.tshirtlab
           echo "Acceleration: ${EMULATOR_ACCEL:?missing preflight}"
+          echo "AVD home: ${ANDROID_AVD_HOME:?missing AVD home}"
+          ls -la "$ANDROID_AVD_HOME"
+          test -s "$ANDROID_AVD_HOME/parity33.ini"
+          test -s "$ANDROID_AVD_HOME/parity33.avd/config.ini"
+          emulator -list-avds | tee "$out/avd-list.log"
+          grep -Fxq parity33 "$out/avd-list.log"
           emulator -avd parity33 -accel "$EMULATOR_ACCEL" -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 2 > "$out/emulator.log" 2>&1 &
           emu_pid=$!
           trap 'timeout 15 adb logcat -d > "$out/logcat.txt" 2>/dev/null || true; timeout 15 adb emu kill >/dev/null 2>&1 || true; kill "$emu_pid" 2>/dev/null || true; tail -80 "$out/emulator.log" || true' EXIT
