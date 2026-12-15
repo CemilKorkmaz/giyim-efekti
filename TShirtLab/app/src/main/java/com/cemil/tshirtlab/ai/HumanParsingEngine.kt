@@ -25,8 +25,8 @@ import kotlin.math.roundToInt
  * that is exactly what the device reports complained about.
  *
  * Graph (see `TShirtLab/docs/model-verification.md`):
- *   input  : `input.1` float32 [1,3,473,473], RGB, (x/255 - 0.5)/0.5, squashed (aspect not kept —
- *            this is how the LIP model was trained)
+ *   input  : `input.1` float32 [1,3,473,473], RGB (legacy default) or experimental BGR, (x/255 - 0.5)/0.5, squashed.
+ *            The exact training preprocessing of the third-party ONNX export is not verified.
  *   outputs: `1658` [1,20,119,119], `1739` [1,20,119,119], `1734` [1,2,119,119]
  *            The parser emits its class logits at 1/4 resolution; we take the last 20-class tensor
  *            (`1739`, the fused head), bilinearly upsample **the logits**, softmax and only then
@@ -50,6 +50,8 @@ class HumanParsingEngine(
         val numThreads: Int = 4,
         /** Class ids of the garment we extract, per label set. */
         val dataset: Dataset = Dataset.LIP,
+        /** Desktop BGR candidate is opt-in until Android inference is independently verified. */
+        val channelOrder: ParserChannelOrder = ParserChannelOrder.RGB,
     )
 
     enum class Dataset(val labelCount: Int) {
@@ -133,7 +135,7 @@ class HumanParsingEngine(
             Log.i(
                 TAG,
                 "parsing model ready inputs=${s.inputNames} outputs=${s.outputNames} " +
-                    "logitsIndex=$logitsOutputIndex labels=${options.dataset}",
+                    "logitsIndex=$logitsOutputIndex labels=${options.dataset} channels=${options.channelOrder}",
             )
         } catch (t: Throwable) {
             close()
@@ -219,7 +221,7 @@ class HumanParsingEngine(
         return Parse(w, h, classIds, conf, null)
     }
 
-    /** Squash-resize to 473x473 RGB and normalise to [-1, 1]; matches the Python reference exactly. */
+    /** Squash-resize then pack planar channels in [-1,1]. Bitmap resize parity is not yet verified. */
     private fun fillInput(src: Bitmap, out: FloatArray) {
         val scaled = if (src.width == inputSize && src.height == inputSize) {
             src
@@ -228,16 +230,7 @@ class HumanParsingEngine(
         }
         val pixels = IntArray(inputSize * inputSize)
         scaled.getPixels(pixels, 0, inputSize, 0, 0, inputSize, inputSize)
-        val plane = inputSize * inputSize
-        for (i in pixels.indices) {
-            val p = pixels[i]
-            val r = (p shr 16) and 0xFF
-            val g = (p shr 8) and 0xFF
-            val b = p and 0xFF
-            out[i] = r / 127.5f - 1f
-            out[plane + i] = g / 127.5f - 1f
-            out[2 * plane + i] = b / 127.5f - 1f
-        }
+        ParserInputChannels.pack(pixels, out, options.channelOrder)
         if (scaled !== src) scaled.recycle()
     }
 
