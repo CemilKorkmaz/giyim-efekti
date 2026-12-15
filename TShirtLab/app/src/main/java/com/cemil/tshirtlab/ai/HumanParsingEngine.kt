@@ -52,6 +52,7 @@ class HumanParsingEngine(
         val dataset: Dataset = Dataset.LIP,
         /** Desktop BGR candidate is opt-in until Android inference is independently verified. */
         val channelOrder: ParserChannelOrder = ParserChannelOrder.RGB,
+        val logitSampling: LogitSampling = LogitSampling.LEGACY_ALIGN_CORNERS,
     )
 
     enum class Dataset(val labelCount: Int) {
@@ -135,7 +136,7 @@ class HumanParsingEngine(
             Log.i(
                 TAG,
                 "parsing model ready inputs=${s.inputNames} outputs=${s.outputNames} " +
-                    "logitsIndex=$logitsOutputIndex labels=${options.dataset} channels=${options.channelOrder}",
+                    "logitsIndex=$logitsOutputIndex labels=${options.dataset} channels=${options.channelOrder} sampling=${options.logitSampling}",
             )
         } catch (t: Throwable) {
             close()
@@ -217,7 +218,7 @@ class HumanParsingEngine(
 
         val classIds = ByteArray(w * h)
         val conf = FloatArray(w * h)
-        upsampleArgmax(logits, classCount, lowW, lowH, w, h, classIds, conf)
+        ParserLogits.upsampleArgmax(logits, classCount, lowW, lowH, w, h, classIds, conf, options.logitSampling)
         return Parse(w, h, classIds, conf, null)
     }
 
@@ -232,58 +233,6 @@ class HumanParsingEngine(
         scaled.getPixels(pixels, 0, inputSize, 0, 0, inputSize, inputSize)
         ParserInputChannels.pack(pixels, out, options.channelOrder)
         if (scaled !== src) scaled.recycle()
-    }
-
-    /**
-     * Bilinear upsample of every class channel to the photo size, softmax over channels, argmax.
-     * Kept separate from [runParse] so the Python twin and a unit test can both call it.
-     */
-    private fun upsampleArgmax(
-        logits: FloatArray,
-        classes: Int,
-        lowW: Int,
-        lowH: Int,
-        dstW: Int,
-        dstH: Int,
-        outClass: ByteArray,
-        outConf: FloatArray,
-    ) {
-        val scaleX = (lowW - 1).toFloat() / max(1, dstW - 1)
-        val scaleY = (lowH - 1).toFloat() / max(1, dstH - 1)
-        val plane = lowW * lowH
-        val acc = FloatArray(classes)
-        for (dy in 0 until dstH) {
-            val fy = dy * scaleY
-            val y0 = min(lowH - 1, fy.toInt())
-            val y1 = min(lowH - 1, y0 + 1)
-            val wy = fy - y0
-            for (dx in 0 until dstW) {
-                val fx = dx * scaleX
-                val x0 = min(lowW - 1, fx.toInt())
-                val x1 = min(lowW - 1, x0 + 1)
-                val wx = fx - x0
-                var best = 0
-                var bestScore = -Float.MAX_VALUE
-                var sum = 0f
-                for (c in 0 until classes) {
-                    val base = c * plane
-                    val top = logits[base + y0 * lowW + x0] * (1 - wx) + logits[base + y0 * lowW + x1] * wx
-                    val bot = logits[base + y1 * lowW + x0] * (1 - wx) + logits[base + y1 * lowW + x1] * wx
-                    val v = top * (1 - wy) + bot * wy
-                    acc[c] = v
-                    if (v > bestScore) {
-                        bestScore = v
-                        best = c
-                    }
-                }
-                // softmax for the confidence value only (argmax is unchanged by the normalisation)
-                var denom = 0f
-                for (c in 0 until classes) denom += kotlin.math.exp(acc[c] - bestScore)
-                val idx = dy * dstW + dx
-                outClass[idx] = best.toByte()
-                outConf[idx] = 1f / denom
-            }
-        }
     }
 
     /**

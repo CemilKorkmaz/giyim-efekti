@@ -5,6 +5,9 @@ on:
     paths:
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/HumanParsingEngine.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserInputChannels.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserLogits.kt"
+      - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/ParserLogitsTest.kt"
+      - "TShirtLab/studio/generate_logit_parity.py"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/ParserInputChannelsTest.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/CoordinateSpacesTest.kt"
       - ".github/workflows/tshirtlab-android-parity.yml"
@@ -32,8 +35,26 @@ jobs:
           yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35"
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compile Android source and run actual channel packing JVM tests
-        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest' --tests '*CoordinateSpacesTest'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate independent OpenCV references from stored logits
+        run: |
+          python -m pip install numpy==1.26.4 opencv-python-headless==4.11.0.86
+          python -m studio.generate_logit_parity
+          echo "TSHIRTLAB_PARITY_FIXTURES=$PWD/app/build/parity-fixtures" >> "$GITHUB_ENV"
+      - name: Compile Android source and run channel, logit and coordinate JVM tests
+        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest' --tests '*CoordinateSpacesTest' --tests '*ParserLogitsTest'
+      - name: Report measured logit agreement and require all new tests executed
+        run: |
+          python - <<'PY'
+          import pathlib,xml.etree.ElementTree as ET
+          p=next(pathlib.Path("app/build/test-results/testDebugUnitTest").glob("*ParserLogitsTest.xml"))
+          r=ET.parse(p).getroot()
+          assert int(r.attrib["tests"])==3 and int(r.attrib["skipped"])==0
+          assert int(r.attrib["failures"])==0 and int(r.attrib["errors"])==0
+          print(r.findtext("system-out") or "")
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -29,3 +29,9 @@ selection or default change be considered. Main app remains untouched.
 ## Android test compilation correction
 
 CI 49530142299 (a697b1c) reached Kotlin unit-test compilation, then failed in existing CoordinateSpacesTest.kt: four Float assertions used Double tolerance literals and one assertTrue used Kotlin-test argument order with JUnit Assert. Corrected the literal types and argument order without altering values, tolerance magnitudes, or conditions. The new workflow now runs both the channel packing and coordinate regression classes. No runtime code or model changes in this correction; no APK assembled. New CI result pending.
+
+## Android logit sampling checkpoint
+
+CI 49532522213 (c0088ec): Android compile and targeted channel/coordinate JVM tests succeeded. Source comparison revealed Android used align-corners interpolation while desktop OpenCV uses half-pixel coordinates. The actual parser now calls a pure JVM ParserLogits helper; the default legacy align-corners calculation is preserved. OPENCV_HALF_PIXEL is independently selectable via EngineOptions.logitSampling, without changing UI callers or the model.
+
+The CI generates OpenCV class/confidence references from the existing 20x119x119 stored logits, with five up/down/singleton resolutions, then runs the actual Kotlin helper. It requires >=99.99% class agreement and max confidence error <=0.0001, reports legacy agreement too, and checks all three new tests actually execute. These are identical-logit comparisons, not model-inference or ground-truth accuracy; no APK, model download, or release. Exact-SHA results pending. Bitmap input resizing, crop decisions and mask cleanup still differ; actual Android runtime and commercial licensing are not resolved.
