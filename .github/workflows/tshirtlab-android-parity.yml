@@ -8,6 +8,7 @@ on:
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserLogits.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/ParserLogitsTest.kt"
       - "TShirtLab/studio/generate_logit_parity.py"
+      - "TShirtLab/studio/ParserParityMain.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/ParserInputChannelsTest.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/CoordinateSpacesTest.kt"
       - ".github/workflows/tshirtlab-android-parity.yml"
@@ -15,6 +16,42 @@ on:
 permissions:
   contents: read
 jobs:
+  pure-kotlin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Generate independent OpenCV references
+        run: |
+          python -m pip install numpy==1.26.4 opencv-python-headless==4.11.0.86
+          python -m studio.generate_logit_parity
+      - name: Compile the actual Kotlin source without Android AAR dependencies
+        run: |
+          set -euo pipefail
+          # Kotlin compiler is preinstalled on the hosted runner. Record its version.
+          command -v kotlinc
+          kotlinc -version
+          mkdir -p app/build/parity-fixtures
+          src=app/src/main/java/com/cemil/tshirtlab/ai
+          kotlinc "$src/ParserLogits.kt" "$src/ParserInputChannels.kt" studio/ParserParityMain.kt -jvm-target 17 -include-runtime -d app/build/parity-fixtures/parity.jar
+          java -jar app/build/parity-fixtures/parity.jar app/src/test/resources/masks/parity_logits.bin app/build/parity-fixtures | tee app/build/parity-fixtures/pure-kotlin-results.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pure-kotlin-parity-results
+          path: TShirtLab/app/build/parity-fixtures/pure-kotlin-results.txt
+          if-no-files-found: warn
+          retention-days: 7
   jvm:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
