@@ -1,0 +1,75 @@
+"""Research-only Android emulator vs desktop comparison on existing licensed fixtures."""
+import argparse
+import json
+from pathlib import Path
+import cv2
+import numpy as np
+from studio.pipeline import decode, png, recover_confident, iou, sha, MODELS
+from studio.prepare_models import fetch
+from studio.parser_diagnostics import normalize, measure
+from research.human_parsing.engine import HumanParser, build_garment_mask
+
+ROOT=Path(__file__).resolve().parents[1]
+NAMES=("3a896173f5","8b45605140","adfe43bd2d")
+CONFIGS=("rgb-legacy","rgb-half","bgr-half")
+WORK=ROOT/"app/build/runtime-parity"
+EXPECTED="3edc6f37e70692cb3c5cf69fdc099e6dba7f19cc7de5e4602ddbe690560763e0"
+
+def prepare():
+    WORK.mkdir(parents=True,exist_ok=True)
+    MODELS.mkdir(parents=True,exist_ok=True)
+    model=fetch("parsing_lip_qdq.onnx")
+    assert sha(model)==EXPECTED
+    for stem in NAMES:
+        bgr,_=decode((ROOT/"test_images"/(stem+".jpg")).read_bytes())
+        assert bgr.shape[:2]==(683,1024)
+        (WORK/(stem+".png")).write_bytes(png(bgr))
+
+def compare():
+    out=WORK/"parity-output"
+    rows=json.loads((out/"android-summary.json").read_text())
+    assert len(rows)==9
+    assert {(r["image"],r["config"]) for r in rows}=={(n+".jpg",c) for n in NAMES for c in CONFIGS}
+    specs=json.loads((ROOT/"studio/visible-probes.json").read_text())
+    path=MODELS/"parsing_lip_qdq.onnx"
+    assert sha(path)==EXPECTED
+    parser=HumanParser(str(path),"lip")
+    report=[]
+    for stem in NAMES:
+        bgr=cv2.imread(str(WORK/(stem+".png")))
+        assert bgr is not None and bgr.shape[:2]==(683,1024)
+        for mode in ("rgb","bgr"):
+            parser.preprocess=lambda image, m=mode:normalize(image,parser.input_hw,m+"-symmetric")
+            parsed=parser.run_cropped(bgr)
+            raw=(parsed.class_map==5).astype(np.uint8)*255
+            mask=recover_confident(raw,build_garment_mask(parsed,"lip").mask,parsed.probs)
+            for config in (("rgb-legacy","rgb-half") if mode=="rgb" else ("bgr-half",)):
+                row=next(r for r in rows if r["image"]==stem+".jpg" and r["config"]==config)
+                assert row["model_sha256"]==EXPECTED and row["input_sha256"]==sha(WORK/(stem+".png"))
+                assert [row["width"],row["height"]]==[1024,683]
+                prefix=out/(stem+"-"+config)
+                ac=np.fromfile(str(prefix)+"-classes.bin",np.uint8).reshape(683,1024)
+                am=np.fromfile(str(prefix)+"-mask.bin",np.uint8).reshape(683,1024)
+                assert ac.max()<20 and np.isin(am,[0,255]).all()
+                assert int((am>127).sum())==row["mask_pixels"]
+                assert int((ac==5).sum())==row["raw_upper_pixels"]
+                cut=cv2.imread(str(prefix)+"-cutout.png",cv2.IMREAD_UNCHANGED)
+                assert cut is not None and cut.shape==(683,1024,4) and np.array_equal(cut[:,:,3],am)
+                item={**row,"desktop_crop":list(parsed.crop) if parsed.crop is not None else None,
+                      "class_agreement":float((ac==parsed.class_map).mean()),
+                      "raw_upper_iou":iou((ac==5).astype(np.uint8)*255,raw),
+                      "refined_mask_iou":iou(am,mask),
+                      "android_probes":measure(ac,specs[stem+".jpg"]),
+                      "desktop_probes":measure(parsed.class_map,specs[stem+".jpg"])}
+                report.append(item)
+                (out/(stem+"-"+config+"-desktop-mask.png")).write_bytes(png(mask))
+                print("RUNTIME_PARITY",stem,config,"class",item["class_agreement"],"raw",item["raw_upper_iou"],"mask",item["refined_mask_iou"],"probe",item["android_probes"]["balanced_probe_score"],flush=True)
+    (out/"comparison.json").write_text(json.dumps(report,indent=2,default=lambda o:o.item() if isinstance(o,np.generic) else list(o),allow_nan=False))
+    print("RUNTIME_COMPARISON_COMPLETE cases=9; agreement is not ground-truth accuracy",flush=True)
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("command",choices=["prepare","compare"])
+    p.add_argument("--research-only",action="store_true",required=True)
+    args=p.parse_args()
+    (prepare if args.command=="prepare" else compare)()

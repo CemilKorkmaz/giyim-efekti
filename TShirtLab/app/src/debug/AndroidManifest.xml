@@ -8,6 +8,9 @@
             android:exported="true"
             android:label="TShirtLab preview tool"
             android:theme="@style/Theme.TShirtLab" />
+        <activity android:name=".tools.ParserParityActivity"
+            android:exported="true" android:label="Parser research comparison"
+            android:theme="@style/Theme.TShirtLab" />
     </application>
 
 </manifest>

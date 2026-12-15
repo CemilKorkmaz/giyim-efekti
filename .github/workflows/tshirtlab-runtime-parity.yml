@@ -1,0 +1,96 @@
+name: TShirtLab Android runtime research comparison
+on:
+  push:
+    branches: ["chatgpt/tshirtlab-studio"]
+    paths:
+      - ".github/workflows/tshirtlab-runtime-parity.yml"
+      - "TShirtLab/app/src/debug/**"
+      - "TShirtLab/research/android_runtime_parity.py"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  emulator:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TSHIRTLAB_EMULATOR: "1"
+    defaults:
+      run:
+        working-directory: TShirtLab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Prepare same verified research model and photos
+        run: |
+          python -m pip install -r studio/requirements.txt
+          python -m research.android_runtime_parity prepare --research-only
+      - name: SDK and debug build (no research model packaged)
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "sdk.dir=$sdk" > local.properties
+          echo "$sdk/platform-tools" >> "$GITHUB_PATH"
+          echo "$sdk/emulator" >> "$GITHUB_PATH"
+          yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$sdk/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "system-images;android-33;google_apis;x86_64" emulator platform-tools
+          echo no | "$sdk/cmdline-tools/latest/bin/avdmanager" create avd -n parity33 -k "system-images;android-33;google_apis;x86_64" --force
+          bash ./gradlew --no-daemon --stacktrace :app:assembleDebug
+          test -f app/build/outputs/apk/debug/app-debug.apk
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Run real Android inference with fixed local inputs
+        run: |
+          set -euo pipefail
+          out=app/build/runtime-parity
+          pkg=com.cemil.tshirtlab
+          emulator -avd parity33 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 > "$out/emulator.log" 2>&1 &
+          trap 'adb logcat -d > "$out/logcat.txt" 2>/dev/null || true; adb emu kill >/dev/null 2>&1 || true' EXIT
+          timeout 300 adb wait-for-device
+          for i in $(seq 1 90); do
+            [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && break
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+          adb shell run-as "$pkg" mkdir -p files/parity-input
+          adb shell -T "run-as $pkg sh -c 'cat > files/parity-input/model.onnx'" < studio/models/parsing_lip_qdq.onnx
+          for stem in 3a896173f5 8b45605140 adfe43bd2d; do
+            adb shell -T "run-as $pkg sh -c 'cat > files/parity-input/$stem.png'" < "$out/$stem.png"
+          done
+          adb logcat -c
+          adb shell am start -W -n "$pkg/.tools.ParserParityActivity"
+          for i in $(seq 1 180); do
+            adb logcat -d -s ParserParity:I AndroidRuntime:E > "$out/parser.log"
+            if grep -q ANDROID_PARITY_FAILED "$out/parser.log"; then cat "$out/parser.log"; exit 1; fi
+            if grep -q 'ANDROID_PARITY_OK cases=9' "$out/parser.log"; then break; fi
+            sleep 5
+          done
+          cat "$out/parser.log"
+          grep -q 'ANDROID_PARITY_OK cases=9' "$out/parser.log"
+          adb exec-out run-as "$pkg" tar -C files -cf - parity-output > "$out/device-output.tar"
+          tar -xf "$out/device-output.tar" -C "$out"
+          test -s "$out/parity-output/android-summary.json"
+      - name: Compare with same model on desktop
+        run: python -m research.android_runtime_parity compare --research-only
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-runtime-research-report
+          path: |
+            TShirtLab/app/build/runtime-parity/parity-output/
+            TShirtLab/app/build/runtime-parity/*.log
+            TShirtLab/app/build/runtime-parity/logcat.txt
+          if-no-files-found: warn
+          retention-days: 7

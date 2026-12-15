@@ -41,3 +41,22 @@ The CI generates OpenCV class/confidence references from the existing 20x119x119
 CI 49539737613 attempts 1 and 2 both failed at checkDebugAarMetadata: Maven Central HTTP 429 for OpenCV 4.10.0 and ONNX Runtime Android 1.19.2. The five OpenCV reference sets were generated before the failure. Studio CI 49539737644 passed. No evidence yet that the new interpolation algorithm fails.
 
 Added an independent pure-kotlin job compiling the exact ParserLogits.kt and ParserInputChannels.kt production helper sources with the runner's installed Kotlin compiler (version logged), not copied implementations, Android stubs, or replacement dependencies. It executes the five identical-logit OpenCV comparisons with unchanged thresholds and checks RGB/BGR and singleton sampling. The full Android Gradle/JUnit job remains required and independent; a pure Kotlin pass cannot count as a successful Android compile. No dependency versions, model weights, runtime defaults, or application source were changed. New CI results pending.
+
+## Real Android runtime research gate
+
+CI 49552162525: both pure Kotlin and full Android Gradle jobs succeeded, all five
+stored-logit cases had class agreement 1.0 with OpenCV (max confidence error
+1.7881393e-7). CI 49552162413 Studio checks also passed. This is not a garment
+accuracy score. Added separate debug-only Android runtime workflow. It uses
+the existing exact SHA-pinned QDQ model and three repository test photos,
+decoded into identical PNGs and transferred to private debug app storage.
+Three modes (RGB legacy, RGB half-pixel, BGR half-pixel) isolate sampling
+from channel order. Nine cases run the real Android engine on API 33 x86_64.
+The report compares class maps, raw and refined mask IoU, existing marked
+probes, crop and timing with the same model on desktop. No accuracy threshold
+is invented; missing outputs, wrong digest, invalid masks or failed execution
+fail the workflow. No APK or model weights are uploaded or released; a
+temporary debug APK is built and installed only in CI. Production defaults,
+main mobile app, model weights and release workflows are unchanged. New CI
+result is not verified. ARM64 hardware performance, independent full frontal
+acceptance set and commercial rights remain unresolved.
