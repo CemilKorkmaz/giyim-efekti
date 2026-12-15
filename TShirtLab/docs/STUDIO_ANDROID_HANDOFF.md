@@ -60,3 +60,7 @@ temporary debug APK is built and installed only in CI. Production defaults,
 main mobile app, model weights and release workflows are unchanged. New CI
 result is not verified. ARM64 hardware performance, independent full frontal
 acceptance set and commercial rights remain unresolved.
+
+## Emulator acceleration preflight correction
+
+CI 49562382323 (5dd5dbe) verified the model preparation and successfully assembled the debug APK (BUILD SUCCESSFUL), then failed the KVM read/write check before emulator launch. The previous log does not establish whether the device was missing or permissions were insufficient. The revised workflow probes CPU flags, device presence and emulator acceleration, attempts normal kernel module loading where available and grants the ephemeral runner account access if a KVM device exists. Without usable KVM it attempts software emulation with a bounded boot check; process exit, timeout, missing output or any of the nine failed cases still fail the job. Acceleration mode and logs are retained; emulated timings are not phone performance measurements. Preflight occurs before model download and Gradle build. Runtime defaults, weights and comparison checks are unchanged. New test result pending; no APK or model is uploaded as an artifact.
