@@ -64,6 +64,7 @@ data class FitUiState(
     val busy: Boolean = false,
     val status: String = "Noktaları sürükleyerek tişörtü mankene oturtun.",
     val warpMillis: Long = 0,
+    val fabricCoverage: Float? = null,
     /** Result of the automatic (non-distorting) placement on the current mannequin. */
     val placement: GarmentPlacer.Placement? = null,
     val error: String? = null,
@@ -210,28 +211,32 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
         job?.cancel()
         job = viewModelScope.launch {
             try {
-                val (warped, composed, millis) = withContext(Dispatchers.Default) {
+                val (warp, composed) = withContext(Dispatchers.Default) {
                     val warp = GarmentWarper.warp(
                         source = cutout,
                         sourceBox = GarmentWarper.sourceBoxOf(cutout, sourceShape),
-                        targetBox = GarmentWarper.targetBoxOf(GarmentShape.derive(_state.value.targetShape)),
+                        targetBox = GarmentWarper.targetBoxOf(GarmentShape.derive(state.targetShape)),
                         destWidth = state.mannequin.canvasWidth,
                         destHeight = state.mannequin.canvasHeight,
                     )
-                    val body = _state.value.body ?: MannequinRenderer.renderBody(state.mannequin)
-                    val fg = if (_state.value.showForeground) _state.value.foreground else null
+                    val body = state.body ?: MannequinRenderer.renderBody(state.mannequin)
+                    val fg = if (state.showForeground) state.foreground else null
                     val composite = ImageComposer.compose(
                         width = state.mannequin.canvasWidth,
                         height = state.mannequin.canvasHeight,
                         body = body,
                         tee = warp.bitmap,
                         foreground = fg,
-                        shadow = _state.value.shadow,
+                        shadow = state.shadow,
                     )
-                    Triple(warp.bitmap, composite, warp.millis)
+                    warp to composite
                 }
                 _state.update {
-                    it.copy(warped = warped, composed = composed, warpMillis = millis, busy = false)
+                    it.copy(warped = warp.bitmap, composed = composed, warpMillis = warp.millis,
+                        fabricCoverage = warp.fabricRetention, busy = false,
+                        status = if (warp.fabricRetention < .99f)
+                            "Kumaşın bir bölümü önizlemeye taşınamadı. Konumu veya boyutu düzeltin."
+                        else "Kumaş önizlemesi hazır. Görsel uyumu kontrol edin.")
                 }
             } catch (e: CancellationException) {
                 throw e

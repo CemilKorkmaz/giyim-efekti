@@ -5,6 +5,8 @@ on:
     paths:
       - ".github/workflows/tshirtlab-runtime-parity.yml"
       - "TShirtLab/app/src/debug/**"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/image/GarmentWarper.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/FitViewModel.kt"
       - "TShirtLab/research/android_runtime_parity.py"
   workflow_dispatch:
 permissions:
@@ -127,6 +129,7 @@ jobs:
           for stem in 3a896173f5 8b45605140 adfe43bd2d; do
             adb shell -T "run-as $pkg sh -c 'cat > files/parity-input/$stem.png'" < "$out/$stem.png"
           done
+          adb shell -T "run-as $pkg sh -c 'cat > files/parity-input/flat-cutout.png'" < "$out/flat-cutout.png"
           adb logcat -c
           adb shell am start -W -n "$pkg/.tools.ParserParityActivity"
           for i in $(seq 1 180); do
@@ -140,6 +143,7 @@ jobs:
           done
           cat "$out/parser.log"
           grep -q 'ANDROID_PARITY_OK cases=9' "$out/parser.log"
+          grep -q 'ANDROID_FLAT_FIT_OK cases=4' "$out/parser.log"
           adb exec-out run-as "$pkg" tar -C files -cf - parity-output > "$out/device-output.tar"
           tar -xf "$out/device-output.tar" -C "$out"
           test -s "$out/parity-output/android-summary.json"

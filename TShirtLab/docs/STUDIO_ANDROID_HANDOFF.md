@@ -111,3 +111,22 @@ the binary-mask variant rather than UI gesture behavior. Neither the model
 defaults nor the main React Native app was changed. New CI results pending;
 actual avatar composition/fit quality and independent frontal acceptance
 remain unresolved.
+
+## Android raster and first positive fit runtime gate
+CI 49757012607 and 49757017462 (452c09e) passed: all nine real-mask
+frontal decisions matched Python; all were blocked. The synthetic complete
+shape passed. This is not independent frontal photo acceptance.
+Corrected GarmentWarper's pixel-edge vs pixel-centre sampling and replaced the
+old opaque-area ratio with actual source-centre forward support (alpha>40,
+one-pixel tolerance; out-of-canvas centres count as lost). Expected geometric
+area now uses the local Jacobian including torso squeeze. FitViewModel
+reports measured coverage and reads the captured state during rendering.
+New JVM tests check identity, empty output, clipping and squeeze. Runtime CI
+prepares the existing real flat tee using desktop MobileSAM; the identical
+cutout is then checked and rendered by actual Android GarmentPlacer,
+GarmentWarper, MannequinRenderer and ImageComposer on regular male/female
+bodies, uniform and shaped (four PNG pairs), requiring >=.99 forward support.
+This verifies Android fitting on a desktop-extracted real flat shirt, not
+Android SAM parity or worn-shirt quality. Neither hidden fabric generation
+nor new adaptive shoulder fitting is claimed. New exact-SHA CI pending;
+no APK/model distribution or main app changes.

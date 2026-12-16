@@ -39,8 +39,8 @@ import kotlin.math.roundToInt
  * Colour and alpha are resampled together (bilinear on **premultiplied** values → no dark fringe),
  * internally at [SUPERSAMPLE]× and resolved down once, the same anti-aliasing strategy as v0.5.0.
  *
- * Retention is measured, not assumed: [Result.fabricRetention] compares painted opaque area with the
- * area the source fabric must occupy after scaling.
+ * Retention measures forward-mapped opaque source centres supported by the actual raster.
+ * The expected area is separately integrated from the local horizontal and vertical scale.
  */
 object GarmentWarper {
 
@@ -70,7 +70,7 @@ object GarmentWarper {
         val millis: Long,
         val sourceFabricPx: Int,
         val paintedFabricPx: Int,
-        /** Painted / expected opaque area. 1.0 means nothing was lost or added. */
+        /** Fraction of opaque source centres that reach output alpha >40 within one pixel. */
         val fabricRetention: Float,
         val expectedFabricPx: Int,
         val scale: Float,
@@ -185,20 +185,23 @@ object GarmentWarper {
         if (xMax >= xMin && yMax >= yMin) {
             for (py in yMin..yMax) {
                 val yDest = (py + 0.5f) / ss
-                val sy = plan.toSrcY(yDest)
-                if (sy < 0f || sy > srcH - 1f) continue
+                val syEdge = plan.toSrcY(yDest)
+                // Plan coordinates are pixel edges; array indices are pixel centres.
+                if (syEdge < 0f || syEdge >= srcH) continue
+                val sy = (syEdge - .5f).coerceIn(0f, srcH - 1f)
                 val fyRaw = floor(sy)
-                val y0 = fyRaw.toInt().coerceIn(0, srcH - 1)
+                val y0 = fyRaw.toInt()
                 val y1 = min(srcH - 1, y0 + 1)
                 val fy = (sy - fyRaw).coerceIn(0f, 1f)
-                val k = plan.horizontalGain(sy)
+                val k = plan.horizontalGain(syEdge)
                 if (k <= 0f) continue
                 val cxs = plan.sourceBox.centerX
                 val cxDest = plan.targetBox.centerX
                 for (px in xMin..xMax) {
                     val xDest = (px + 0.5f) / ss
-                    val sx = (xDest - cxDest) / k + cxs
-                    if (sx < 0f || sx > srcW - 1f) continue
+                    val sxEdge = (xDest - cxDest) / k + cxs
+                    if (sxEdge < 0f || sxEdge >= srcW) continue
+                    val sx = (sxEdge - .5f).coerceIn(0f, srcW - 1f)
 
                     val fxRaw = floor(sx)
                     val x0 = fxRaw.toInt().coerceIn(0, srcW - 1)
@@ -268,12 +271,11 @@ object GarmentWarper {
         out.setPixels(outPixels, 0, destWidth, 0, 0, destWidth, destHeight)
         out.setHasAlpha(true)
 
-        var sourceFabric = 0
-        for (p in srcPixels) if ((p ushr 24) > 127) sourceFabric++
-        var paintedFabric = 0
-        for (p in outPixels) if ((p ushr 24) > 127) paintedFabric++
-        val expected = sourceFabric * plan.scale * plan.scale
-        val retention = if (expected <= 0f) 1f else (paintedFabric / expected).toFloat()
+        val coverage = measureCoverage(srcPixels,srcW,srcH,outPixels,destWidth,destHeight,plan)
+        val sourceFabric = coverage.sourcePixels
+        val paintedFabric = outPixels.count { (it ushr 24) > 127 }
+        val expected = coverage.expectedArea
+        val retention = coverage.fraction
 
         return Result(
             bitmap = out,
@@ -285,6 +287,38 @@ object GarmentWarper {
             scale = plan.scale,
             bodySqueeze = plan.squeeze,
         )
+    }
+
+    data class Coverage(val sourcePixels:Int, val mappedPixels:Int, val expectedArea:Double) {
+        val fraction:Float get() = if(sourcePixels==0) 0f else mappedPixels.toFloat()/sourcePixels
+    }
+
+    /** Check actual raster support, using the same edge coordinates and row gain as the warp.
+     * Expected geometric area accounts for the local Jacobian, not just uniform scale squared.
+     * One-pixel tolerance covers resampling; centres outside the canvas count as lost.
+     * This is coverage, not a claim that every texture detail survives resampling.
+     */
+    fun measureCoverage(src:IntArray,sw:Int,sh:Int,dst:IntArray,dw:Int,dh:Int,plan:Plan):Coverage {
+        require(sw>0 && sh>0 && dw>0 && dh>0 && src.size.toLong()==sw.toLong()*sh && dst.size.toLong()==dw.toLong()*dh)
+        var total=0; var mapped=0; var area=0.0
+        for(y in 0 until sh){
+            val sy=y+.5f
+            val dy=plan.toDestY(sy)
+            val k=plan.horizontalGain(sy)
+            for(x in 0 until sw){
+                if(src[y*sw+x] ushr 24 <=127) continue
+                total++; area+=k.toDouble()*plan.scale
+                val dx=(x+.5f-plan.sourceBox.centerX)*k+plan.targetBox.centerX
+                if(!dx.isFinite()||!dy.isFinite()||dx<0f||dy<0f||dx>=dw||dy>=dh) continue
+                val ix=floor(dx).toInt();val iy=floor(dy).toInt()
+                var hit=false
+                for(yy in max(0,iy-1)..min(dh-1,iy+1)) for(xx in max(0,ix-1)..min(dw-1,ix+1)){
+                    if(dst[yy*dw+xx] ushr 24 >40) hit=true
+                }
+                if(hit) mapped++
+            }
+        }
+        return Coverage(total,mapped,area)
     }
 
     /** Convenience: mask bounds from the cut-out, target box from the mannequin's anchor shape. */

@@ -29,6 +29,7 @@ class ParserParityActivity : Activity() {
         scope.launch {
             try {
                 compare()
+                renderFlatFits()
                 Log.i(tag, "ANDROID_PARITY_OK cases=9")
             } catch (t: Throwable) {
                 Log.e(tag, "ANDROID_PARITY_FAILED", t)
@@ -36,6 +37,56 @@ class ParserParityActivity : Activity() {
         }
     }
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
+
+    private fun renderFlatFits() {
+        val source=File(filesDir,"parity-input/flat-cutout.png")
+        val cut=checkNotNull(BitmapFactory.decodeFile(source.path))
+        val out=File(filesDir,"parity-output")
+        val rows=JSONArray()
+        fun save(b:Bitmap,name:String) {
+            File(out,name).outputStream().use { check(b.compress(Bitmap.CompressFormat.PNG,100,it)) }
+        }
+        try {
+            val pixels=IntArray(cut.width*cut.height)
+            cut.getPixels(pixels,0,cut.width,0,0,cut.width,cut.height)
+            val alpha=ByteArray(pixels.size){ (pixels[it] ushr 24).toByte() }
+            val gate=com.cemil.tshirtlab.engine.FrontalFitGate.assess(alpha,cut.width,cut.height)
+            check(gate.allowed) { "Flat fixture blocked: ${gate.reasons}" }
+            val shape=com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cut)
+            val sourceBox=com.cemil.tshirtlab.image.GarmentWarper.sourceBoxOf(cut,shape)
+            save(cut,"flat-cutout.png")
+            for(id in listOf("m_regular","f_regular")){
+                val mannequin=com.cemil.tshirtlab.mannequin.Mannequins.byId(id)
+                val placement=com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape,mannequin)
+                val target=com.cemil.tshirtlab.image.GarmentWarper.targetBoxOf(com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target))
+                val body=com.cemil.tshirtlab.mannequin.MannequinRenderer.renderBody(mannequin)
+                val fg=com.cemil.tshirtlab.mannequin.MannequinRenderer.renderForeground(mannequin)
+                try {
+                    save(body,"flat-$id-body.png")
+                    for(shaped in listOf(false,true)){
+                        val mode=if(shaped) "shaped" else "uniform"
+                        val warp=com.cemil.tshirtlab.image.GarmentWarper.warp(cut,sourceBox,target,mannequin.canvasWidth,mannequin.canvasHeight,shaped)
+                        val composite=com.cemil.tshirtlab.image.ImageComposer.compose(mannequin.canvasWidth,mannequin.canvasHeight,body,warp.bitmap,fg)
+                        try {
+                            save(warp.bitmap,"flat-$id-$mode-warp.png")
+                            save(composite,"flat-$id-$mode-fit.png")
+                            val row=JSONObject().put("mannequin",id).put("mode",mode)
+                                .put("source_pixels",warp.sourceFabricPx).put("painted_pixels",warp.paintedFabricPx)
+                                .put("expected_area",warp.expectedFabricPx).put("forward_coverage",warp.fabricRetention.toDouble())
+                                .put("scale",warp.scale.toDouble()).put("squeeze",warp.bodySqueeze.toDouble())
+                                .put("millis",warp.millis)
+                            rows.put(row)
+                            Log.i(tag,"ANDROID_FLAT_FIT $row")
+                            check(warp.sourceFabricPx>0 && warp.paintedFabricPx>0 && warp.fabricRetention>=.99f)
+                        } finally { composite.recycle();warp.bitmap.recycle() }
+                    }
+                } finally { body.recycle();fg.recycle() }
+            }
+            check(rows.length()==4)
+            File(out,"flat-fit-summary.json").writeText(rows.toString(2))
+            Log.i(tag,"ANDROID_FLAT_FIT_OK cases=4")
+        } finally {cut.recycle()}
+    }
 
     private fun digest(file: File): String {
         val md = MessageDigest.getInstance("SHA-256")

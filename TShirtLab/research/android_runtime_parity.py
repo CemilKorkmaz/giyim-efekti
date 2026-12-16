@@ -25,6 +25,13 @@ def prepare():
         bgr,_=decode((ROOT/"test_images"/(stem+".jpg")).read_bytes())
         assert bgr.shape[:2]==(683,1024)
         (WORK/(stem+".png")).write_bytes(png(bgr))
+    # Same real flat sample and MobileSAM prompts used by the desktop HTTP smoke.
+    from studio.pipeline import run
+    source=ROOT/"app/src/main/assets/sample/tee_sample.jpg"
+    stages,meta=run(source.read_bytes(),"flat","sam",point=[.5,.5],negative=[.02,.02])
+    cut=stages["06-cutout"]
+    assert cut.shape[2]==4 and (cut[:,:,3]>127).any()
+    (WORK/"flat-cutout.png").write_bytes(png(cut))
 
 def compare():
     out=WORK/"parity-output"
@@ -71,6 +78,17 @@ def compare():
                 (out/(stem+"-"+config+"-desktop-mask.png")).write_bytes(png(mask))
                 print("RUNTIME_PARITY",stem,config,"class",item["class_agreement"],"raw",item["raw_upper_iou"],"mask",item["refined_mask_iou"],"probe",item["android_probes"]["balanced_probe_score"],flush=True)
     (out/"comparison.json").write_text(json.dumps(report,indent=2,default=lambda o:o.item() if isinstance(o,np.generic) else list(o),allow_nan=False))
+    fits=json.loads((out/"flat-fit-summary.json").read_text())
+    assert {(x["mannequin"],x["mode"]) for x in fits}=={(m,k) for m in ("m_regular","f_regular") for k in ("uniform","shaped")}
+    assert len(fits)==4
+    for row in fits:
+        prefix=out/("flat-"+row["mannequin"]+"-"+row["mode"])
+        warp=cv2.imread(str(prefix)+"-warp.png",cv2.IMREAD_UNCHANGED)
+        fit=cv2.imread(str(prefix)+"-fit.png",cv2.IMREAD_UNCHANGED)
+        assert warp is not None and fit is not None and warp.shape==fit.shape==(1500,900,4)
+        assert int((warp[:,:,3]>127).sum())==row["painted_pixels"]
+        assert row["forward_coverage"]>=.99
+    print("ANDROID_FLAT_FIT_REPORT",json.dumps(fits),flush=True)
     print("RUNTIME_COMPARISON_COMPLETE cases=9; agreement is not ground-truth accuracy",flush=True)
 
 if __name__=="__main__":
