@@ -35,7 +35,7 @@ import org.opencv.core.Mat
  * ever receives the [Cutout], never the original photo.
  */
 class GarmentExtractionEngine(
-    private val parser: HumanParsingEngine,
+    private val parser: HumanParsingEngine? = null,
     private val promptable: com.cemil.tshirtlab.ai.SegmentationEngine? = null,
 ) : AutoCloseable {
 
@@ -56,6 +56,8 @@ class GarmentExtractionEngine(
 
     data class Bounds(val x: Int, val y: Int, val width: Int, val height: Int)
 
+    data class FlatDiagnostics(val encoderMillis: Long, val decoderMillis: Long, val candidate: Int, val scores: List<Float>)
+
     data class Cutout(
         val bitmap: Bitmap,
         val mask: ByteArray,
@@ -66,19 +68,23 @@ class GarmentExtractionEngine(
         val quality: Quality,
         val strategy: Strategy,
         val millis: Long,
+        val flatDiagnostics: FlatDiagnostics? = null,
     ) {
         val garmentType: String get() = quality.garmentType
     }
 
     suspend fun load(onProgress: (com.cemil.tshirtlab.core.WorkProgress) -> Unit = {}) {
-        if (parser.isLoaded()) return
-        parser.load(onProgress)
+        val engine = requireNotNull(parser) { "Worn parser unavailable" }
+        if (engine.isLoaded()) return
+        engine.load(onProgress)
     }
 
     /** Worn-garment extraction; the only path a photo of a person should take. */
     suspend fun extractWorn(photo: Bitmap): Cutout = withContext(Dispatchers.Default) {
         val started = System.currentTimeMillis()
-        val result = parser.extract(photo)
+        val engine = requireNotNull(parser) { "Worn parser unavailable" }
+        engine.load()
+        val result = engine.extract(photo)
         finish(photo, result.mask, result.width, result.height, Strategy.WORN,
             Quality(
                 warnings = result.quality.warnings,
@@ -98,14 +104,20 @@ class GarmentExtractionEngine(
      * both strategies hand the fitting engine identical data.
      */
     suspend fun extractStandalone(photo: Bitmap, promptX: Float, promptY: Float): Cutout =
+        extractStandalone(photo, listOf(com.cemil.tshirtlab.ai.PromptPoint(promptX,promptY,true)))
+
+    /** Prompts are in decoded, upright bitmap pixel coordinates. */
+    suspend fun extractStandalone(photo: Bitmap, points: List<com.cemil.tshirtlab.ai.PromptPoint>): Cutout =
         withContext(Dispatchers.Default) {
+            require(points.isNotEmpty() && points.size<=32 && points.any { it.positive })
+            require(points.all { it.x.isFinite() && it.y.isFinite() && it.x>=0f && it.y>=0f && it.x<photo.width && it.y<photo.height })
             val engine = promptable
                 ?: throw IllegalStateException("Tek başına giysi için promptable motor yüklenmedi")
             val started = System.currentTimeMillis()
             engine.load()
-            engine.prepare(photo)
+            val encoderMillis=engine.prepare(photo)
             val seg = engine.segment(
-                listOf(com.cemil.tshirtlab.ai.PromptPoint(promptX, promptY, true)),
+                points,
                 null,
                 true,
             )
@@ -124,7 +136,7 @@ class GarmentExtractionEngine(
                     classesPresent = emptyList(),
                 ),
                 System.currentTimeMillis() - started,
-            )
+            ).copy(flatDiagnostics=FlatDiagnostics(encoderMillis,seg.decoderMillis,seg.selected,seg.scores.toList()))
         }
 
     private fun finish(
@@ -174,7 +186,7 @@ class GarmentExtractionEngine(
     }
 
     override fun close() {
-        parser.close()
+        parser?.close()
         promptable?.close()
     }
 }

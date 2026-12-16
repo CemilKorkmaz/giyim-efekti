@@ -36,11 +36,12 @@ class GarmentFittingEngine {
         val warped: Bitmap,
         val placement: GarmentPlacer.Placement,
         val warpMillis: Long,
-        /** Fabric painted / fabric expected (1.0 = nothing lost). v0.6.0 regression guard. */
+        /** Fraction of source opaque centres supported by the raster, not texture accuracy. */
         val fabricRetention: Float,
         @Deprecated("v0.6.0 no longer rasterises triangles; always 0")
         val foldedTriangles: Int,
         val warnings: List<String>,
+        val raster: GarmentWarper.Result,
     )
 
     /**
@@ -53,26 +54,34 @@ class GarmentFittingEngine {
         overrideShape: GarmentShape? = null,
         shadow: Boolean = true,
         showForeground: Boolean = true,
+        bodyOnlyCorrection: Boolean = true,
     ): Fit = withContext(Dispatchers.Default) {
         val source = overrideShape ?: cutout.shape
         val placement = GarmentPlacer.place(source, mannequin)
         val body = MannequinRenderer.renderBody(mannequin)
         val foreground = if (showForeground) MannequinRenderer.renderForeground(mannequin) else null
-        val warp = GarmentWarper.warp(
-            source = cutout.bitmap,
-            sourceShape = source,
-            targetShape = GarmentShape.derive(placement.target),
-            destWidth = mannequin.canvasWidth,
-            destHeight = mannequin.canvasHeight,
-        )
-        val composed = ImageComposer.compose(
+        val warp = try {
+            GarmentWarper.warp(
+                source = cutout.bitmap,
+                sourceBox = GarmentWarper.sourceBoxOf(cutout.bitmap,source),
+                targetBox = GarmentWarper.targetBoxOf(GarmentShape.derive(placement.target)),
+                destWidth = mannequin.canvasWidth,
+                destHeight = mannequin.canvasHeight,
+                bodyOnlyCorrection = bodyOnlyCorrection,
+            )
+        } catch(t:Throwable) {
+            body.recycle(); foreground?.recycle(); throw t
+        }
+        val composed = try { ImageComposer.compose(
             width = mannequin.canvasWidth,
             height = mannequin.canvasHeight,
             body = body,
             tee = warp.bitmap,
             foreground = foreground,
             shadow = shadow,
-        )
+        ) } catch(t:Throwable) {
+            warp.bitmap.recycle(); throw t
+        } finally { body.recycle(); foreground?.recycle() }
 
         val warnings = ArrayList<String>()
         if (!cutout.quality.acceptable) {
@@ -98,6 +107,7 @@ class GarmentFittingEngine {
             fabricRetention = warp.fabricRetention,
             foldedTriangles = 0,
             warnings = warnings,
+            raster = warp,
         )
     }
 }

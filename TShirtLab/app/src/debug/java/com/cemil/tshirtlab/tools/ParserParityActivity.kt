@@ -43,32 +43,25 @@ class ParserParityActivity : Activity() {
         val photo=assets.open("sample/tee_sample.jpg").use { checkNotNull(BitmapFactory.decodeStream(it)) }
         val models=com.cemil.tshirtlab.ai.ModelRepository(this)
         val sam=com.cemil.tshirtlab.ai.MobileSamEngine(models.encoderFile,models.decoderFile)
-        val cut:Bitmap
-        try {
+        val extractor=com.cemil.tshirtlab.engine.GarmentExtractionEngine(promptable=sam)
+        val extracted=try {
             check(digest(models.encoderFile)==com.cemil.tshirtlab.ai.ModelRepository.ENCODER_SHA256)
             check(digest(models.decoderFile)==com.cemil.tshirtlab.ai.ModelRepository.DECODER_SHA256)
-            sam.load()
-            val encoderMs=sam.prepare(photo)
-            val seg=sam.segment(listOf(
+            extractor.extractStandalone(photo,listOf(
                 com.cemil.tshirtlab.ai.PromptPoint(photo.width*.5f,photo.height*.5f,true),
                 com.cemil.tshirtlab.ai.PromptPoint(photo.width*.02f,photo.height*.02f,false)
-            ),null,true)
-            val refined=com.cemil.tshirtlab.image.FlatGarmentMask.fromCandidate(seg,seg.selected,photo.width,photo.height)
-            try {
-                val bytes=ByteArray(photo.width*photo.height)
-                refined.mask.get(0,0,bytes)
-                File(out,"flat-android-mask.bin").writeBytes(bytes)
-                val alpha=com.cemil.tshirtlab.image.MaskProcessor.featherEdges(refined.mask,blurPx=2)
-                try {cut=com.cemil.tshirtlab.image.CutoutComposer.applyAlpha(photo,alpha)}
-                finally {alpha.release()}
-                val row=JSONObject().put("width",photo.width).put("height",photo.height)
-                    .put("encoder_ms",encoderMs).put("decoder_ms",seg.decoderMillis)
-                    .put("mask_pixels",bytes.count{(it.toInt() and 255)>127})
-                    .put("candidate",seg.selected).put("scores",JSONArray(seg.scores.toList()))
-                File(out,"flat-android-sam.json").writeText(row.toString(2))
-                Log.i(tag,"ANDROID_NATIVE_SAM $row")
-            } finally {refined.mask.release()}
-        } finally {sam.close();photo.recycle()}
+            ))
+        } finally {extractor.close();photo.recycle()}
+        val cut=extracted.bitmap
+        val diag=checkNotNull(extracted.flatDiagnostics)
+        File(out,"flat-android-mask.bin").writeBytes(extracted.mask)
+        val row=JSONObject().put("width",extracted.width).put("height",extracted.height)
+            .put("encoder_ms",diag.encoderMillis).put("decoder_ms",diag.decoderMillis)
+            .put("mask_pixels",extracted.mask.count{(it.toInt() and 255)>127})
+            .put("candidate",diag.candidate).put("scores",JSONArray(diag.scores))
+        File(out,"flat-android-sam.json").writeText(row.toString(2))
+        Log.i(tag,"ANDROID_NATIVE_SAM $row")
+        val preview=com.cemil.tshirtlab.engine.GarmentPreviewEngine()
         val rows=JSONArray()
         fun save(b:Bitmap,name:String) {
             File(out,name).outputStream().use { check(b.compress(Bitmap.CompressFormat.PNG,100,it)) }
@@ -79,8 +72,14 @@ class ParserParityActivity : Activity() {
             val alpha=ByteArray(pixels.size){ (pixels[it] ushr 24).toByte() }
             val gate=com.cemil.tshirtlab.engine.FrontalFitGate.assess(alpha,cut.width,cut.height)
             check(gate.allowed) { "Flat fixture blocked: ${gate.reasons}" }
-            val shape=com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cut)
-            val sourceBox=com.cemil.tshirtlab.image.GarmentWarper.sourceBoxOf(cut,shape)
+            // Explicitly verify that the bridge rejects an empty cutout without rendering.
+            val blank=Bitmap.createBitmap(cut.width,cut.height,Bitmap.Config.ARGB_8888)
+            try {
+                val blocked=preview.preview(extracted.copy(bitmap=blank,mask=ByteArray(extracted.mask.size)),"m_regular")
+                check(blocked is com.cemil.tshirtlab.engine.GarmentPreviewEngine.Outcome.Blocked &&
+                    "empty-mask" in blocked.reasons)
+            } finally {blank.recycle()}
+            Log.i(tag,"ANDROID_PREVIEW_API_BLOCK_OK")
             save(cut,"flat-cutout.png")
             // Exercise the actual renderer for every selectable body, not just two fit cases.
             for(m in com.cemil.tshirtlab.mannequin.Mannequins.ALL){
@@ -97,33 +96,31 @@ class ParserParityActivity : Activity() {
             Log.i(tag,"ANDROID_BODY_RENDER_OK cases=6")
             for(id in listOf("m_regular","f_regular")){
                 val mannequin=com.cemil.tshirtlab.mannequin.Mannequins.byId(id)
-                val placement=com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape,mannequin)
-                val target=com.cemil.tshirtlab.image.GarmentWarper.targetBoxOf(com.cemil.tshirtlab.mannequin.GarmentShape.derive(placement.target))
                 val body=com.cemil.tshirtlab.mannequin.MannequinRenderer.renderBody(mannequin)
-                val fg=com.cemil.tshirtlab.mannequin.MannequinRenderer.renderForeground(mannequin)
-                try {
-                    save(body,"flat-$id-body.png")
-                    for(shaped in listOf(false,true)){
-                        val mode=if(shaped) "shaped" else "uniform"
-                        val warp=com.cemil.tshirtlab.image.GarmentWarper.warp(cut,sourceBox,target,mannequin.canvasWidth,mannequin.canvasHeight,shaped)
-                        val composite=com.cemil.tshirtlab.image.ImageComposer.compose(mannequin.canvasWidth,mannequin.canvasHeight,body,warp.bitmap,fg)
-                        try {
-                            save(warp.bitmap,"flat-$id-$mode-warp.png")
-                            save(composite,"flat-$id-$mode-fit.png")
-                            val row=JSONObject().put("mannequin",id).put("mode",mode)
-                                .put("source_pixels",warp.sourceFabricPx).put("painted_pixels",warp.paintedFabricPx)
-                                .put("expected_area",warp.expectedFabricPx).put("forward_coverage",warp.fabricRetention.toDouble())
-                                .put("scale",warp.scale.toDouble()).put("squeeze",warp.bodySqueeze.toDouble())
-                                .put("millis",warp.millis)
-                            rows.put(row)
-                            Log.i(tag,"ANDROID_FLAT_FIT $row")
-                            check(warp.sourceFabricPx>0 && warp.paintedFabricPx>0 && warp.fabricRetention>=.99f)
-                        } finally { composite.recycle();warp.bitmap.recycle() }
-                    }
-                } finally { body.recycle();fg.recycle() }
+                try { save(body,"flat-$id-body.png") } finally {body.recycle()}
+                for(shaped in listOf(false,true)){
+                    val mode=if(shaped) "shaped" else "uniform"
+                    val result=preview.preview(extracted,id,bodyOnlyCorrection=shaped)
+                    check(result is com.cemil.tshirtlab.engine.GarmentPreviewEngine.Outcome.Ready) { "Preview API blocked: $result" }
+                    val fitted=result.fit
+                    val warp=fitted.raster
+                    try {
+                        save(fitted.warped,"flat-$id-$mode-warp.png")
+                        save(fitted.composed,"flat-$id-$mode-fit.png")
+                        val item=JSONObject().put("mannequin",id).put("mode",mode)
+                            .put("source_pixels",warp.sourceFabricPx).put("painted_pixels",warp.paintedFabricPx)
+                            .put("expected_area",warp.expectedFabricPx).put("forward_coverage",warp.fabricRetention.toDouble())
+                            .put("scale",warp.scale.toDouble()).put("squeeze",warp.bodySqueeze.toDouble())
+                            .put("millis",warp.millis).put("warnings",JSONArray(fitted.warnings))
+                        rows.put(item)
+                        Log.i(tag,"ANDROID_FLAT_FIT $item")
+                        check(warp.sourceFabricPx>0 && warp.paintedFabricPx>0 && warp.fabricRetention>=.99f)
+                    } finally {fitted.composed.recycle();fitted.warped.recycle()}
+                }
             }
             check(rows.length()==4)
             File(out,"flat-fit-summary.json").writeText(rows.toString(2))
+            Log.i(tag,"ANDROID_PREVIEW_API_OK cases=4 inference_sessions_closed=true")
             Log.i(tag,"ANDROID_FLAT_FIT_OK cases=4")
         } finally {cut.recycle()}
     }

@@ -178,3 +178,18 @@ cutout and all four fits, and checks mask IoU >=.90 against desktop.
 No desktop cutout transferred as fit input. New tests pending. One flat
 sample, not general quality or worn-shirt acceptance. No main app
 integration or APK distribution.
+
+## Native integration boundary
+CI 49773898479 and 49773898551 at c50c557 passed. Android MobileSAM
+mask IoU with desktop .99954659 on the one real flat photo; 185199
+binary pixels, encoder 3713 ms, decoder 282 ms, warp 88–234 ms on x86.
+All four forward coverage scores 1.0 and six trouser connectivity scores 1.0.
+The native extraction API now supports flat-only construction and validated
+multiple prompts. GarmentPreviewEngine provides a blocked/ready outcome
+before export and enforces the shape and coverage gates. It does not
+invoke inference; the debug test closes extraction sessions before fitting
+the same cutout four times, and checks an empty cutout cannot produce a fit.
+See EXPO_ANDROID_INTEGRATION.md for the proposed host contract.
+New exact-SHA tests pending. No Expo host project, JS bridge, iOS port,
+commercial rights, independent frontal worn acceptance or real-device
+performance verified. No APK published.
