@@ -247,7 +247,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 // The embedding only depends on the photo: compute it once per image, not per tap.
                 // Prompt points only make sense for the promptable engine; the worn-garment path
                 // replaces this whole block with the parser below.
-                val needsEmbedding = false
+                val needsEmbedding = embeddingPreparedFor != bitmapIdentity()
                 var encoderMillis = _state.value.benchmark.encoderMillis
                 if (needsEmbedding) {
                     segmentationEngine.load { p -> _state.update { s -> s.copy(progress = p) } }
@@ -255,6 +255,8 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         it.copy(progress = WorkProgress.Running("Görüntü kodlanıyor", 0.3f, "1024×1024 · TinyViT"))
                     }
                     val started = System.currentTimeMillis()
+                    refinementMemory = null
+                    embeddingPreparedFor = 0
                     encoderMillis = segmentationEngine.prepare(requireNotNull(_state.value.bitmap))
                     embeddingPreparedFor = bitmapIdentity()
                     _state.update {
@@ -645,25 +647,8 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
         val started = System.currentTimeMillis()
         val outcome: MaskOutcome = withContext(Dispatchers.Default) {
             maskMutex.withLock {
-                val samMask = result.renderCandidate(index)
-                val alpha = MaskProcessor.toAlpha(
-                    samMask,
-                    result.frame.size,
-                    result.frame.size,
-                    bitmap.width,
-                    bitmap.height,
-                    bitmap.width,
-                    bitmap.height,
-                )
-                val binary = Mat()
-                Imgproc.threshold(alpha, binary, 127.0, 255.0, Imgproc.THRESH_BINARY)
-                alpha.release()
-
-                val photo = Mat()
-                org.opencv.android.Utils.bitmapToMat(bitmap, photo)
-                val refined = GarmentRefiner.refine(photo, binary)
-                photo.release()
-                binary.release()
+                val refined = com.cemil.tshirtlab.image.FlatGarmentMask.fromCandidate(
+                    result, index, bitmap.width, bitmap.height)
                 maskMat?.release()
                 maskMat = refined.mask
                 finishMask(bitmap, refined, System.currentTimeMillis() - started)

@@ -68,7 +68,7 @@ object MannequinRenderer {
 
         // neck
         canvas.drawRoundRect(
-            RectF(cx - w * 0.043f, headCy + headR * 0.72f, cx + w * 0.043f, anchors.collar.y + h * 0.006f),
+            RectF(cx - w * 0.043f, headCy + headR * 0.72f, cx + w * 0.043f, anchors.leftShoulder.y + h * 0.032f),
             w * 0.012f, w * 0.012f, skin,
         )
 

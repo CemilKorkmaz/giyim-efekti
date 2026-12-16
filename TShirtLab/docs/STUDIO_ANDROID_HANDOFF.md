@@ -162,3 +162,19 @@ four existing real flat fit coverage checks. Pants and shoes are an
 editorial prototype styling choice, not a user-approved final avatar.
 New exact-SHA results/visual review pending; complete worn frontal photo
 acceptance and main RN integration still unresolved.
+
+## Native flat-shirt extraction to avatar
+CI 49767048070 at df0b3bb succeeded: all six trouser connectivity scores
+1.0, all four forward coverage 1.0. Visual review confirmed connected
+trousers and shoes; a neck gap was addressed by overlapping neck and torso.
+Separate JVM CI 49767048105 failed resolving OpenCV/ORT before compilation.
+Repository root contains only TShirtLab, not the Expo application.
+Fixed disabled embedding preparation in the editor's flat mode.
+Shared FlatGarmentMask uses desktop logit-to-source resize then threshold
+and conservative cleanup, without human skin/hip filters.
+Both flat extraction paths use it. Emulator now runs hash-verified
+MobileSAM assets on its own sample JPG, saves binary mask, feathered
+cutout and all four fits, and checks mask IoU >=.90 against desktop.
+No desktop cutout transferred as fit input. New tests pending. One flat
+sample, not general quality or worn-shirt acceptance. No main app
+integration or APK distribution.

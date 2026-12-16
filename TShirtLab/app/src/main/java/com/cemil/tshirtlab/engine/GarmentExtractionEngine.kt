@@ -109,16 +109,9 @@ class GarmentExtractionEngine(
                 null,
                 true,
             )
-            val alpha = MaskProcessor.toAlpha(
-                seg.renderCandidate(seg.selected), seg.frame.size, seg.frame.size,
-                photo.width, photo.height, photo.width, photo.height,
-            )
-            val binary = Mat()
-            org.opencv.imgproc.Imgproc.threshold(alpha, binary, 127.0, 255.0, org.opencv.imgproc.Imgproc.THRESH_BINARY)
-            alpha.release()
+            val refined = com.cemil.tshirtlab.image.FlatGarmentMask.fromCandidate(seg,seg.selected,photo.width,photo.height)
             val bytes = ByteArray(photo.width * photo.height)
-            binary.get(0, 0, bytes)
-            binary.release()
+            try { refined.mask.get(0,0,bytes) } finally { refined.mask.release() }
             var on = 0
             for (b in bytes) if (b.toInt() != 0) on++
             finish(photo, bytes, photo.width, photo.height, Strategy.STANDALONE,

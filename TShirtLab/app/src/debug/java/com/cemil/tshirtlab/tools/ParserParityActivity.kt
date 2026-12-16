@@ -38,10 +38,37 @@ class ParserParityActivity : Activity() {
     }
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
 
-    private fun renderFlatFits() {
-        val source=File(filesDir,"parity-input/flat-cutout.png")
-        val cut=checkNotNull(BitmapFactory.decodeFile(source.path))
+    private suspend fun renderFlatFits() {
         val out=File(filesDir,"parity-output")
+        val photo=assets.open("sample/tee_sample.jpg").use { checkNotNull(BitmapFactory.decodeStream(it)) }
+        val models=com.cemil.tshirtlab.ai.ModelRepository(this)
+        val sam=com.cemil.tshirtlab.ai.MobileSamEngine(models.encoderFile,models.decoderFile)
+        val cut:Bitmap
+        try {
+            check(digest(models.encoderFile)==com.cemil.tshirtlab.ai.ModelRepository.ENCODER_SHA256)
+            check(digest(models.decoderFile)==com.cemil.tshirtlab.ai.ModelRepository.DECODER_SHA256)
+            sam.load()
+            val encoderMs=sam.prepare(photo)
+            val seg=sam.segment(listOf(
+                com.cemil.tshirtlab.ai.PromptPoint(photo.width*.5f,photo.height*.5f,true),
+                com.cemil.tshirtlab.ai.PromptPoint(photo.width*.02f,photo.height*.02f,false)
+            ),null,true)
+            val refined=com.cemil.tshirtlab.image.FlatGarmentMask.fromCandidate(seg,seg.selected,photo.width,photo.height)
+            try {
+                val bytes=ByteArray(photo.width*photo.height)
+                refined.mask.get(0,0,bytes)
+                File(out,"flat-android-mask.bin").writeBytes(bytes)
+                val alpha=com.cemil.tshirtlab.image.MaskProcessor.featherEdges(refined.mask,blurPx=2)
+                try {cut=com.cemil.tshirtlab.image.CutoutComposer.applyAlpha(photo,alpha)}
+                finally {alpha.release()}
+                val row=JSONObject().put("width",photo.width).put("height",photo.height)
+                    .put("encoder_ms",encoderMs).put("decoder_ms",seg.decoderMillis)
+                    .put("mask_pixels",bytes.count{(it.toInt() and 255)>127})
+                    .put("candidate",seg.selected).put("scores",JSONArray(seg.scores.toList()))
+                File(out,"flat-android-sam.json").writeText(row.toString(2))
+                Log.i(tag,"ANDROID_NATIVE_SAM $row")
+            } finally {refined.mask.release()}
+        } finally {sam.close();photo.recycle()}
         val rows=JSONArray()
         fun save(b:Bitmap,name:String) {
             File(out,name).outputStream().use { check(b.compress(Bitmap.CompressFormat.PNG,100,it)) }

@@ -92,6 +92,16 @@ def compare():
         connected=float(stats[1:,cv2.CC_STAT_AREA].max()/pixels)
         assert connected>=.97,(body_id,connected)
         print("ANDROID_BODY_CONNECTED",body_id,pixels,connected,flush=True)
+    sam=json.loads((out/"flat-android-sam.json").read_text())
+    ref=cv2.imread(str(WORK/"flat-cutout.png"),cv2.IMREAD_UNCHANGED)
+    assert ref is not None and ref.shape[:2]==(sam["height"],sam["width"])
+    mask=np.fromfile(out/"flat-android-mask.bin",np.uint8).reshape(ref.shape[:2])
+    assert np.isin(mask,[0,255]).all() and int((mask>127).sum())==sam["mask_pixels"]
+    agreement=iou(mask,ref[:,:,3])
+    assert agreement is not None and agreement>=.90,(agreement,sam)
+    sam["desktop_mask_iou"]=agreement
+    (out/"flat-android-sam.json").write_text(json.dumps(sam,indent=2))
+    print("ANDROID_NATIVE_SAM_PARITY",json.dumps(sam),flush=True)
     fits=json.loads((out/"flat-fit-summary.json").read_text())
     assert {(x["mannequin"],x["mode"]) for x in fits}=={(m,k) for m in ("m_regular","f_regular") for k in ("uniform","shaped")}
     assert len(fits)==4
