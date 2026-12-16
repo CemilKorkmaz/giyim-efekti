@@ -78,6 +78,20 @@ def compare():
                 (out/(stem+"-"+config+"-desktop-mask.png")).write_bytes(png(mask))
                 print("RUNTIME_PARITY",stem,config,"class",item["class_agreement"],"raw",item["raw_upper_iou"],"mask",item["refined_mask_iou"],"probe",item["android_probes"]["balanced_probe_score"],flush=True)
     (out/"comparison.json").write_text(json.dumps(report,indent=2,default=lambda o:o.item() if isinstance(o,np.generic) else list(o),allow_nan=False))
+    # Verify the connected garment base across all six actual Android renders.
+    for body_id in ("m_slim","m_regular","m_built","f_slim","f_regular","f_curvy"):
+        body=cv2.imread(str(out/f"body-{body_id}.png"),cv2.IMREAD_UNCHANGED)
+        assert body is not None and body.shape==(1500,900,4),body_id
+        b,g,r,a=body.astype(np.int16).transpose(2,0,1)
+        yy=np.arange(1500)[:,None]
+        # Include the navy fabric and its seams, exclude the light shoes and skin.
+        trousers=((a>220)&(b-r>12)&(r<100)&(g<120)&(yy>720)&(yy<1410)).astype(np.uint8)
+        n,_,stats,_=cv2.connectedComponentsWithStats(trousers,connectivity=8)
+        pixels=int(trousers.sum())
+        assert n>1 and pixels>40000, (body_id,pixels)
+        connected=float(stats[1:,cv2.CC_STAT_AREA].max()/pixels)
+        assert connected>=.97,(body_id,connected)
+        print("ANDROID_BODY_CONNECTED",body_id,pixels,connected,flush=True)
     fits=json.loads((out/"flat-fit-summary.json").read_text())
     assert {(x["mannequin"],x["mode"]) for x in fits}=={(m,k) for m in ("m_regular","f_regular") for k in ("uniform","shaped")}
     assert len(fits)==4

@@ -146,3 +146,19 @@ Added six-body geometry checks and retriggered runtime/units.
 Visual improvement and new exact-SHA tests pending. No model or main app
 change. One flat photo only; frontal worn acceptance and final avatar
 design, UI gestures, commercial rights and ARM64 performance unresolved.
+
+## Connected lower-body renderer
+CI 49765457657 and 49765457662 at bbc8572 succeeded; the previous
+Gradle rerun 49762482668 also succeeded. All four flat-shirt forward
+coverage scores were 1.0. Actual artifact 16981888950 compared against
+16983045314 showed visible arms and a shorter shirt, but the exposed
+skin-colored pelvis and separate leg shapes were visually disconnected.
+Replaced the old leg art with one connected dark trouser silhouette
+starting above the nominal hem, and overlapping light shoe shapes.
+The shirt extraction, placement and warp logic are unchanged. Runtime
+checks now render all six built-in bodies, verify the pelvis sample and
+measure connectivity of navy trouser pixels, while preserving all
+four existing real flat fit coverage checks. Pants and shoes are an
+editorial prototype styling choice, not a user-approved final avatar.
+New exact-SHA results/visual review pending; complete worn frontal photo
+acceptance and main RN integration still unresolved.

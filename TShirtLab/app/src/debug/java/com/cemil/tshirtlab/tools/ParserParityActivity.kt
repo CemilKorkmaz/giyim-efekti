@@ -55,6 +55,19 @@ class ParserParityActivity : Activity() {
             val shape=com.cemil.tshirtlab.mannequin.LandmarkEstimator.estimate(cut)
             val sourceBox=com.cemil.tshirtlab.image.GarmentWarper.sourceBoxOf(cut,shape)
             save(cut,"flat-cutout.png")
+            // Exercise the actual renderer for every selectable body, not just two fit cases.
+            for(m in com.cemil.tshirtlab.mannequin.Mannequins.ALL){
+                val body=com.cemil.tshirtlab.mannequin.MannequinRenderer.renderBody(m)
+                try {
+                    save(body,"body-${m.id}.png")
+                    val centerX=m.canvasWidth/2
+                    val hipY=m.anchors.leftHem.y.toInt()
+                    val sample=body.getPixel(centerX+10,hipY)
+                    check((sample ushr 24)==255) { "Transparent pelvis: ${m.id}" }
+                    check(android.graphics.Color.blue(sample)>android.graphics.Color.red(sample)) { "Missing trouser pelvis: ${m.id}" }
+                } finally {body.recycle()}
+            }
+            Log.i(tag,"ANDROID_BODY_RENDER_OK cases=6")
             for(id in listOf("m_regular","f_regular")){
                 val mannequin=com.cemil.tshirtlab.mannequin.Mannequins.byId(id)
                 val placement=com.cemil.tshirtlab.mannequin.GarmentPlacer.place(shape,mannequin)

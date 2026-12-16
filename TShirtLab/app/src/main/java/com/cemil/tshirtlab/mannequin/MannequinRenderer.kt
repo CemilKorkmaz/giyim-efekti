@@ -177,90 +177,70 @@ object MannequinRenderer {
         drawForearm(canvas, mannequin, skin, line, shadePaint, left = true)
         drawForearm(canvas, mannequin, skin, line, shadePaint, left = false)
 
-        // Legs and feet: filled shapes, not croquis lines. The brief asks for a drawn body, and a
-        // one-pixel line reads as a stick figure next to a photograph of a real garment.
-        drawLegs(canvas, mannequin, cx, hipY, hipHalf, skin, shadePaint, line)
-        // (no horizontal hip line: on the composition it read as a grey band under the hem)
+        // The lower body is a single connected trouser silhouette, not detached skin legs.
+        // The waistband begins above the nominal hem so a slightly shorter tee still meets it.
+        drawTrousers(canvas, mannequin, cx, hipY)
     }
 
-    /** Two tapered legs with knees, ankles and feet; the top is covered by the garment. */
-    /** Two tapered legs with knees, ankles and feet as ONE filled shape per leg. */
-    private fun drawLegs(
-        canvas: Canvas,
-        mannequin: Mannequin,
-        cx: Float,
-        hipY: Float,
-        hipHalf: Float,
-        skin: Paint,
-        shade: Paint,
-        line: Paint,
-    ) {
+    private fun drawTrousers(canvas: Canvas, mannequin: Mannequin, cx: Float, hipY: Float) {
+        val w = mannequin.canvasWidth.toFloat()
         val h = mannequin.canvasHeight.toFloat()
-        // v0.6.0: legs were croquis-thin next to a real garment (0.34 / 0.15 of the hip half).
-        // Real thigh/calf proportions are roughly 0.52 / 0.26 of the hip half width.
-        val thighHalf = hipHalf * 0.52f
-        val ankleHalf = hipHalf * 0.26f
-        val kneeY = hipY + h * 0.20f
-        val ankleY = h * 0.930f
-        val footY = h * 0.982f
-        for (sign in listOf(-1f, 1f)) {
-            val hipX = cx + sign * hipHalf * 0.72f
-            val kneeX = cx + sign * hipHalf * 0.70f
-            val ankleX = cx + sign * hipHalf * 0.64f
-            val footTip = ankleX + sign * ankleHalf * 1.9f
-            val leg = Path().apply {
-                moveTo(hipX + sign * thighHalf, hipY)
-                cubicTo(
-                    hipX + sign * thighHalf * 1.06f, hipY + (kneeY - hipY) * 0.55f,
-                    kneeX + sign * thighHalf * 0.70f, kneeY - h * 0.02f,
-                    kneeX + sign * ankleHalf * 1.25f, kneeY,
-                )
-                cubicTo(
-                    kneeX + sign * ankleHalf * 1.30f, kneeY + (ankleY - kneeY) * 0.55f,
-                    ankleX + sign * ankleHalf * 1.15f, ankleY - h * 0.02f,
-                    ankleX + sign * ankleHalf, ankleY,
-                )
-                // the foot belongs to the leg: no detached oval at the ankle
-                cubicTo(footTip, ankleY + h * 0.004f, footTip, footY, ankleX, footY)
-                lineTo(ankleX - sign * ankleHalf * 0.9f, footY)
-                cubicTo(
-                    ankleX - sign * ankleHalf * 1.1f, footY - h * 0.006f,
-                    ankleX - sign * ankleHalf * 1.05f, ankleY,
-                    ankleX - sign * ankleHalf, ankleY,
-                )
-                cubicTo(
-                    kneeX - sign * ankleHalf * 1.15f, ankleY - h * 0.02f,
-                    kneeX - sign * ankleHalf * 1.30f, kneeY + (ankleY - kneeY) * 0.55f,
-                    kneeX - sign * ankleHalf * 1.25f, kneeY,
-                )
-                cubicTo(
-                    kneeX - sign * thighHalf * 0.62f, kneeY - h * 0.02f,
-                    hipX - sign * thighHalf * 1.02f, hipY + (kneeY - hipY) * 0.55f,
-                    hipX - sign * thighHalf, hipY,
-                )
-                close()
-            }
-            canvas.drawPath(leg, skin)
-            // one soft crescent on the inside of the leg, not a full-length band
-            val inner = Path().apply {
-                moveTo(hipX - sign * thighHalf * 0.90f, hipY)
-                cubicTo(
-                    hipX - sign * thighHalf * 0.62f, hipY + (kneeY - hipY) * 0.6f,
-                    kneeX - sign * ankleHalf * 1.05f, kneeY,
-                    kneeX - sign * ankleHalf * 1.18f, kneeY,
-                )
-                lineTo(kneeX - sign * ankleHalf * 1.24f, kneeY)
-                cubicTo(
-                    kneeX - sign * ankleHalf * 1.05f, kneeY + (ankleY - kneeY) * 0.6f,
-                    ankleX - sign * ankleHalf * 0.95f, ankleY,
-                    ankleX - sign * ankleHalf * 1.02f, ankleY,
-                )
-                close()
-            }
-            canvas.drawPath(leg, line)
+        val a = mannequin.anchors
+        val waistHalf = (cx - a.leftArmpit.x) * .76f
+        val hipHalf = (cx - a.leftHem.x) * .93f
+        val waistY = hipY - h * .112f
+        val crotchY = hipY + h * .071f
+        val kneeY = hipY + (h * .93f - hipY) * .49f
+        val ankleY = h * .932f
+        val ankleInner = hipHalf * .15f
+        val ankleOuter = hipHalf * .72f
+        val kneeOuter = hipHalf * .87f
+        val pants = Path().apply {
+            moveTo(cx-waistHalf, waistY)
+            quadTo(cx,waistY-h*.008f,cx+waistHalf,waistY)
+            cubicTo(cx+hipHalf*.98f,waistY+h*.05f,cx+hipHalf,hipY,cx+hipHalf,hipY+h*.045f)
+            cubicTo(cx+hipHalf,hipY+h*.09f,cx+kneeOuter,kneeY-h*.02f,cx+kneeOuter,kneeY)
+            lineTo(cx+ankleOuter,ankleY)
+            quadTo(cx+(ankleOuter+ankleInner)*.5f,ankleY+h*.004f,cx+ankleInner,ankleY)
+            cubicTo(cx+ankleInner,kneeY,cx+hipHalf*.13f,crotchY+h*.02f,cx,crotchY)
+            cubicTo(cx-hipHalf*.13f,crotchY+h*.02f,cx-ankleInner,kneeY,cx-ankleInner,ankleY)
+            quadTo(cx-(ankleOuter+ankleInner)*.5f,ankleY+h*.004f,cx-ankleOuter,ankleY)
+            lineTo(cx-kneeOuter,kneeY)
+            cubicTo(cx-kneeOuter,kneeY-h*.02f,cx-hipHalf,hipY+h*.09f,cx-hipHalf,hipY+h*.045f)
+            cubicTo(cx-hipHalf,hipY,cx-hipHalf*.98f,waistY+h*.05f,cx-waistHalf,waistY)
+            close()
         }
+        // Shoes overlap the trouser cuffs, removing the former transparent ankle seam.
+        for (sign in listOf(-1f,1f)) {
+            val footCx=cx+sign*(ankleInner+ankleOuter)*.5f
+            val shoeHalf=(ankleOuter-ankleInner)*.5f+w*.007f
+            val soleY=h*.979f
+            val shoe=Path().apply {
+                moveTo(footCx-sign*shoeHalf,ankleY-h*.012f)
+                lineTo(footCx+sign*shoeHalf,ankleY-h*.012f)
+                cubicTo(footCx+sign*shoeHalf,ankleY+h*.008f,
+                    footCx+sign*shoeHalf*1.65f,soleY-h*.019f,footCx+sign*shoeHalf*1.55f,soleY-h*.008f)
+                quadTo(footCx+sign*shoeHalf*1.48f,soleY,footCx-sign*shoeHalf,soleY)
+                quadTo(footCx-sign*shoeHalf*1.12f,soleY-h*.004f,footCx-sign*shoeHalf,ankleY-h*.012f)
+                close()
+            }
+            canvas.drawPath(shoe,fill("#E5E8EC"))
+            canvas.drawPath(shoe,stroke("#414A58",w*.003f))
+            canvas.drawLine(footCx-sign*shoeHalf,soleY-h*.006f,
+                footCx+sign*shoeHalf*1.42f,soleY-h*.006f,stroke("#9CA5B2",w*.003f))
+        }
+        canvas.drawPath(pants,fill("#3E495B"))
+        canvas.drawPath(pants,stroke("#293343",w*.003f))
+        val seam=stroke("#566277",w*.003f)
+        for(sign in listOf(-1f,1f)) {
+            val crease=Path().apply {
+                moveTo(cx+sign*hipHalf*.48f,hipY+h*.03f)
+                quadTo(cx+sign*hipHalf*.51f,kneeY,cx+sign*(ankleInner+ankleOuter)*.5f,ankleY-h*.018f)
+            }
+            canvas.drawPath(crease,seam)
+        }
+        canvas.drawLine(cx,waistY+h*.009f,cx,crotchY-h*.025f,stroke("#293343",w*.0025f))
     }
-
 
     /**
      * The arm's joint positions, shared by the upper arm and the forearm layer so the two always meet.
