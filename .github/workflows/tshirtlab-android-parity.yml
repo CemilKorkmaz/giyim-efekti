@@ -7,6 +7,8 @@ on:
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ModelRepository.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/EditorViewModel.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/EditorScreen.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/engine/FrontalFitGate.kt"
+      - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/FrontalFitGateTest.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserInputChannels.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserLogits.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/ParserLogitsTest.kt"
@@ -84,7 +86,7 @@ jobs:
           python -m studio.generate_logit_parity
           echo "TSHIRTLAB_PARITY_FIXTURES=$PWD/app/build/parity-fixtures" >> "$GITHUB_ENV"
       - name: Compile Android source and run channel, logit and coordinate JVM tests
-        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest' --tests '*CoordinateSpacesTest' --tests '*ParserLogitsTest'
+        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest' --tests '*CoordinateSpacesTest' --tests '*ParserLogitsTest' --tests '*FrontalFitGateTest'
       - name: Report measured logit agreement and require all new tests executed
         run: |
           python - <<'PY'

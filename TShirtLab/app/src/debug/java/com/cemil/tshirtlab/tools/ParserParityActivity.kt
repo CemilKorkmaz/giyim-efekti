@@ -91,7 +91,10 @@ class ParserParityActivity : Activity() {
                         try {
                             File(out,"$stem-cutout.png").outputStream().use { check(cut.compress(Bitmap.CompressFormat.PNG,100,it)) }
                         } finally { cut.recycle() }
+                        val gate=com.cemil.tshirtlab.engine.FrontalFitGate.assess(result.mask,result.width,result.height)
                         val row=JSONObject().put("image",name+".jpg").put("config",label)
+                            .put("fit_gate_allowed",gate.allowed)
+                            .put("fit_gate_reasons",JSONArray(gate.reasons))
                             .put("width",bitmap.width).put("height",bitmap.height)
                             .put("input_sha256",digest(source)).put("model_sha256",expected)
                             .put("crop",result.parse.crop?.let { r -> JSONArray().apply { r.forEach { put(it) } } } ?: JSONObject.NULL)

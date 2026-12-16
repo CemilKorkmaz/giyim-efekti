@@ -72,18 +72,14 @@ fun EditorScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        "Ayrılan alan tişört için beklenen büyüklükte değil " +
-                            "(kapsama %${(state.coverage * 100).toInt()}).",
+                        "Kesilen kumaş saklandı, ancak önden kısa kollu tişört önizlemesi için şekil kontrolü geçmedi.",
                     )
-                    state.refineNotes.forEach { note -> Text("• $note", style = MaterialTheme.typography.bodySmall) }
-                    Text("Tişörtün eksik kalan yerine dokunarak maskeyi tamamlayabilirsiniz.")
+                    state.fitBlockReasons.forEach { note -> Text("• $note", style = MaterialTheme.typography.bodySmall) }
+                    Text("Görünür kumaşı fırçayla düzeltin veya iki kolu ve eteği tamamen görünen önden bir fotoğraf seçin. Örtülü kumaş üretilmez.")
                 }
             },
             confirmButton = {
                 TextButton(onClick = viewModel::dismissMaskWarning) { Text("Düzeltmeye dön") }
-            },
-            dismissButton = {
-                TextButton(onClick = viewModel::forceFit) { Text("Yine de mankende dene") }
             },
         )
     }

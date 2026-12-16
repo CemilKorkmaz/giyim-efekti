@@ -91,3 +91,23 @@ runtime workflows will validate the updated code; UI gesture automation and
 new exact-SHA results are not verified yet. No APK or weights published.
 Next priority: complete frontal quality gate and real avatar composition
 in Android, independent full-front evaluation and model rights before release.
+
+## Frontal preview guard
+CI 49739977803 and 49739978028 (633934c) succeeded: nine real inference cases,
+BGR refined-mask IoU .98890/.97107/.98023 versus desktop, marked probe
+scores 1/.92857/1. UI gesture automation remains unverified.
+The prototype editor checks the current displayed cutout alpha before entering
+the mannequin preview. It preserves the cutout, rejects empty/tiny/incomplete,
+asymmetric, fragmented, boundary-touching or missing-sleeve short-sleeve
+silhouettes, retains the existing plausibility check and removes the unconditional
+force-fit bypass. A new photo or visible-cloth brush edit can be evaluated again.
+Both worn and flat frontal previews use the conservative rule; this may reject
+legitimate unusual or occluded shirts. This is not pose detection or reconstruction.
+New synthetic JVM tests exercise a complete shirt and failure cases. Android
+runtime CI compares the same binary masks against desktop fit_quality.py and
+requires exact reason agreement (not different model outputs). Editor evaluates
+the displayed feathered alpha, so the gate in real-image parity tests measures
+the binary-mask variant rather than UI gesture behavior. Neither the model
+defaults nor the main React Native app was changed. New CI results pending;
+actual avatar composition/fit quality and independent frontal acceptance
+remain unresolved.

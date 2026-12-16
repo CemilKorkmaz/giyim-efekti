@@ -90,6 +90,7 @@ data class EditorUiState(
     val maskPlausible: Boolean = false,
     /** Set when the user asks for the mannequin while the mask is implausible. */
     val showMaskWarning: Boolean = false,
+    val fitBlockReasons: List<String> = emptyList(),
     /** Which engine produced the current mask: "parsing" (worn) or "sam" (standalone/flat). */
     val sourceMode: ExtractionMode = ExtractionMode.WORN,
     /** Honest, user-readable quality report of the parser (empty warnings = clean). */
@@ -140,6 +141,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private var embeddingPreparedFor: Int = 0
     private val maskMutex = Mutex()
     private var job: Job? = null
+    private var pendingBrushes = 0
 
     init {
         viewModelScope.launch {
@@ -179,6 +181,10 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         bitmap = bitmap,
                         cutout = null,
                         hasMask = false,
+                        fitBlockReasons = emptyList(),
+                        showMaskWarning = false,
+                        garmentType = "tshirt",
+                        qualityWarnings = emptyList(),
                         points = emptyList(),
                         maskVersion = 0,
                         iouScores = emptyList(),
@@ -356,7 +362,10 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     fun brush(x: Float, y: Float, erase: Boolean) {
         val bitmap = _state.value.bitmap ?: return
         val current = maskMat ?: return
+        if (_state.value.loading || job?.isActive == true) return
+        pendingBrushes++
         viewModelScope.launch {
+            try {
             val outcome = withContext(Dispatchers.Default) {
                 maskMutex.withLock {
                     MaskProcessor.stampBrush(current, x, y, _state.value.brushRadius, erase)
@@ -378,8 +387,11 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                     garmentShape = outcome.second,
                     coverage = outcome.third,
                     maskPlausible = outcome.third in 0.01..0.75,
+                    fitBlockReasons = emptyList(),
+                    showMaskWarning = false,
                 )
             }
+            } finally { pendingBrushes-- }
         }
     }
 
@@ -391,6 +403,10 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             it.copy(
                 cutout = null,
                 hasMask = false,
+                fitBlockReasons = emptyList(),
+                showMaskWarning = false,
+                garmentType = "tshirt",
+                qualityWarnings = emptyList(),
                 points = emptyList(),
                 maskVersion = 0,
                 iouScores = emptyList(),
@@ -433,26 +449,46 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun requestFit() {
         val state = _state.value
-        if (state.cutout == null) {
+        val cutout = state.cutout
+        if (cutout == null) {
             _state.update { it.copy(statusMessage = "Önce tişörtü ayırın.") }
             return
         }
-        if (!state.maskPlausible) {
-            val pct = (state.coverage * 100).toInt()
-            _state.update {
-                it.copy(
-                    showMaskWarning = true,
-                    statusMessage = "Maske güvenilir değil (kapsama %$pct). " +
-                        "Tişörtün üzerine dokunup eksik parçaları ekleyin, sonra tekrar deneyin.",
-                )
-            }
+        if (state.loading || job?.isActive == true || pendingBrushes != 0) {
+            _state.update { it.copy(statusMessage = "Maske düzenlemesinin bitmesini bekleyin.") }
             return
         }
-        _state.update { it.copy(goToFit = true, showMaskWarning = false) }
+        job = viewModelScope.launch {
+            _state.update { it.copy(loading = true, goToFit = false, showMaskWarning = false, fitBlockReasons = emptyList()) }
+            try {
+                // Evaluate the actual displayed cutout; no model rerun, no mask mutation.
+                val verdict = withContext(Dispatchers.Default) {
+                    val w=cutout.width; val h=cutout.height
+                    val alpha=ByteArray(w*h); val row=IntArray(w)
+                    for (y in 0 until h) {
+                        cutout.getPixels(row,0,w,0,y,w,1)
+                        for (x in 0 until w) alpha[y*w+x]=(row[x] ushr 24).toByte()
+                    }
+                    com.cemil.tshirtlab.engine.FrontalFitGate.assess(alpha,w,h,state.garmentType)
+                }
+                // Do not navigate on a stale image or edited mask.
+                if (_state.value.cutout !== cutout || _state.value.maskVersion != state.maskVersion) {
+                    _state.update { it.copy(loading = false) }
+                    return@launch
+                }
+                val reasons = verdict.reasons.map(com.cemil.tshirtlab.engine.FrontalFitGate::message) +
+                    if (!state.maskPlausible) listOf("Ayrıştırma güvenilir değil; maskeyi kontrol edin.") else emptyList()
+                _state.update { it.copy(loading = false,
+                    goToFit = reasons.isEmpty(), showMaskWarning = reasons.isNotEmpty(),
+                    fitBlockReasons = reasons,
+                    statusMessage = if (reasons.isEmpty()) "Önizleme için şekil kontrolü geçti." else "Tişört kesimi kaybolmadı; manken önizlemesi için düzeltme gerekli.") }
+            } catch (e: CancellationException) { throw e }
+            catch (t: Throwable) { _state.update { it.copy(loading=false, goToFit=false, error=readable(t)) } }
+        }
     }
 
-    /** Explicit acknowledgement so the user can still inspect the fit preview of a poor mask. */
-    fun forceFit() = _state.update { it.copy(goToFit = true, showMaskWarning = false) }
+    /** Compatibility entry point; no bypass of the current mask quality gate. */
+    fun forceFit() = requestFit()
 
     fun dismissMaskWarning() = _state.update { it.copy(showMaskWarning = false) }
 
@@ -566,6 +602,8 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         maskPlausible = clean,
                         sourceMode = ExtractionMode.WORN,
                         qualityWarnings = result.quality.warnings,
+                        fitBlockReasons = emptyList(),
+                        showMaskWarning = false,
                         garmentType = result.quality.garmentType,
                         parsePasses = result.quality.passCount,
                         iouScores = emptyList(),
@@ -658,6 +696,10 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                 refineNotes = outcome.result.notes,
                 coverage = outcome.result.coverage,
                 maskPlausible = outcome.result.plausible,
+                garmentType = "tshirt",
+                qualityWarnings = emptyList(),
+                fitBlockReasons = emptyList(),
+                showMaskWarning = false,
             )
         }
     }

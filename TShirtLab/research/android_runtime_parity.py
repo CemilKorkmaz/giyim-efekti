@@ -7,6 +7,7 @@ import numpy as np
 from studio.pipeline import decode, png, recover_confident, iou, sha, MODELS
 from studio.prepare_models import fetch
 from studio.parser_diagnostics import normalize, measure
+from studio.fit_quality import assess_mask, assess_frontal_view
 from research.human_parsing.engine import HumanParser, build_garment_mask
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -53,6 +54,11 @@ def compare():
                 assert ac.max()<20 and np.isin(am,[0,255]).all()
                 assert int((am>127).sum())==row["mask_pixels"]
                 assert int((ac==5).sum())==row["raw_upper_pixels"]
+                # Compare the shape rule on identical Android binary masks, not different inference outputs.
+                gate=assess_frontal_view(am,assess_mask(am))
+                assert sorted(gate["reasons"])==sorted(row["fit_gate_reasons"]), (stem,config,gate,row)
+                assert row["fit_gate_allowed"]==(gate["status"]!="blocked")
+                print("ANDROID_FIT_GATE",stem,config,row["fit_gate_allowed"],row["fit_gate_reasons"],flush=True)
                 cut=cv2.imread(str(prefix)+"-cutout.png",cv2.IMREAD_UNCHANGED)
                 assert cut is not None and cut.shape==(683,1024,4) and np.array_equal(cut[:,:,3],am)
                 item={**row,"desktop_crop":list(parsed.crop) if parsed.crop is not None else None,
