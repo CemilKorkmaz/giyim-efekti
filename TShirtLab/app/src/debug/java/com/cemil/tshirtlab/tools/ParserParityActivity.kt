@@ -10,6 +10,7 @@ import com.cemil.tshirtlab.ai.HumanParsingEngine
 import com.cemil.tshirtlab.ai.LogitSampling
 import com.cemil.tshirtlab.ai.ParserChannelOrder
 import com.cemil.tshirtlab.engine.GarmentPreviewSession
+import com.cemil.tshirtlab.engine.LocalGarmentBridge
 import android.net.Uri
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -32,6 +33,7 @@ class ParserParityActivity : Activity() {
             try {
                 compare()
                 renderFlatFits()
+                verifyLocalGarmentBridge()
                 Log.i(tag, "ANDROID_PARITY_OK cases=9")
             } catch (t: Throwable) {
                 Log.e(tag, "ANDROID_PARITY_FAILED", t)
@@ -157,6 +159,37 @@ class ParserParityActivity : Activity() {
             }
             Log.i(tag,"ANDROID_FLAT_FIT_OK cases=4")
         } finally {if (!cut.isRecycled) cut.recycle()}
+    }
+
+    private suspend fun verifyLocalGarmentBridge() {
+        val bridge = LocalGarmentBridge(applicationContext)
+        val source = File.createTempFile("bridge-fixture-", ".jpg", cacheDir)
+        val points = listOf(LocalGarmentBridge.Point(.5, .5, true), LocalGarmentBridge.Point(.02, .02, false))
+        try {
+            assets.open("sample/tee_sample.jpg").use { input ->
+                source.outputStream().use { input.copyTo(it) }
+            }
+            try {
+                bridge.extractFlat("https://example.invalid/photo.jpg", points)
+                error("A remote URI was accepted")
+            } catch (_: IllegalArgumentException) { }
+            val extracted = bridge.extractFlat(Uri.fromFile(source).toString(), points)
+            val cutout = File(checkNotNull(Uri.parse(extracted.cutoutUri).path))
+            check(extracted.width == 612 && extracted.height == 612 && cutout.isFile)
+            check(extracted.bounds.width > 0 && extracted.bounds.height > 0)
+            val previews = listOf("m_regular", "f_regular").map { id ->
+                val result = bridge.preview(extracted.id, id, shaped = true)
+                check(result is GarmentPreviewSession.Preview.Ready && result.coverage >= .99f)
+                File(checkNotNull(Uri.parse(result.imageUri).path)).also { check(it.isFile) }
+            }
+            check(previews[0] != previews[1])
+            check(bridge.release(extracted.id) && !cutout.exists() && previews.none { it.exists() })
+            check(cacheDir.listFiles().orEmpty().none { it.name.startsWith("garment-source-") })
+            Log.i(tag, "ANDROID_LOCAL_GARMENT_BRIDGE_OK mannequins=2 remote_rejected=true")
+        } finally {
+            bridge.close()
+            source.delete()
+        }
     }
 
     private fun digest(file: File): String {

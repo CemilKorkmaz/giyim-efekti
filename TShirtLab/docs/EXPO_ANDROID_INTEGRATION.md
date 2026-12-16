@@ -39,6 +39,17 @@ death the handles are invalid. The host still needs URI decoding, a module wrapp
 and startup cleanup for abandoned cache directories. Do not pass the private file
 URIs to another app.
 
+## Android host adapter (flat garment only)
+
+`LocalGarmentBridge` accepts an Android picker `content://` URI or an Expo picker
+`file://` URI under this app's cache directory. It caps the input at 24 MiB,
+supports JPEG/PNG/WebP, caps decoded resolution at a 1400-pixel longest edge,
+applies EXIF rotation/mirroring, and takes normalized prompts relative to the
+upright photo. There is no network path. The bridge closes inference after
+a single extraction and returns an opaque handle for the app-private preview
+session. A host must release the handle when done and close the bridge on module
+destruction. Worn photo mode and Expo module registration are not implemented.
+
 ## Proposed JS contract (not implemented)
 
 extract({uri, mode, points}) -> {id, cutoutUri, width, height, warnings, bounds}
