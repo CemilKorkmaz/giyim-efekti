@@ -9,6 +9,8 @@ import android.widget.TextView
 import com.cemil.tshirtlab.ai.HumanParsingEngine
 import com.cemil.tshirtlab.ai.LogitSampling
 import com.cemil.tshirtlab.ai.ParserChannelOrder
+import com.cemil.tshirtlab.engine.GarmentPreviewSession
+import android.net.Uri
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -121,8 +123,40 @@ class ParserParityActivity : Activity() {
             check(rows.length()==4)
             File(out,"flat-fit-summary.json").writeText(rows.toString(2))
             Log.i(tag,"ANDROID_PREVIEW_API_OK cases=4 inference_sessions_closed=true")
+            val session = GarmentPreviewSession(applicationContext)
+            try {
+                val handle = session.keep(extracted)
+                val cutoutPng = File(checkNotNull(Uri.parse(handle.cutoutUri).path))
+                check(cutoutPng.isFile && handle.width == cut.width && handle.height == cut.height)
+                val previews = listOf("m_regular", "f_regular").map { id ->
+                    val result = session.preview(handle.id, id, shaped = true)
+                    check(result is GarmentPreviewSession.Preview.Ready && result.coverage >= .99f)
+                    File(checkNotNull(Uri.parse(result.imageUri).path)).also { file ->
+                        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        BitmapFactory.decodeFile(file.path, options)
+                        check(options.outMimeType == "image/png" && options.outWidth > 0 && options.outHeight > 0)
+                    }
+                }
+                check(previews.distinct().size == 2)
+                val repeated = session.preview(handle.id, "m_regular", shaped = true)
+                check(repeated is GarmentPreviewSession.Preview.Ready &&
+                    File(checkNotNull(Uri.parse(repeated.imageUri).path)) == previews.first())
+                try {
+                    session.preview(handle.id, "../invalid", shaped = true)
+                    error("Invalid mannequin ID was accepted")
+                } catch (_: IllegalArgumentException) { }
+                check(session.release(handle.id) && !session.release(handle.id))
+                check(cut.isRecycled && !cutoutPng.exists() && previews.none { it.exists() })
+                try {
+                    session.preview(handle.id, "m_regular", shaped = true)
+                    error("Released handle was accepted")
+                } catch (_: IllegalArgumentException) { }
+                Log.i(tag, "ANDROID_PREVIEW_SESSION_OK mannequins=2 release=true")
+            } finally {
+                session.close()
+            }
             Log.i(tag,"ANDROID_FLAT_FIT_OK cases=4")
-        } finally {cut.recycle()}
+        } finally {if (!cut.isRecycled) cut.recycle()}
     }
 
     private fun digest(file: File): String {

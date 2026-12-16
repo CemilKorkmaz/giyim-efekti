@@ -28,6 +28,17 @@ has been installed or tested. Model commercial rights remain a release blocker.
   The fit's raster.bitmap and warped refer to the same object. Do not recycle
   the input cutout until all previews have finished.
 
+## Android session (native only)
+
+A host bridge can keep an extracted cutout in `GarmentPreviewSession`, preview it on
+different 2D mannequins, and release it once the JS UI is done reading its file URIs.
+A session accepts at most two cutouts (longest edge ≤ 1400), serializes access, and
+stores PNGs in app-private cache. Call `close()` when the owning module is destroyed.
+Release and close recycle owned bitmaps and remove their cached files; after process
+death the handles are invalid. The host still needs URI decoding, a module wrapper
+and startup cleanup for abandoned cache directories. Do not pass the private file
+URIs to another app.
+
 ## Proposed JS contract (not implemented)
 
 extract({uri, mode, points}) -> {id, cutoutUri, width, height, warnings, bounds}
@@ -47,3 +58,6 @@ The emulator integration gate calls the real extraction and preview engine
 on the bundled flat reference, closes the inference sessions before four
 preview calls and checks a blocked empty-mask case. These are not tests of
 Expo, phone performance, whole-mask accuracy or real garment sizing.
+
+The runtime workflow also requires successful native session reuse across two
+mannequins, PNG decoding, and handle/file invalidation after release.
