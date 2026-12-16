@@ -13,6 +13,8 @@ import com.cemil.tshirtlab.engine.GarmentPreviewSession
 import com.cemil.tshirtlab.engine.LocalGarmentBridge
 import android.net.Uri
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -26,21 +28,44 @@ class ParserParityActivity : Activity() {
     private val expected = "3edc6f37e70692cb3c5cf69fdc099e6dba7f19cc7de5e4602ddbe690560763e0"
     private val names = listOf("3a896173f5", "8b45605140", "adfe43bd2d")
 
+    @Volatile private var configurationRelaunch = false
+
+    private companion object {
+        // A boot-time configuration change can recreate the debug Activity. Never
+        // let the old and new instances write to the same fixture files at once.
+        val fixtureRun = Mutex()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(TextView(this).apply { text = "Local Android parser comparison" })
         scope.launch {
             try {
-                compare()
-                renderFlatFits()
-                verifyLocalGarmentBridge()
-                Log.i(tag, "ANDROID_PARITY_OK cases=9")
+                fixtureRun.withLock {
+                    compare()
+                    renderFlatFits()
+                    verifyLocalGarmentBridge()
+                    coroutineContext.ensureActive()
+                    Log.i(tag, "ANDROID_PARITY_OK cases=9")
+                }
+            } catch (cancelled: CancellationException) {
+                if (configurationRelaunch) {
+                    Log.i(tag, "ANDROID_PARITY_CONFIGURATION_RELAUNCH")
+                } else {
+                    Log.e(tag, "ANDROID_PARITY_FAILED", cancelled)
+                }
+                throw cancelled
             } catch (t: Throwable) {
                 Log.e(tag, "ANDROID_PARITY_FAILED", t)
             }
         }
     }
-    override fun onDestroy() { scope.cancel(); super.onDestroy() }
+
+    override fun onDestroy() {
+        configurationRelaunch = isChangingConfigurations
+        scope.cancel()
+        super.onDestroy()
+    }
 
     private suspend fun renderFlatFits() {
         val out=File(filesDir,"parity-output")
