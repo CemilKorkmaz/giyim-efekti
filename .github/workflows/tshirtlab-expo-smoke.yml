@@ -65,6 +65,8 @@ jobs:
           adb logcat -c
           adb shell am start -W -n com.cemil.garmentsmoke/.MainActivity
           for i in $(seq 1 120); do
+            timeout 15 adb logcat -d -b crash > smoke-logs/crash.log
+            if grep -q 'Cmdline: com\.cemil\.garmentsmoke' smoke-logs/crash.log; then cat smoke-logs/crash.log; exit 1; fi
             timeout 15 adb logcat -d -s GarmentExpoSmoke:I ReactNativeJS:E AndroidRuntime:E > smoke-logs/result.log
             if grep -q 'EXPO_GARMENT_BRIDGE_FAILED' smoke-logs/result.log; then cat smoke-logs/result.log; exit 1; fi
             if grep -q 'I GarmentExpoSmoke: EXPO_GARMENT_BRIDGE_OK' smoke-logs/result.log; then break; fi

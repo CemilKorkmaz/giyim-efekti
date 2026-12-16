@@ -8,6 +8,9 @@ version = '0.0.1'
 
 android {
   namespace 'com.cemil.garmentsmoke.module'
+  defaultConfig {
+    consumerProguardFiles 'consumer-rules.pro'
+  }
   sourceSets.main.java.srcDir 'src/staged/java'
   sourceSets.main.assets.srcDir 'src/staged/assets'
 }
