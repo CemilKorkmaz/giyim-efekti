@@ -380,7 +380,7 @@ object GarmentWarper {
             targetShape.rightArmpit.x - cx,
             targetShape.rightHem.x - cx,
         ).maxOrNull() ?: 1f
-        val top = min(targetShape.collar.y, min(targetShape.leftSleeveEnd.y, targetShape.rightSleeveEnd.y))
+        val top = minOf(targetShape.collar.y, targetShape.leftShoulder.y, targetShape.rightShoulder.y, targetShape.leftSleeveEnd.y, targetShape.rightSleeveEnd.y)
         val bottom = max(targetShape.leftHem.y, targetShape.rightHem.y)
         val armpit = (targetShape.leftArmpit.y + targetShape.rightArmpit.y) / 2f
         return Box(cx - half, top, cx + half, bottom, armpit)

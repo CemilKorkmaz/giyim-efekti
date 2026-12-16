@@ -288,12 +288,13 @@ object MannequinRenderer {
         // arm at `sleeveEnd.x`, 100 px outside the torso, so the body looked like it had no arms.
         // Rule: the arm's outer edge sits ~3 % of the canvas outside the armpit line, and never
         // further out than the sleeve tip (so the upper arm stays behind the sleeve).
-        val outward = w * 0.030f
-        val elbowX = (armpit.x - sign * outward).let { x ->
+        // sign points outward; subtraction previously moved the arm into the torso.
+        val outward = w * 0.065f
+        val elbowX = (armpit.x + sign * outward).let { x ->
             if (sign < 0) kotlin.math.max(x, sleeve.x + w * 0.020f) else kotlin.math.min(x, sleeve.x - w * 0.020f)
         }
         val elbow = FloatPoint(elbowX, sleeve.y + h * 0.105f)
-        val wrist = FloatPoint(elbowX - sign * w * 0.006f, elbow.y + h * 0.150f)
+        val wrist = FloatPoint(elbowX + sign * w * 0.006f, elbow.y + h * 0.150f)
         return ArmJoints(shoulder, elbow, wrist, sign)
     }
 

@@ -7,7 +7,10 @@ on:
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ModelRepository.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/EditorViewModel.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/EditorScreen.kt"
+      - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/MannequinPlacementTest.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/image/GarmentWarper.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/mannequin/MannequinRenderer.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/mannequin/GarmentPlacer.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/FitViewModel.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/WarpCoverageTest.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/engine/FrontalFitGate.kt"
@@ -89,7 +92,7 @@ jobs:
           python -m studio.generate_logit_parity
           echo "TSHIRTLAB_PARITY_FIXTURES=$PWD/app/build/parity-fixtures" >> "$GITHUB_ENV"
       - name: Compile Android source and run channel, logit and coordinate JVM tests
-        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest' --tests '*CoordinateSpacesTest' --tests '*ParserLogitsTest' --tests '*FrontalFitGateTest' --tests '*WarpCoverageTest'
+        run: bash ./gradlew --no-daemon --stacktrace :app:testDebugUnitTest --tests '*ParserInputChannelsTest' --tests '*CoordinateSpacesTest' --tests '*ParserLogitsTest' --tests '*FrontalFitGateTest' --tests '*WarpCoverageTest' --tests '*MannequinPlacementTest'
       - name: Report measured logit agreement and require all new tests executed
         run: |
           python - <<'PY'

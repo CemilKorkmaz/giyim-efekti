@@ -63,7 +63,10 @@ object GarmentPlacer {
 
         val vertical = dstBodyHeight / srcBodyHeight
         val horizontal = dstWidth / srcWidth
-        val scale = (vertical * 0.65f + horizontal * 0.35f)
+        // Cap collar-to-hem length and sleeve width, preserving uniform scale.
+        val srcLength = max(1f, max(srcTee.leftHem.y, srcTee.rightHem.y) - srcTee.collar.y)
+        val dstLength = max(1f, max(dstTee.leftHem.y, dstTee.rightHem.y) - dstTee.collar.y)
+        val scale = min(vertical * 0.65f + horizontal * 0.35f, min(dstLength / srcLength, horizontal * 1.08f))
 
         // --- width correction: how much this garment still has to be narrowed/widened to sit on the
         //     body, capped so the print geometry is preserved.
@@ -104,30 +107,33 @@ object GarmentPlacer {
         val distortion = (sum / n) / shoulderSpan
 
         // keep the placement inside the canvas: a garment taller than the mannequin is scaled down
-        val fitted = clampToCanvas(target, mannequin, scale)
-        return Placement(fitted.first, scale, widthCorrection, distortion * fitted.second)
+        val fitted = clampToCanvas(target, mannequin)
+        return Placement(fitted.first, scale * fitted.second, widthCorrection, distortion * fitted.second)
     }
 
     /** Scales the placed garment down (around its collar) if it would leave the canvas. */
-    private fun clampToCanvas(tee: TeeShape, mannequin: Mannequin, scale: Float): Pair<TeeShape, Float> {
+    private fun clampToCanvas(tee: TeeShape, mannequin: Mannequin): Pair<TeeShape, Float> {
         val w = mannequin.canvasWidth.toFloat()
         val h = mannequin.canvasHeight.toFloat()
         val margin = 4f
         val a = tee.toArray()
         var minX = Float.MAX_VALUE
         var maxX = -Float.MAX_VALUE
+        var minY = Float.MAX_VALUE
         var maxY = -Float.MAX_VALUE
         for (i in 0 until a.size / 2) {
             minX = min(minX, a[i * 2]); maxX = max(maxX, a[i * 2])
-            maxY = max(maxY, a[i * 2 + 1])
+            minY = min(minY, a[i * 2 + 1]); maxY = max(maxY, a[i * 2 + 1])
         }
         var factor = 1f
         if (minX < margin) factor = min(factor, (tee.collar.x - margin) / max(1f, tee.collar.x - minX))
         if (maxX > w - margin) factor = min(factor, (w - margin - tee.collar.x) / max(1f, maxX - tee.collar.x))
-        if (maxY > h - margin) factor = min(factor, (h - margin) / max(1f, maxY))
+        val cy = tee.collar.y
+        if (minY < margin) factor = min(factor, (cy - margin) / max(1f, cy - minY))
+        if (maxY > h - margin) factor = min(factor, (h - margin - cy) / max(1f, maxY - cy))
         if (factor >= 0.999f) return tee to 1f
         val cx = tee.collar.x
-        fun shrink(p: FloatPoint) = FloatPoint(cx + (p.x - cx) * factor, p.y * factor + (1 - factor) * 0f)
+        fun shrink(p: FloatPoint) = FloatPoint(cx + (p.x - cx) * factor, cy + (p.y - cy) * factor)
         return tee.copy(
             leftShoulder = shrink(tee.leftShoulder),
             rightShoulder = shrink(tee.rightShoulder),

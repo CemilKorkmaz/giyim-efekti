@@ -130,3 +130,19 @@ This verifies Android fitting on a desktop-extracted real flat shirt, not
 Android SAM parity or worn-shirt quality. Neither hidden fabric generation
 nor new adaptive shoulder fitting is claimed. New exact-SHA CI pending;
 no APK/model distribution or main app changes.
+
+## Visual alignment correction
+CI 49762482584 at ba9fa53 succeeded: all nine worn inference cases and four
+actual flat compositions passed, all forward coverage 1.0 (185243 source
+pixels, 91–174 ms warp only on x86 emulator). Artifact 16983045314 was
+visually reviewed: torso cloth intact but arms mostly hidden, hands near
+or below the low hem. Separate CI 49762482668 pure Kotlin passed; Gradle
+failed resolving Kotlin/coroutines artifacts from Maven before compile.
+Failed-job rerun requested; JVM results not yet confirmed.
+Corrected reversed outward arm-joint sign, set bounded elbow spacing,
+capped automatic scale by collar-to-hem and sleeve width, corrected
+canvas clamp around the collar, included upper shoulders in target top.
+Added six-body geometry checks and retriggered runtime/units.
+Visual improvement and new exact-SHA tests pending. No model or main app
+change. One flat photo only; frontal worn acceptance and final avatar
+design, UI gestures, commercial rights and ARM64 performance unresolved.
