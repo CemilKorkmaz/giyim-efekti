@@ -1,0 +1,8 @@
+{
+  "expo": {
+    "name": "TShirtLab Expo Smoke",
+    "slug": "tshirtlab-expo-smoke",
+    "version": "0.0.1",
+    "android": { "package": "com.cemil.garmentsmoke" }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "tshirtlab-expo-smoke",
+  "version": "0.0.1",
+  "private": true,
+  "main": "index.js",
+  "dependencies": {
+    "expo": "58.1.1",
+    "expo-modules-core": "58.2.1",
+    "react": "19.3.0",
+    "react-native": "0.88.1"
+  }
+}
