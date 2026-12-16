@@ -29,7 +29,7 @@ class GarmentSmokeModule : Module() {
         Name("GarmentSmoke")
 
         // Isolated test fixture helper; not part of the host application's API.
-        AsyncFunction("fixtureUri") Coroutine {
+        AsyncFunction("fixtureUri").Coroutine<String> {
             withContext(Dispatchers.IO) {
                 val source = File(context.cacheDir, "expo-garment-fixture.jpg")
                 context.assets.open("sample/tee_sample.jpg").use { input ->
