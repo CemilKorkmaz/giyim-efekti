@@ -4,6 +4,9 @@ on:
     branches: ["chatgpt/tshirtlab-studio"]
     paths:
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/HumanParsingEngine.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ModelRepository.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/EditorViewModel.kt"
+      - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ui/EditorScreen.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserInputChannels.kt"
       - "TShirtLab/app/src/main/java/com/cemil/tshirtlab/ai/ParserLogits.kt"
       - "TShirtLab/app/src/test/java/com/cemil/tshirtlab/ParserLogitsTest.kt"

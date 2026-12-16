@@ -68,3 +68,26 @@ CI 49562382323 (5dd5dbe) verified the model preparation and successfully assembl
 ## AVD registration correction
 
 CI 49566480813 (cd15979) confirmed /dev/kvm existed but the runner lacked access; changing ownership to the ephemeral runner made KVM version 12 usable and selected acceleration on. The debug build succeeded. Emulator launch then failed with Unknown AVD name parity33 and missing parity33.ini. avdmanager had returned success; its actual registration path was not logged. The next workflow explicitly shares ANDROID_AVD_HOME and ANDROID_USER_HOME across steps, gives avdmanager an explicit data path, and requires both registration and config files plus an exact emulator -list-avds match immediately after creation and again before boot. Both are outside app/build and Gradle cache locations. No comparison thresholds, model, or runtime source changed. Nine-case Android inference is not yet verified; no phone installation or release requested.
+
+## Measured Android candidate -> debug editor
+
+CI 49569114444 (91b3f39) ran all nine real Android QDQ cases successfully.
+RGB legacy -> BGR half mask pixels: 109443 -> 105945, 0 -> 21248,
+1785 -> 27194. Marked balanced probe scores: 1 -> 1, .5 -> .9285714,
+.5 -> 1; BGR Android/desktop refined-mask IoU .98663/.97044/.98257.
+These three development examples are not independent whole-mask accuracy
+or a complete-shirt fitting test. Visual inspection of actual cutout PNGs
+shows incomplete fabric on all three (cropped hem, occlusion, side view),
+and remaining artifacts; no hidden fabric is reconstructed.
+
+The standalone prototype's ordinary editor now exposes a debug-only,
+default-off BGR experiment switch. Its next automatic worn extraction uses
+the same named EngineOptions.experimentalBgr() preset as the emulator test.
+A SHA-256/size check requires the exact measured QDQ model for the experiment.
+The parser is reloaded when the setting changes; the existing cutout does not
+change until re-extraction. Legacy RGB and release behavior remain default.
+The switch is not a production quality endorsement. Android source/JVM and
+runtime workflows will validate the updated code; UI gesture automation and
+new exact-SHA results are not verified yet. No APK or weights published.
+Next priority: complete frontal quality gate and real avatar composition
+in Android, independent full-front evaluation and model rights before release.

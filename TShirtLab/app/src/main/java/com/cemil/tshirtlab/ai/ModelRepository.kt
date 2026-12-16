@@ -35,6 +35,25 @@ class ModelRepository(private val context: Context) {
     fun parsingBytes(): Long = runCatching { parsingFile.length() }.getOrDefault(0L)
     fun parsingModelFile(): File = parsingFile
 
+    /** This preset was tested on precisely one QDQ artifact, not any similarly named file. */
+    fun verifiedResearchParser(): File {
+        val file = parsingFile
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1024 * 1024)
+            while (true) {
+                val n = input.read(buffer)
+                if (n < 0) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        val actual = digest.digest().joinToString("") { "%02x".format(it.toInt() and 255) }
+        if (file.length() != 67247236L || actual != PARSING_SHA256) {
+            throw TShirtLabException("Deneysel BGR için doğrulanmış QDQ model dosyası gerekli. Eski RGB moduna dönebilirsiniz.")
+        }
+        return file
+    }
+
     /** Paths of the two MobileSAM halves (encoder once per image, decoder once per tap). */
     private val _encoderFile: File by lazy { resolveModel(ENCODER) }
     private val _decoderFile: File by lazy { resolveModel(DECODER) }
@@ -96,7 +115,7 @@ class ModelRepository(private val context: Context) {
          * (`ORT_NOT_IMPLEMENTED`, measured on the emulator). See research/quantize_qdq.py.
          */
         val PARSING = ModelSpec("parsing_lip_qdq.onnx", "İnsan ayrıştırma modeli", 67_000_000L)
-        const val PARSING_SHA256 = "PENDING" // filled by the prep workflow (hashes.txt)
+        const val PARSING_SHA256 = "3edc6f37e70692cb3c5cf69fdc099e6dba7f19cc7de5e4602ddbe690560763e0"
         const val ENCODER_SHA256 = "4732abd14952cacd47063de4244b5ef8a81c03f71cda0fec2376f9258918292b"
         const val DECODER_SHA256 = "178734d6d31f6f8298860b43f39b60c3c82127d34062d5793b555305445d4f10"
     }

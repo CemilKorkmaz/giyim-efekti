@@ -62,8 +62,9 @@ class ParserParityActivity : Activity() {
             Triple("bgr-half",ParserChannelOrder.BGR,LogitSampling.OPENCV_HALF_PIXEL)
         )
         for ((label,channels,sampling) in settings) {
-            val engine = HumanParsingEngine(model, HumanParsingEngine.EngineOptions(
-                channelOrder=channels,logitSampling=sampling))
+            val engine = HumanParsingEngine(model, if (label=="bgr-half")
+                HumanParsingEngine.EngineOptions.experimentalBgr()
+                else HumanParsingEngine.EngineOptions(channelOrder=channels,logitSampling=sampling))
             try {
                 val loadStart = SystemClock.elapsedRealtime()
                 engine.load()

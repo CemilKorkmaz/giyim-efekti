@@ -96,6 +96,9 @@ data class EditorUiState(
     val qualityWarnings: List<String> = emptyList(),
     val garmentType: String = "tshirt",
     val parsePasses: Int = 0,
+    /** Debug research toggle, applies to the next extraction only. */
+    val experimentalParserAvailable: Boolean = false,
+    val experimentalParser: Boolean = false,
     /**
      * True when the preview shows the *original photo* instead of the cut-out. v0.6.0 bug: after a
      * successful separation the editor kept showing the untouched photo, so the user could not tell
@@ -119,9 +122,11 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private var engine: SegmentationEngine? = null
     /** The worn-garment engine: real human parsing. This is the default and the default is right. */
     private var parser: HumanParsingEngine? = null
+    private var parserExperimental = false
     private var modelLoadMillis = 0L
 
-    private val _state = MutableStateFlow(EditorUiState())
+    private val researchBuild = (app.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0
+    private val _state = MutableStateFlow(EditorUiState(experimentalParserAvailable = researchBuild))
     val state: StateFlow<EditorUiState> = _state.asStateFlow()
 
     /** Editable binary mask at source resolution (valued 0 / 255). Guarded by [maskMutex]. */
@@ -478,18 +483,31 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
      * The worn-garment path. No prompt needed, no "tap the shirt": a real parser decides what is
      * fabric, what is skin, hair, face or trousers, and only the fabric becomes the cutout.
      */
+    fun setExperimentalParser(enabled: Boolean) {
+        if (!researchBuild || _state.value.loading || job?.isActive == true) return
+        _state.update { it.copy(experimentalParser = enabled,
+            statusMessage = "Yeni ayrıştırmada " + (if (enabled) "deneysel BGR + half-pixel" else "eski RGB") + " kullanılacak. Mevcut maske değişmedi.") }
+    }
+
     private suspend fun ensureParser(onProgress: (WorkProgress) -> Unit): HumanParsingEngine {
-        parser?.let { return it }
+        val experimental = researchBuild && _state.value.experimentalParser
+        if (parserExperimental == experimental) parser?.let { return it }
+        // Do not cache a session across a change of input or logit sampling.
+        parser?.close()
+        parser = null
+        val model = withContext(Dispatchers.IO) {
+            if (experimental) modelRepository.verifiedResearchParser() else modelRepository.parsingFile
+        }
         val created = HumanParsingEngine(
-            modelFile = modelRepository.parsingFile,
-            options = HumanParsingEngine.EngineOptions(
-                dataset = HumanParsingEngine.Dataset.LIP,
-            ),
+            modelFile = model,
+            options = if (experimental) HumanParsingEngine.EngineOptions.experimentalBgr()
+                else HumanParsingEngine.EngineOptions(),
         )
         val started = System.currentTimeMillis()
         created.load(onProgress)
         modelLoadMillis = System.currentTimeMillis() - started
         parser = created
+        parserExperimental = experimental
         return created
     }
 
@@ -554,7 +572,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
                         selectedMask = 0,
                         progress = WorkProgress.Done(System.currentTimeMillis() - started),
                         benchmark = it.benchmark.copy(
-                            provider = "CPU (ONNX Runtime)",
+                            provider = if (parserExperimental) "CPU · deneysel BGR + half-pixel" else "CPU · eski RGB",
                             maskMillis = System.currentTimeMillis() - started,
                             modelLoadMillis = modelLoadMillis,
                             modelBytes = modelRepository.parsingBytes(),

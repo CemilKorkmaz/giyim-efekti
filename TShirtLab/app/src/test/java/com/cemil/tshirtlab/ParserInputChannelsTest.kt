@@ -30,6 +30,14 @@ class ParserInputChannelsTest {
             HumanParsingEngine.EngineOptions(channelOrder = ParserChannelOrder.BGR).channelOrder)
     }
 
+    @Test fun experimentalPresetMatchesMeasuredConfiguration() {
+        val preset = HumanParsingEngine.EngineOptions.experimentalBgr()
+        assertEquals(ParserChannelOrder.BGR, preset.channelOrder)
+        assertEquals(com.cemil.tshirtlab.ai.LogitSampling.OPENCV_HALF_PIXEL, preset.logitSampling)
+        assertEquals(HumanParsingEngine.Dataset.LIP, preset.dataset)
+        assertEquals(ParserChannelOrder.RGB, HumanParsingEngine.EngineOptions().channelOrder)
+    }
+
     @Test(expected = IllegalArgumentException::class)
     fun rejectsIncorrectTensorSize() {
         ParserInputChannels.pack(pixels, FloatArray(14), ParserChannelOrder.BGR)

@@ -53,7 +53,16 @@ class HumanParsingEngine(
         /** Desktop BGR candidate is opt-in until Android inference is independently verified. */
         val channelOrder: ParserChannelOrder = ParserChannelOrder.RGB,
         val logitSampling: LogitSampling = LogitSampling.LEGACY_ALIGN_CORNERS,
-    )
+    ) {
+        companion object {
+            /** Research-only preset measured by ParserParityActivity; legacy defaults stay unchanged. */
+            fun experimentalBgr() = EngineOptions(
+                dataset = Dataset.LIP,
+                channelOrder = ParserChannelOrder.BGR,
+                logitSampling = LogitSampling.OPENCV_HALF_PIXEL,
+            )
+        }
+    }
 
     enum class Dataset(val labelCount: Int) {
         /** 20 classes + background; upper-clothes = 5. */

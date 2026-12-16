@@ -225,6 +225,24 @@ fun EditorScreen(
             }
 
             if (state.sourceMode == ExtractionMode.WORN) {
+                if (state.experimentalParserAvailable) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Deneysel BGR ayrıştırma", style = MaterialTheme.typography.bodyMedium)
+                            Text("Yalnızca test sürümünde. Bir sonraki ayrıştırmaya uygulanır; örtülü kumaşı tamamlamaz.",
+                                style = MaterialTheme.typography.bodySmall)
+                        }
+                        androidx.compose.material3.Switch(
+                            checked = state.experimentalParser,
+                            onCheckedChange = viewModel::setExperimentalParser,
+                            enabled = !state.loading,
+                        )
+                    }
+                }
                 androidx.compose.material3.Button(
                     onClick = viewModel::extractWornGarment,
                     enabled = !state.loading && state.bitmap != null,
